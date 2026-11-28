@@ -361,7 +361,7 @@ override it.
  "plan": null, "readiness": null, "warnings": [], "error": null}
 ```
 
-- `status: ready` fills `plan`, `readiness` (status/score/basis/overrides/context flags) and
+- `status: ready` fills `plan`, `readiness` (status/score/basis/override/context flags) and
   `warnings`; the shape is the Phase 2 issue response, so the client's existing preview decoding is
   reused. A plan is only published when it is executable at build time. If a constraint recorded
   later makes it non-executable, its `issues` carry `CONSTRAINT_VETO:<exercise_id>:<reason>`: the

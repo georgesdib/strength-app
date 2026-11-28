@@ -258,7 +258,7 @@ content.
  "session_type": "squat",
  "expires_at": "2026-11-07T18:00:00+00:00",
  "plan": { "items": [], "notes": {}, "issues": [], "…": "existing prescription JSON" },
- "readiness": { "status": "ready", "score": 0.82, "basis": "…", "overrides": {}, "context_flags": [] },
+ "readiness": { "status": "ready", "score": 0.82, "basis": "…", "override": null, "context_flags": [] },
  "warnings": []}
 ```
 
@@ -443,7 +443,7 @@ capabilities distinguish the phase:
 - The client sends only non-empty fields, using the existing 1–5 and measurement scales; it never
   sends 0 for missing, never invents a score, and never writes a future/historical day.
 - The server validates with `readiness_utils.validate`, records manual values with manual-over-
-  import precedence, and returns the existing readiness payload including score, basis, overrides
+  import precedence, and returns the existing readiness payload including score, basis, override
   and settings. The client displays the server result; warnings and an unknown/insufficient status
   remain visible.
 - A prescription may be requested only with a score-ready day or an explicit `readiness_ack` as

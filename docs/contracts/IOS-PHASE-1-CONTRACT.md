@@ -183,7 +183,7 @@ Output is plain text; no secrets beyond the freshly printed code.
 - **Pairing:** server base URL, pairing code (spaces ignored), optional device label, Pair button,
   inline error, progress state. Prefill `http://127.0.0.1:8000` in DEBUG only; Release starts
   empty with a placeholder so no wrong default reaches the device.
-- **Today:** server date, readiness status and score, readiness basis/overrides as returned, active
+- **Today:** server date, readiness status and score, readiness basis/override as returned, active
   workout summary or "no active workout"; pull to refresh.
 - **History:** paginated sessions from `/history`, load more, empty and error states.
 - **Settings:** server URL, device id and label, "Forget this device" (deletes the local token and
