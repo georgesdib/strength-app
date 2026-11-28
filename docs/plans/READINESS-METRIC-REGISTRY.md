@@ -11,6 +11,11 @@ decisions below. Canonical location: this file, in the portfolio repository.
 [DATA-MODEL.md](https://github.com/georgesdib/strength-training-app/blob/development/docs/DATA-MODEL.md),
 [contracts](../contracts/README.md), [LIM-37](https://github.com/georgesdib/strength-training-app/blob/development/docs/LIMITATIONS-REGISTER.md).
 
+> **2026-11-28 amendment:** the readiness category concept (per-category scores and the
+> `category:<name>` override scope) was removed by `DEC-READINESS-22` in the server repository.
+> References to category overrides/scores below describe the state at the time this plan was
+> verified; the registry and its equivalence evidence are unchanged.
+
 ---
 
 ## 1. Problem
