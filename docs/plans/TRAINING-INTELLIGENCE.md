@@ -3,7 +3,8 @@
 **Canonical location:** this file, in the portfolio repository.
 **Status:** delivered 2026-11-15, extended 2026-11-16. INT-1 to INT-8 are delivered (INT-8 closed with
 no scope), INT-4c was withdrawn on 2026-11-24 because PCC will not be integrated, and **INT-9 (the
-Siri AI adoption pass) is deferred until iOS 27.3**. **INT-10 (the local daily reminder nudge) and INT-13 (the Today summary card) were added on 2026-11-16 and are implemented on the iOS client**.
+Siri AI adoption pass) has a drafted implementation plan dated 2026-11-29; adoption is deferred until
+iOS 27.3**. **INT-10 (the local daily reminder nudge) and INT-13 (the Today summary card) were added on 2026-11-16 and are implemented on the iOS client**.
 **INT-11 (Explain the System, local knowledge retrieval) was implemented and closed on 2026-11-16
 with documented limitations; INT-12 (web search and RAG) was withdrawn on 2026-11-24 at the owner's
 request; the constrained proposer is withdrawn 2026-11-17.** This plan document itself changes no
@@ -33,13 +34,18 @@ Amended 2026-11-29: INT-10 and INT-13 use one server-authored `coaching` cue on
 in the 2026-11-16 amendment; the precompute/schedule, silence, model choice and consent rules are
 unchanged. No write, migration, external model or per-cue log is added.
 
+Amended 2026-11-29: INT-9's implementation plan was drafted in §INT-9 and
+[`StrengthApp/docs/SIRI-AI-27.3-PLAN.md`](https://github.com/georgesdib/StrengthApp/blob/siri-intelligence/docs/SIRI-AI-27.3-PLAN.md),
+with `ADR-INT-024` proposed. No preview symbol or build change is made until iOS 27.3 is installed
+and the ADR gate is rerun.
+
 **Supersedes:** the forward-planning content of the earlier LLM and Apple Intelligence plans —
 `strength-training-app/docs/LLM-INTEGRATION-PLAN.md` (except the items retained in §16.3) and the
 Apple Intelligence/PCC items in `docs/plans/IOS-CLIENT-PLAN.md` §5. This plan is the single forward
 plan for training intelligence. See §16.
 **Owner:** the athlete. Decisions 1–18 are accepted; decision 19 (INT-12) was withdrawn on 2026-11-24.
-The plan is delivered and further work needs a new decision (INT-9's adoption ADR, or a new proposal
-under §16.5).
+The plan is delivered and further work needs a new decision (INT-9's adoption ADR — `ADR-INT-024`,
+proposed 2026-11-29 on branch `siri-intelligence` — or a new proposal under §16.5).
 **Roadmap:** phases INT-1 to INT-13, section 12. Backend implementation status stays in
 [`ROADMAP.md`](https://github.com/georgesdib/strength-training-app/blob/development/ROADMAP.md);
 this plan does not restate it.
@@ -661,7 +667,8 @@ Readiness INT-7 ships now, so the later upgrade is additive:
 Deferred to adoption: the tool annotation, the skills bundle and its `SKILL.md` files,
 `CardSnippet` presentation, `authenticationPolicy` on sensitive entities (27.3 has a known issue
 where it may not force unlock before Siri displays an entity), a Siri Integration Advisor review and a
-`SiriEvaluations` suite beside the intent unit tests.
+`SiriEvaluations` suite beside the intent unit tests. Plan drafted 2026-11-29 on branch
+`siri-intelligence`; see §INT-9.
 
 ## 8. First user-facing feature — Weekly Training Review
 
@@ -1434,27 +1441,56 @@ write. It was gated on the INT-3/INT-5 evaluation and owner approval because it 
 **Exclusions retained.** Structured proposals, approval flows and any write remain outside this
 workstream. `DEC-LLM-09` was withdrawn on 2026-11-17; any future write path needs a new decision.
 
-### INT-9 — Siri AI adoption pass (deferred; gated on iOS 27.3)
+### INT-9 — Siri AI adoption pass (plan drafted 2026-11-29; gated on iOS 27.3)
 
-**Status.** Not scheduled. Starts only once iOS 27.3 is installed on the owner's device (about
-December 2026), after INT-7, and only with a new ADR that supersedes the `ADR-INT-011` amendment.
+**Status.** Plan drafted on branch `siri-intelligence`; not started. Starts only when Xcode 27.3 and
+iOS 27.3 are installed on the owner's iPhone (and the watch, if 27.3 exposes Siri AI there), after
+INT-7, and after `ADR-INT-024` is accepted. The matching StrengthApp branch carries the client plan;
+nothing merges to `development`/`main` until the gate. The client build, tests and device acceptance are detailed in
+[`StrengthApp/docs/SIRI-AI-27.3-PLAN.md`](https://github.com/georgesdib/StrengthApp/blob/siri-intelligence/docs/SIRI-AI-27.3-PLAN.md).
 
-**Scope.** Turn the readiness INT-7 builds into the preview surface: `@AppIntent(.tool)` on the
-read-only intents (and optionally on the lifecycle intents), a `Skills.skillsbundle` of `SKILL.md`
-files, `CardSnippet` wrappers around the existing snippet views, and a `SiriEvaluations` suite beside
-the intent unit tests. Either raise the deployment target to 27.3 or wrap the additions in
-`@available(iOS 27.3, *)`.
+**Decision.** The owner's device is the only target, so the iPhone and watch deployment targets move
+from 27.0 to 27.3 and the preview symbols are used directly; no `@available` guards and no dual
+code path. The pass annotates every existing intent as a Siri tool, adds Siri write intents for the
+actions the app already supports, ships a skills bundle, hosts snippets in `CardSnippet`, uses the
+27.3 semantic Spotlight index, and adds a `SiriEvaluations` suite. Python remains the only authority
+for training numbers; Siri may quote the values in the intent result, never compute them.
 
-**Why deferred.** The API exists only in the 27.3 SDK, Apple states it may change, and it cannot ship
-to App Store builds before spring 2027. Building it earlier is the only real throwaway risk in this
-roadmap.
+**9a — read-only adoption.** Tool annotations on the five read-only intents and the lifecycle
+intents; metadata completeness; skills; `CardSnippet`; `URLRepresentableEntity` and semantic
+Spotlight; evaluations. `perform()` stays side-effect-free for the read-only intents.
 
-**Acceptance.** The same questions are answered through free-form Siri as through the shortcut phrases;
-the skills bundle validates at build time; the evaluation suite passes on a device; the deterministic
-path is unchanged; the app still builds and runs where the preview symbols are unavailable.
+**9b — write surface.** New intents for the app's existing validated writes: start/finish a workout,
+log/correct/remove a set, record readiness, record a form rating, accept/defer/dismiss a scheduled
+deload, and log a symptom. Each calls the same REST route as the app, with the same authentication,
+idempotency, ownership and validation; no Siri-only path. Irreversible or ambiguous actions are read
+back and confirmed; the watch remains phone-committed for execution writes. Multi-field setup that
+cannot be expressed safely in one utterance (bulk import, profile editing, constraint editing)
+stays app-only; Siri opens the app instead of guessing.
 
-**Security.** No skill file may state a load, e1RM, readiness verdict, gate or prescription; no onscreen
-entity donation; no fee-bearing call without an explicit owner decision.
+**Skills and numbers.** A `SKILL.md` is static guidance; it may not hardcode a load, e1RM, RIR, set
+count, readiness verdict, gate or prescription. Spoken answers may state those values when they come
+from the intent result. Any model-produced estimate is a separate, labelled advisory channel
+(companion decision, not this pass): never auto-applied, always shown beside the Python value, with
+provenance. On Siri the label is best-effort because Apple's model writes the final sentence; the
+app UI is the enforceable surface. The companion decision also covers DeepSeek, whose narration is
+server-controlled.
+
+**Acceptance.** The same questions answer through free-form Siri as through the shortcut phrases;
+every write intent round-trips against a device server with the app's own validation; the skills
+bundle validates at build time; `SiriEvaluations` pass on the device; Spotlight finds the entities and
+opens the app; the deterministic path is unchanged; no paid or expanded path is called. Watch
+acceptance runs only if the API exists there.
+
+**Why 27.3 is still the gate.** The preview symbols exist only in the 27.3 SDK, Apple states the API
+may change, and the owner has to install 27.3 before any of it can run or be accepted. The paid
+expanded path is deferred; the free quota is the only path in scope.
+
+**Security and privacy.** No onscreen entity donation and no cross-app actions in this pass; no MCP
+endpoint, token or tool catalogue is exposed to Siri; no skill may override determinism. Siri AI is
+an Apple-hosted surface, so the plan records which envelopes it may see and whether the OS prompt is
+sufficient for the health-class fields the existing intents already return; no new health data is
+added to the Siri path.
 
 ### INT-10 — Local daily reminder nudge (owner-requested 2026-11-16)
 
@@ -1688,7 +1724,7 @@ INT-11    closed 2026-11-16 — Explain the System, local docs/code retrieval; d
 INT-12    withdrawn 2026-11-24 — web search and RAG; owner declined the feature
 INT-13    closed 2026-11-17 — Today summary card (iOS only; owner-closed without a device run;
           shipped in StrengthApp v2.0)
-INT-9     deferred — starts only after iOS 27.3 lands
+INT-9     plan drafted 2026-11-29 — starts only after iOS 27.3 lands
 INT-4c    withdrawn 2026-11-24 — PCC will not be integrated
 ```
 
@@ -1703,8 +1739,8 @@ INT-4c    withdrawn 2026-11-24 — PCC will not be integrated
 - INT-4 (on device) and INT-5 (server) are independent; either can ship first.
 - INT-6 needs at least one working narrative path.
 - **Delivery complete 2026-11-15:** INT-7 → INT-7b-1 → INT-7b-2 → INT-7b-3 → INT-7c all closed and
-  owner-confirmed. INT-11 is closed with documented limitations; INT-9 remains gated on iOS 27.3, and
-  INT-4c is withdrawn.
+  owner-confirmed. INT-11 is closed with documented limitations; INT-9's plan is drafted 2026-11-29 and
+  adoption remains gated on iOS 27.3, and INT-4c is withdrawn.
 - **Why this order.** INT-7 first: it is the smallest phase, it is what December's adoption annotates,
   and built to §7.6 it leaves nothing behind. 7b-1 next: the cheapest real channel proves the trigger,
   ordering, dedupe and failure isolation that the heavier channels reuse. 7b-2 then adds the HomeKit
@@ -1762,6 +1798,7 @@ Decision 19 was withdrawn on 2026-11-24 with INT-12; it is retained only as the 
 | 19 | Web search and RAG (INT-12): opt-in fixed-provider search with citations, and embeddings only if the INT-11 FTS baseline is insufficient | **withdrawn 2026-11-24** at the owner's request; not approved, not scheduled and no longer planned; MCP stays facts-only | `ADR-INT-021` (withdrawn) |
 | 20 | Today summary card (INT-13): two prose passages at the top of Today from the configured chat model, DeepSeek included | **accepted 2026-11-16** at the owner's request; amends INT-4d's "chat only" boundary for this surface, and plan data follows the existing chat consent toggle | `ADR-INT-022` (accepted; amended by decision 21) |
 | 21 | Daily coaching cue (INT-10/INT-13 amendment): one read-only server cue on Today for the reminder and the Today Nudge | **accepted 2026-11-29** at the owner's request; supersedes only the "no server call" and "client-only advice" clauses of decisions 17 and 20; no write, migration, external model or per-cue log | `ADR-INT-023` (accepted) |
+| 22 | Siri AI adoption (INT-9): raise iPhone/watch deployment to 27.3, annotate every existing intent, add write intents for actions the app already supports, skills, `CardSnippet`, semantic Spotlight and `SiriEvaluations`; Python numbers are quoted, model estimates are a separate labelled channel and are never applied; the paid path is deferred | **proposed 2026-11-29**; accepted only at adoption after 27.3 is installed and the gate is rerun | `ADR-INT-024` (proposed) |
 
 Both former open questions are answered (2026-11-15):
 

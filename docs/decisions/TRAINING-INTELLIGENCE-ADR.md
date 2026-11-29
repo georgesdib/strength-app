@@ -815,6 +815,71 @@ consent story remain in force.
 **Status.** **Accepted and implemented 2026-11-29** at the owner's request. Supersedes the
 "client-only / no server call" clauses of ADR-INT-019 and ADR-INT-022 only.
 
+## ADR-INT-024 — Siri AI adoption at iOS 27.3: tools, writes and labelled estimates
+
+**Context.** INT-7 delivered stable App Intents with complete metadata, `IndexedEntity` Spotlight
+donations, reusable snippet views and side-effect-free `perform()`. ADR-INT-011 excluded the 27.3 Siri
+AI Developer Preview and made adoption additive after the OS ships. The owner's iPhone and watch are
+the only targets, so backward compatibility is not a requirement. The preview adds tool intents, app
+skills, a semantic Spotlight index and `SiriEvaluations`, and the owner wants the full surface,
+including workout writes that already exist in the app.
+
+**Decision.**
+
+1. **Raise the deployment targets to 27.3** for the iPhone and watch. No `@available(iOS 27.3, *)`
+   guards and no dual code path: the preview symbols are used directly. The app no longer installs on
+   older OS versions.
+2. **Adopt the full Siri surface** on every existing intent: `@AppIntent(.tool)` on the five read-only
+   intents and the lifecycle intents, a `Skills.skillsbundle` with `SKILL.md` guidance, `CardSnippet`
+   hosts for the existing views, the 27.3 semantic Spotlight index with `URLRepresentableEntity`
+   tap-through, and a `SiriEvaluations` suite.
+3. **Add write intents for actions the app already supports**: start/finish a workout, log/correct/
+   remove a set, record readiness, record a form rating, accept/defer/dismiss a scheduled deload and
+   log a symptom. Each intent calls the same REST route and validation as the app, with the same
+   authentication, idempotency and device-ownership rules. There is no Siri-only write path.
+   Irreversible or ambiguous actions are read back and confirmed. The watch remains phone-committed
+   for execution writes. Multi-field setup that cannot be expressed safely in one utterance (bulk
+   import, profile or constraint editing) stays in the app; Siri opens the app instead of guessing.
+4. **Python remains the only authority for training numbers.** Siri may quote values returned by the
+   intent, never compute them. A skill file may not hardcode a load, e1RM, RIR, set count, readiness
+   verdict, gate or prescription. Model-produced estimates are a separate, labelled advisory channel
+   (companion decision): never auto-applied, always shown beside the Python value, with provenance.
+   On Siri the label is best-effort because Apple's model writes the final sentence; the app UI is the
+   enforceable surface.
+5. **Free quota only.** The paid or expanded Apple Intelligence path is deferred, not rejected. No
+   fee-bearing call or purchase is made without a new owner decision.
+6. **Watch is conditional.** Include watch Siri only if 27.3 exposes the API there; snippets remain on
+   the phone. If the API is absent, the watch keeps its current stable-intent surface and the ADR
+   records that verification rather than dropping the watch silently.
+7. **Exclusions.** No onscreen entity donation, no cross-app actions, no MCP endpoint or tool
+   catalogue exposed to Siri, and no EU availability claim. A privacy note records which envelopes
+   Siri may see; no new health data is added to the Siri path.
+
+**Alternatives rejected.** (1) Keeping Siri read-only: the owner explicitly wants the full action
+surface, and the write routes already exist and are validated. (2) Keeping 27.0 and guarding with
+`@available`: unnecessary complexity for a device-only app, and availability guards do not make the
+SDK symbols appear. (3) Waiting for App Store availability in spring 2027: the owner does not ship on
+the App Store, so the 27.3 install is the binding constraint. (4) Letting Siri compute its own
+numbers: it would create a second, unauditable authority for loads and readiness. (5) Merging model
+estimates into the authoritative fields: it would make the displayed number ambiguous and could be
+applied silently. (6) Exposing MCP to Siri: Siri has no MCP client and the capability layer is
+reached through the app's intents.
+
+**Consequences.** The iPhone and watch must run 27.3; the CI toolchain moves to Xcode 27.3. The pass
+is one commit with no feature flag, because the deployment target already excludes older OS versions.
+Apple's preview API may change; if it does, the pass is revised before acceptance, and the throwaway
+risk is accepted. Siri's final text cannot be validated by `NarrativeValidator`, so the quote-only
+rule is instructed and evaluated, not enforced. The write intents add confirmation, idempotency and
+device-ownership tests; the existing session, readiness and set contracts remain authoritative. The
+client build/acceptance plan is
+[`StrengthApp/docs/SIRI-AI-27.3-PLAN.md`](https://github.com/georgesdib/StrengthApp/blob/siri-intelligence/docs/SIRI-AI-27.3-PLAN.md).
+
+**Status.** **Proposed 2026-11-29** on branch `siri-intelligence`. Accepted only at adoption, after
+iOS 27.3 is installed on the owner's device, the Siri Integration Advisor review is available, and the
+owner confirms the result.
+It supersedes the "adoption later" amendment of ADR-INT-011; ADR-INT-011's stable-intent decisions
+remain the foundation.
+
 ## Rejected architectural alternatives (summary)
 
 | Alternative | Why rejected |
@@ -851,8 +916,9 @@ All of these were answered by the shipped work; none is open.
    overview and INT-5.
 8. **Constrained proposer (`DEC-LLM-09`):** deferred/unscheduled, as ADR-INT-013 records; it needs its
    own gated plan.
-9. **Siri AI adoption (INT-9):** the only remaining question — it needs a new ADR once iOS 27.3 lands.
-   The readiness work is already delivered under ADR-INT-011's amendment.
+9. **Siri AI adoption (INT-9):** plan drafted 2026-11-29 and `ADR-INT-024` proposed; adoption still
+   needs the 27.3 install, the Siri Integration Advisor review and the owner's acceptance. The
+   readiness work is already delivered under ADR-INT-011's amendment.
 
 ## Related
 
