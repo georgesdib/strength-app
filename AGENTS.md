@@ -50,7 +50,9 @@ Python remains authoritative for training decisions and server behavior; the por
 - The iOS client may display, capture, cache, and replay data, but must not
   define training policy or compute training decisions.
 - Never commit or transmit `data/`, `private/`, credentials, API keys, pairing
-  tokens, personal health data, or real training exports.
+  tokens, personal health data, or real training exports. Local read-only inspection of the
+  owner's own data is allowed when the owner requests diagnosis; do not modify it in place or
+  copy it off the machine.
 - Never run destructive database, Git, filesystem, or deployment commands without
   explicit approval.
 - Do not expose the server publicly; it is intended for the trusted home network.
