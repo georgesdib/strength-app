@@ -148,4 +148,4 @@ submodules.
 - When implementation invalidates a shared requirement or contract, update its portfolio canonical document and all component links. For a purely local implementation change, update only the owning component documentation.
 - Preserve active/completed/superseded/historical/unknown status, phase numbering, dependencies, acceptance evidence and caveats. Never claim completion without evidence.
 - Keep backend `ROADMAP.md` as the backend live implementation-status authority because its docs viewer and consistency tests consume it; portfolio plans link to it without duplicating its status.
-- Shared docs are committed only on an explicit task branch; fetch and inspect remotes first, never force-push, and do not change submodule pointers unless explicitly required.
+- Shared docs are committed directly on `development`; fetch and inspect remotes first, never force-push, and do not change submodule pointers unless explicitly required.

@@ -18,7 +18,7 @@ Load the local `AGENTS.machine.md` if available. It contains machine-specific to
 2. Classify the task using `docs/agent/TASK-ROUTING.md`.
 3. Read only the matching task prompt and relevant repository instructions.
 4. Inspect Git status and submodule state before editing.
-5. Work in the relevant submodule repository for component implementation; make shared plans/contracts/policies in a separate portfolio branch.
+5. Work in the relevant submodule repository for component implementation; make shared plans/contracts/policies in the portfolio repository on `development`.
 6. Confirm whether a command targets the development server or backend main server. Do not run destructive tests, migrations, resets, or experiments against main-server data unless explicitly authorized.
 7. Implement the smallest coherent change.
 8. Run focused local tests and available quality checks.
@@ -44,7 +44,7 @@ When a change requires Xcode, simulator, iPhone, or Apple Watch testing:
 ## Git safety
 
 - Never overwrite another machine's unpushed work.
-- Fetch before modifying an existing remote task branch.
+- Fetch before modifying an existing remote branch.
 - Do not force-push.
 - Do not commit credentials, private data, databases, exports, or generated build artefacts.
 - Do not update portfolio submodule pointers during ordinary implementation.
