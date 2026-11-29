@@ -774,14 +774,20 @@ part of them.
   `readiness_set_reduction`, `under_mev`, `deload`, `constraints`, `back_flare`) and
   attendance. It is a projection of decisions already made; it is not a second training rule
   and it never changes a plan.
-- **Priority.** Log readiness, recover/hold, readiness limiter, top set, volume or attendance
-  push, otherwise no cue. Deload, an active injury signal, a constraint veto, a symptom flare or
-  an illness flag selects recover/hold before any push.
+- **Priority.** Safety first: an illness flag, an active injury signal or back flare, a
+  constraint veto, a deload actually in force, and a reactive deload evaluation that could not
+  run all select recover/hold (or withhold a push) before anything routine. Then a session in
+  progress, readiness completeness, the readiness limiter, top set, volume or attendance push,
+  otherwise no cue. A merely suggested deload is the AFC review nudge's outstanding decision, not
+  an implemented one, and never produces the active-deload cue.
 - **Clients render, never re-rank.** The reminder and Today use the cue as the model's source
   and as the deterministic fallback. If the model is unavailable or its message is too long,
   the cue ships verbatim instead of the old generic template.
-- **Freshness.** `valid_until` lets a weekly training cue cover later days; a readiness cue
-  expires the same day. No remote push or background refresh is added.
+- **Freshness.** `valid_until` is the last day the exact wording stays true, and therefore the
+  reminder's reuse boundary. A readiness cue expires the same day. A cue that names today's plan,
+  today's counts or an outstanding decision is scoped to its own day and is never quoted on a
+  later reminder; only a genuinely week-stable statement may carry the week's end. No remote push
+  or background refresh is added.
 - **No new surface.** No new endpoint, database table, migration, credential or per-cue log.
   The existing `Last reminder` line and the route's request log are the only records.
 
@@ -794,7 +800,8 @@ summary.
 
 **Consequences.** Additive Today field; old clients ignore it and new clients fall back to the
 existing template when it is absent. No migration. Server tests cover the priority and the
-recover gate; iOS tests cover decoding, fallback, 300-character limits and later-day reuse.
+recover gate; iOS tests cover decoding, fallback, 300-character limits and later-day reuse of a
+cue whose wording remains true.
 ADR-INT-019's precompute/schedule/silence/tap behaviour and ADR-INT-022's model choice and
 consent story remain in force.
 

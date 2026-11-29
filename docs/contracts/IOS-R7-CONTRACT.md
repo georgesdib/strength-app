@@ -331,6 +331,9 @@ Re-presentation is decided by issuance identity, never by elapsed time: the pers
 issuance asks again. `programme_header.deload` describes state rather than a request and reports a
 deferral in force as `status: none` with `decision: deferred`; it is not an actionable suggestion
 until the next issuance. Header, nudge and issuance share one rule, so they cannot disagree.
+The additive `evaluation: {status, failures}` object reports the reactive deload evaluation
+itself (`active`, `not_activated`, `failed` or `disabled`), so a failed safety check is
+distinguishable from a clean "none"; `failures` is non-empty only when `status` is `failed`.
 
 An unresolved deferral is retired once the schedule produces a newer block, including when that
 block was skipped without a prescription request; the decision row is preserved as history and is

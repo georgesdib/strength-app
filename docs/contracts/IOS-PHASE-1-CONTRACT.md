@@ -138,7 +138,9 @@ exists in the facade; Python services remain authoritative.
 - Additive 2026-11-29 (`ADR-INT-023`): `today` may also carry `coaching`, the one server-chosen
   cue `{reason_code, title, body, valid_until}` for the Today "Nudge" passage and the daily
   reminder. It is optional; absent means the client uses its existing fallback. The cue is
-  read-only and never changes a plan.
+  read-only and never changes a plan. `valid_until` is the last day the exact wording stays true
+  and the reminder's reuse boundary: a cue that names today's plan or counts is scoped to its own
+  day, and a later reminder falls back to generic wording rather than quoting it.
 - `today` reuses the existing readiness payload (which includes settings and presets); the client
   decodes the subset it shows. Reusing the payload avoids a second contract to maintain.
 - Invalid `limit`, `offset`, `weeks` or `date` → `400` with `fields`.

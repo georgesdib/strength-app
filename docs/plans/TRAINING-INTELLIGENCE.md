@@ -1513,11 +1513,12 @@ write or migration.
 "Nudge" passage now use one read-only `coaching` object on `GET /api/ios/v1/today`:
 `reason_code`, `title`, `body` and `valid_until`. The object is a projection of readiness,
 the issued plan's notes and attendance; it is not a new training rule. The server chooses it
-once (log readiness, recover/hold, readiness limiter, top set, volume/attendance push), and the
-client renders it without re-ranking. It is both the model's source of truth and the
-deterministic fallback, so a failed or overlong model message ships the cue instead of the old
-generic template. A weekly cue may cover later days while `valid_until` holds; a readiness cue
-expires the same day. The precompute/schedule, silence, on-device model and tap-routing rules
+once (safety conditions first, then the session in progress, readiness, top set and
+volume/attendance), and the client renders it without re-ranking. It is both the model's source
+of truth and the deterministic fallback, so a failed or overlong model message ships the cue
+instead of the old generic template. A later reminder reuses a cue only while its exact wording
+stays true: `valid_until` is the cue's own day whenever it names today's plan or counts, and the
+end of a period only for a genuinely stable weekly statement. The precompute/schedule, silence, on-device model and tap-routing rules
 above remain unchanged. The earlier "no server call, endpoint, schema field" wording is
 superseded by this amendment; no write, migration, credential or per-cue log is added.
 
