@@ -815,7 +815,7 @@ consent story remain in force.
 **Status.** **Accepted and implemented 2026-11-29** at the owner's request. Supersedes the
 "client-only / no server call" clauses of ADR-INT-019 and ADR-INT-022 only.
 
-## ADR-INT-024 — Siri AI adoption at iOS 27.3: tools, writes and labelled estimates
+## ADR-INT-024 — Siri AI adoption at iOS 27.3: tools and writes
 
 **Context.** INT-7 delivered stable App Intents with complete metadata, `IndexedEntity` Spotlight
 donations, reusable snippet views and side-effect-free `perform()`. ADR-INT-011 excluded the 27.3 Siri
@@ -842,9 +842,9 @@ including workout writes that already exist in the app.
    import, profile or constraint editing) stays in the app; Siri opens the app instead of guessing.
 4. **Python remains the only authority for training numbers.** Siri may quote values returned by the
    intent, never compute them. A skill file may not hardcode a load, e1RM, RIR, set count, readiness
-   verdict, gate or prescription. Model-produced estimates are a separate, labelled advisory channel
-   (companion decision): never auto-applied, always shown beside the Python value, with provenance.
-   On Siri the label is best-effort because Apple's model writes the final sentence; the app UI is the
+   verdict, gate or prescription. Model-produced estimates are INT-14's labelled advisory channel
+   (`ADR-INT-025`): never auto-applied, always shown beside the Python value, with provenance. On
+   Siri the label is best-effort because Apple's model writes the final sentence; the app UI is the
    enforceable surface.
 5. **Free quota only.** The paid or expanded Apple Intelligence path is deferred, not rejected. No
    fee-bearing call or purchase is made without a new owner decision.
@@ -879,6 +879,54 @@ iOS 27.3 is installed on the owner's device, the Siri Integration Advisor review
 owner confirms the result.
 It supersedes the "adoption later" amendment of ADR-INT-011; ADR-INT-011's stable-intent decisions
 remain the foundation.
+
+## ADR-INT-025 — Labelled model estimates on non-Siri surfaces
+
+**Context.** The intelligence layer has one authority rule: Python computes, the model quotes. Server
+narration rejects any digit absent from the facts, and chat instructs the model not to invent a
+number. The owner wants the model to be able to produce its own numbers on the non-Siri surfaces,
+provided they are labelled and displayed beside the Python values and are never applied. The Siri
+adoption (INT-9) would consume the same contract later.
+
+**Decision.**
+
+1. **Allow model-computed numbers only in a structured, labelled advisory channel.** The model may
+   return any number it computes inside `estimates[]`; a number in the prose must be present in the
+   facts or in `estimates`. The authoritative Python field stays separate and unchanged.
+2. **Never apply an estimate.** No rule, load, prescription, readiness score, selection, deload or
+   API write reads `estimates`. V1 has no "use this estimate" action.
+3. **Display the authoritative value first, adjacent to the estimate**, with the label "model
+   estimate — not used for your plan", the model and the generation time. The estimate never
+   replaces the authoritative value.
+4. **Server and client enforce the shape.** The server validates narration and chat; the iOS
+   generated shapes and `NarrativeValidator` do the same for on-device output, with the estimate
+   channel exempted from the "facts only" rule and everything else still grounded.
+5. **No new persistence class.** Estimates ride with the narrative/chat record only where that
+   surface already stores text; otherwise they are transient. No new table or migration.
+6. **Per-surface opt-in, default on.** Turning it off leaves the authoritative prose and values
+   unchanged.
+7. **INT-9 consumes it.** Siri states the authoritative value and, best-effort, the estimate; the
+   label cannot be guaranteed because Apple's model writes the final sentence. The app UI is the
+   enforceable surface.
+8. **Scope.** Server narration and chat (DeepSeek first) plus the iOS rendering and on-device chat,
+   narrative and Today summary. The reminder nudge is excluded; it is encouragement, not analysis.
+
+**Alternatives rejected.** (1) Keep "the model never computes": the owner wants the estimate, and a
+labelled display-only channel is the bounded form. (2) Let the model write numbers freely in prose:
+the UI could not label or attribute them. (3) Treat estimates as authoritative: it creates a second,
+unauditable source for loads and readiness. (4) Apply an estimate on request: it is a write path
+with no validated rule, and requires its own decision. (5) A separate estimate model per surface:
+the same contract and label work across all of them.
+
+**Consequences.** Prompts and validators gain an estimates channel; the UI gains a labelled block;
+tests cover the shape, the validator, the label and the off switch. Anchoring is a real risk: a
+confident estimate may influence the athlete even when labelled, so the authoritative value is shown
+first and the block can be disabled. A provider that cannot return structured output fails the
+estimate call, not the authoritative surface. No training rule, API schema, migration or consent
+class changes; the existing model consent covers the DeepSeek path.
+
+**Status.** **Proposed 2026-11-29** on branch `siri-intelligence`. Accepted before INT-14
+implementation; it does not gate INT-9.
 
 ## Rejected architectural alternatives (summary)
 
