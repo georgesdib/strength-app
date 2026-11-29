@@ -304,8 +304,8 @@ silently.
 against a fresh production copy, core family ready, 30 requests and 5 warm-ups: HTTP p95 672 ms
 (overview), 278 ms (programme), 377 ms (readiness), 5,684 ms (session details), 45-189 ms for the
 fast tools. Under the accepted T-1 budget (fast <= 500 ms, slow/very_slow <= 7 s) all tools fit.
-**T-3 first pass closed 2026-11-14**; session details remains the one very_slow capability and is
-tracked as optional follow-up **T-3a**.
+**T-3 first pass closed 2026-11-14**; session details remains the one very_slow capability; the
+optional follow-up **T-3a** was closed as not needed on 2026-11-29.
 
 **T-1 decision — accepted latency budget (2026-11-14).** The owner accepts a latency-aware full
 catalogue rather than the original blanket one-second gate: fast capabilities target p95 ≤ 500 ms;
@@ -313,13 +313,20 @@ slow and very_slow capabilities target p95 ≤ 7 s, are callable without a hard 
 and carry measured-latency guidance in their tool descriptions. The server tool timeout is 20 s.
 Measured p95 values are historical benchmarks, not guarantees. Repeated costly calls are
 discouraged in the descriptions; correctness must never be traded for latency. The transport is
-enabled on the trusted LAN with the full ten-tool catalogue; T-3 remains the optimisation and
+enabled on the trusted LAN with the full ten-tool catalogue; T-3 was the optimisation and
 remeasurement work. Option **E** (do not enable) is rejected for now.
 
 **Status.** **Accepted and closed 2026-11-14.** The transport is enabled with a full catalogue
 (installed as a systemd unit on the ODROID on 2026-11-15, with host-specific paths). T-3's first pass is
-closed; options A, C and D remain future optimisations and T-3a is the optional session-details
-follow-up. B and C are implemented.
+closed; options A and D remain future optimisations, none scheduled; the optional session-details
+follow-up T-3a was closed as not needed on 2026-11-29. B and C are implemented.
+
+**Amendment 2026-11-29 — T-3a closed as not needed.** The owner closed the optional
+session-details follow-up without further work. `get_session_details` remains `very_slow` at the
+2026-11-14 HTTP p95 of 5,684 ms, inside the accepted 7 s budget; the remaining
+`workout.summary` load-base cost is accepted as-is, and no further session-details latency work
+is planned. No latency, metric, evidence or API change follows. Reopening it needs a new owner
+decision, not a revived follow-up.
 
 ## ADR-INT-011 — Stable App Intents now; Siri AI Developer Preview excluded
 
