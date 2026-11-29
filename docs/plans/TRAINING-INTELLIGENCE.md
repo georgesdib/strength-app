@@ -323,8 +323,9 @@ Rules:
   metadata in every tool description and no hiding of slow tools; **T-3** closed 2026-11-14 as a
   first pass, remeasured (deload flare lookup bounded, readiness config cached, one summary rule
   context): overview HTTP p95 672 ms, programme 278 ms, readiness 377 ms, session details 5,684 ms
-  (still very_slow). **T-3a** is the optional, not-started session-details follow-up; T-3 improves
-  performance rather than unlocking basic LLM functionality.
+  (still very_slow). **T-3a** (the optional session-details follow-up) was **closed as not needed
+  on 2026-11-29**; the 5,684 ms p95 is accepted inside the 7 s budget. T-3 improved performance
+  rather than unlocking basic LLM functionality.
 
   Operational 2026-11-15: the MCP server runs as a systemd unit on 10.0.0.44:8765 with the full
   ten-tool catalogue and an explicit Host allowlist (address and `odroid.local`). It reads the
@@ -334,7 +335,7 @@ Rules:
   migrations are renumbered 0061-0063 on `development`, and a fresh production copy migrated
   0060-0063 and built ready
   without deleting the recorded row. T-3 profiling and its first remediation pass are recorded; the
-  remaining session-details cost is a follow-up within the accepted budget.
+  remaining session-details cost is accepted as-is after T-3a was closed on 2026-11-29.
 - If a cache is added later it keys on `(capability, validated_args, database_stamp, config_revision,
   builder_version)`, where the stamp is the existing `PRAGMA data_version` + `conn.total_changes`
   pair already used by `features/e1rm_calibration.py`, and it lives in process memory.
