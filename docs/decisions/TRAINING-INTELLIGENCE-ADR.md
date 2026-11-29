@@ -822,7 +822,8 @@ donations, reusable snippet views and side-effect-free `perform()`. ADR-INT-011 
 AI Developer Preview and made adoption additive after the OS ships. The owner's iPhone and watch are
 the only targets, so backward compatibility is not a requirement. The preview adds tool intents, app
 skills, a semantic Spotlight index and `SiriEvaluations`, and the owner wants the full surface,
-including workout writes that already exist in the app.
+including the workout writes and scheduled-deload choice that already exist. A symptom write is a
+backend prerequisite because no authenticated iOS route exists.
 
 **Decision.**
 
@@ -833,13 +834,18 @@ including workout writes that already exist in the app.
    intents and the lifecycle intents, a `Skills.skillsbundle` with `SKILL.md` guidance, `CardSnippet`
    hosts for the existing views, the 27.3 semantic Spotlight index with `URLRepresentableEntity`
    tap-through, and a `SiriEvaluations` suite.
-3. **Add write intents for actions the app already supports**: start/finish a workout, log/correct/
-   remove a set, record readiness, record a form rating, accept/defer/dismiss a scheduled deload and
-   log a symptom. Each intent calls the same REST route and validation as the app, with the same
-   authentication, idempotency and device-ownership rules. There is no Siri-only write path.
-   Irreversible or ambiguous actions are read back and confirmed. The watch remains phone-committed
-   for execution writes. Multi-field setup that cannot be expressed safely in one utterance (bulk
-   import, profile or constraint editing) stays in the app; Siri opens the app instead of guessing.
+3. **Add write intents for actions with confirmed contracts**: start a workout, log/correct/remove
+   a set, record readiness, record a form rating and accept/defer/dismiss a scheduled deload. Each
+   intent calls the same REST route and validation as the app, with the same authentication,
+   idempotency and device-ownership rules. There is no Siri-only write path. The existing
+   `FinishWorkoutShortcutIntent` only opens the finish surface; a new `FinishWorkoutIntent` collects
+   `session_rpe` or an explicit `not_recorded` and calls `complete`. A symptom intent waits for a
+   new authenticated iOS symptom route (bearer, idempotency, existing validation and attribution) —
+   a backend prerequisite. The scheduled-deload intent uses
+   `scheduled_deload_decision: {event_id, decision, expected_decision_id}`; the current contract has
+   no defer date. Irreversible or ambiguous actions are read back and confirmed. The watch remains
+   phone-committed for execution writes. Multi-field setup that cannot be expressed safely in one
+   utterance stays in the app; Siri opens the app instead of guessing.
 4. **Python remains the only authority for training numbers.** Siri may quote values returned by the
    intent, never compute them. A skill file may not hardcode a load, e1RM, RIR, set count, readiness
    verdict, gate or prescription. Model-produced estimates are INT-14's labelled advisory channel
