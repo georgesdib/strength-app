@@ -1,15 +1,16 @@
 # TRAINING INTELLIGENCE — ARCHITECTURE DECISION RECORDS
 
-**Status:** every record is accepted, deferred, withdrawn or superseded as of 2026-11-24. ADR-INT-001
+**Status:** every record is accepted, deferred, withdrawn or superseded as of 2026-11-29. ADR-INT-001
 to ADR-INT-021 are implemented, retained, deferred or withdrawn as recorded: ADR-INT-015 (INT-4c) and
 ADR-INT-021 (INT-12) were withdrawn on 2026-11-24, and ADR-INT-016 is accepted as recorded.
 ADR-INT-011 and ADR-INT-018 are accepted (ADR-INT-011 amended with the refreshed Siri AI preview facts
 and the INT-7 readiness requirement; ADR-INT-018 covers the workout lifecycle surfaces and is extended
 by decision 16 for the Shortcuts start/finish pair), and ADR-INT-017 is accepted. ADR-INT-019
-(INT-10, the local daily reminder nudge) is accepted 2026-11-16, as are ADR-INT-020 (INT-11, Explain the
-System) and ADR-INT-022 (INT-13, the Today summary card); ADR-INT-021 (INT-12, web search and RAG) was
-**withdrawn on 2026-11-24** at the owner's request. The one open item is INT-9's adoption pass, which
-needs a new ADR once iOS 27.3 lands.
+(INT-10, the local daily reminder nudge) is accepted 2026-11-16 and amended 2026-11-29 by
+ADR-INT-023 (server-authored daily coaching cue), as are ADR-INT-020 (INT-11, Explain the System) and
+ADR-INT-022 (INT-13, the Today summary card, also amended by ADR-INT-023); ADR-INT-021 (INT-12, web
+search and RAG) was **withdrawn on 2026-11-24** at the owner's request. The one open item is INT-9's
+adoption pass, which needs a new ADR once iOS 27.3 lands.
 **Canonical location:** this file, in the portfolio repository. It records decisions that span the
 backend, the iOS client and the MCP surface. Backend-only decisions remain in
 [`docs/DECISIONS.md`](https://github.com/georgesdib/strength-training-app/blob/development/docs/DECISIONS.md)
@@ -603,59 +604,27 @@ the §1.2 boundary is unchanged. Closed, owner-confirmed 2026-11-15.
 
 ## ADR-INT-019 — Local daily reminder nudge (accepted 2026-11-16)
 
-**Context.** The app only exists when the athlete opens it. The one step that actually gates progress is
-readiness entry — without it the server refuses to issue a prescription — so the natural prompt is a
-message at a chosen time of day that names something concrete from the training record and asks for
-readiness. On 2026-11-16 the owner asked for exactly that and answered the four decisions that shape
-it: (a) content computed when the app was last active is acceptable, so no remote push is needed;
-(b) on-device only, no external model; (c) silent when the day is already trained; (d) one time of day.
-The plan's §1.2 excluded "notification intelligence" wholesale, which would have made this look like a
-boundary violation, so the exclusion is narrowed instead of carved around.
+**Context.** The app only exists when the athlete opens it. The one step that actually gates progress is readiness entry — without it the server refuses to issue a prescription — so the natural prompt is a message at a chosen time of day that names something concrete from the training record and asks for readiness. On 2026-11-16 the owner asked for exactly that and answered the four decisions that shape it: (a) content computed when the app was last active is acceptable, so no remote push is needed; (b) on-device only, no external model; (c) silent when the day is already trained; (d) one time of day.
+The plan's §1.2 excluded "notification intelligence" wholesale, which would have made this look like a boundary violation, so the exclusion is narrowed instead of carved around.
 
-**Decision.** Add INT-10 as a local client-side surface, not an intelligence capability and not a
-server feature:
+**Decision.** Add INT-10 as a local client-side surface, not an intelligence capability and not a server feature:
 
-- **Precompute, then schedule.** iOS freezes a local notification's content at scheduling time. The app
-  therefore renders the message while it is in the foreground and schedules one-shot
-  `UNCalendarNotificationTrigger`s (local hour and minute, so DST and time-zone changes follow the
-  device) over a bounded horizon, re-arming by cancel-all-then-rebuild on activation, readiness
-  submission, workout end, configuration change and pairing change. A repeating trigger is rejected: it
-  would freeze one body forever.
-- **On-device only.** The message is rendered by a dedicated two-field on-device shape that reuses the
-  narrative path's availability handling over facts the app already holds — `TodayResponse` plus the
-  issued plan. No capability is fetched for the reminder. The DeepSeek path is unreachable from this
-  code path by construction, and the withdrawn PCC path (`ADR-INT-015`) does not exist: the scheduler
-  is wired to the on-device generator and offers no provider choice.
-- **Numbers are allowed (owner decision, 2026-11-16).** The reminder enforces only length. An
-  encouragement is not an explanation, and a numeral in a nudge — "five minutes", "two sets" — is not
-  a training claim; the strict `NarrativeValidator` grounding check stays on the weekly review and
-  overview surfaces where a number *is* a claim. The first device run showed why the distinction
-  matters: readiness facts contain no numbers at all, so a model that wrote "5 minutes" failed
-  grounding and the template always shipped.
-- **Template is a first-class outcome.** When the model is unavailable, Apple Intelligence is off, the
-  device is ineligible or validation fails, a deterministic fact-derived message ships instead. This is
-  the opposite of a silent cloud fallback: there is nowhere to fall back to.
-- **Silence.** A day whose session is already recorded gets no nudge, and the pending request is dropped
-  at workout end. Known residual gap: a watch-only session the phone never observes cannot suppress the
-  same day, because suppressing at delivery time requires remote push.
-- **Tap routing.** The notification opens the app on Today, or presents the readiness form when readiness
-  is missing, and offers one action that logs readiness directly.
+- **Precompute, then schedule.** iOS freezes a local notification's content at scheduling time. The app therefore renders the message while it is in the foreground and schedules one-shot `UNCalendarNotificationTrigger`s (local hour and minute, so DST and time-zone changes follow the device) over a bounded horizon, re-arming by cancel-all-then-rebuild on activation, readiness submission, workout end, configuration change and pairing change. A repeating trigger is rejected: it would freeze one body forever.
+- **On-device only.** The message is rendered by a dedicated two-field on-device shape that reuses the narrative path's availability handling over facts the app already holds — `TodayResponse` plus the issued plan. No capability is fetched for the reminder. The DeepSeek path is unreachable from this code path by construction, and the withdrawn PCC path (`ADR-INT-015`) does not exist: the scheduler is wired to the on-device generator and offers no provider choice.
+- **Numbers are allowed (owner decision, 2026-11-16).** The reminder enforces only length. An encouragement is not an explanation, and a numeral in a nudge — "five minutes", "two sets" — is not a training claim; the strict `NarrativeValidator` grounding check stays on the weekly review and overview surfaces where a number *is* a claim. The first device run showed why the distinction matters: readiness facts contain no numbers at all, so a model that wrote "5 minutes" failed grounding and the template always shipped.
+- **Template is a first-class outcome.** When the model is unavailable, Apple Intelligence is off, the device is ineligible or validation fails, a deterministic fact-derived message ships instead. This is the opposite of a silent cloud fallback: there is nowhere to fall back to.
+- **Silence.** A day whose session is already recorded gets no nudge, and the pending request is dropped at workout end. Known residual gap: a watch-only session the phone never observes cannot suppress the same day, because suppressing at delivery time requires remote push.
+- **Tap routing.** The notification opens the app on Today, or presents the readiness form when readiness is missing, and offers one action that logs readiness directly.
 
-**Alternatives rejected.** (1) APNs push from the home server at the configured time: fresher content
-and correct suppression, but it needs an Apple push key, a device-token registry, a scheduler and a
-running home server at delivery time — a new service and new personal data for a reminder. (2)
-`BGAppRefreshTask` to render shortly before the time: opportunistic by contract, so it can silently
-fail, and the fallback would be the same precomputed text anyway. (3) A Notification Service Extension:
-only runs for a push, so it presupposes (1). (4) A server-side scheduler without push: cannot deliver
-anything. (5) A repeating daily trigger with a fixed body: one string forever, which defeats the point
-of naming a fact. (6) A second model surface with provider choice: the reminder is unattended, so
-sending training data to a third party while the owner is not looking is a different consent posture
+**Alternatives rejected.** (1) APNs push from the home server at the configured time: fresher content and correct suppression, but it needs an Apple push key, a device-token registry, a scheduler and a running home server at delivery time — a new service and new personal data for a reminder. (2) `BGAppRefreshTask` to render shortly before the time: opportunistic by contract, so it can silently fail, and the fallback would be the same precomputed text anyway. (3) A Notification Service Extension: only runs for a push, so it presupposes (1). (4) A server-side scheduler without push: cannot deliver anything. (5) A repeating daily trigger with a fixed body: one string forever, which defeats the point of naming a fact. (6) A second model surface with provider choice: the reminder is unattended, so sending training data to a third party while the owner is not looking is a different consent posture
 from the interactive chat; refused.
 
 **Consequences.** A scheduler, a settings section, a shared notification-authorization helper with the
 existing rest-end notifications, a small nudge context in `StrengthCore`, one new `@Generable` output
 shape and a deterministic template, plus tab-selection and pending-route plumbing for the tap. No
-server change, no contract field, no schema change, no entitlement. Staleness is bounded by "since the
+server change, no contract field, no schema change, no entitlement. **Amended 2026-11-29:** one
+additive, read-only `coaching` field on `today` (ADR-INT-023); still no write, migration or
+entitlement. Staleness is bounded by "since the
 app was last opened", which is acceptable because that is when the facts were true; if the app is never
 opened again, the horizon's final message is intentionally generic rather than a stale specific claim.
 
@@ -670,6 +639,9 @@ client (`StrengthApp`, development branch) with automated tests passing. The rem
 checks were waived by the owner on 2026-11-18, so the item is closed; it shipped in StrengthApp v1.2
 on 2026-11-18. iOS-only, no backend or contract change. No question from this decision remains
 open.
+
+**Amended 2026-11-29** by `ADR-INT-023`: the cue is now server-authored and read-only. The
+precompute/schedule, silence, on-device-only model and tap-routing decisions above are unchanged.
 
 ## ADR-INT-020 — Explain the System: local knowledge retrieval (accepted 2026-11-16)
 
@@ -744,12 +716,8 @@ ever made, and none is expected.
 
 ## ADR-INT-022 — Today summary card (accepted 2026-11-16)
 
-**Context.** The owner asked for a short block at the top of Today: one informative passage summarising
-where they stand and one motivational passage, written by the configured agent — on the device or
-DeepSeek. INT-4d had limited DeepSeek to Chat and the reasoning surfaces had stayed on-device, so this
-needed a decision rather than a quiet extension. The first device run of INT-10 had also shown how much
-the wording depends on the fact package, which argued for one explicit card with a visible source
-instead of another silent surface.
+**Context.** The owner asked for a short block at the top of Today: one informative passage summarising where they stand and one motivational passage, written by the configured agent — on the device or DeepSeek. INT-4d had limited DeepSeek to Chat and the reasoning surfaces had stayed on-device, so this needed a decision rather than a quiet extension. The first device run of INT-10 had also shown how much
+the wording depends on the fact package, which argued for one explicit card with a visible source instead of another silent surface.
 
 **Decision.** Add INT-13 as a client-side presentation surface:
 
@@ -788,6 +756,50 @@ carries.
 boundary for this surface only. Implemented 2026-11-16 on the iOS client. **Closed 2026-11-17** by
 owner decision: the physical-device acceptance was waived rather than run. The card shipped in
 StrengthApp v1.2 on 2026-11-18.
+
+## ADR-INT-023 — Server-authored daily coaching cue (accepted 2026-11-29)
+
+**Context.** The owner asked the daily reminder and the Today "Nudge" passage to give real
+readiness and training advice — "sleep was the limiter", "quads are under target, finish the
+set", "I want to see you push" — not only a generic encouragement. The client cannot invent
+those judgements: readiness, volume and the prescription are server-owned. ADR-INT-019 and
+ADR-INT-022 deliberately kept both surfaces client-only, so this decision supersedes only that
+part of them.
+
+**Decision.** Add one read-only `coaching` object to `GET /api/ios/v1/today`:
+
+- **Content.** `reason_code`, `title`, `body`, `valid_until`. The title and body are the
+  server's wording, within the notification limits (50 and 300 characters).
+- **Source.** The cue restates readiness, the issued plan's own notes (`top_set`,
+  `readiness_set_reduction`, `under_mev`, `deload`, `constraints`, `back_flare`) and
+  attendance. It is a projection of decisions already made; it is not a second training rule
+  and it never changes a plan.
+- **Priority.** Log readiness, recover/hold, readiness limiter, top set, volume or attendance
+  push, otherwise no cue. Deload, an active injury signal, a constraint veto, a symptom flare or
+  an illness flag selects recover/hold before any push.
+- **Clients render, never re-rank.** The reminder and Today use the cue as the model's source
+  and as the deterministic fallback. If the model is unavailable or its message is too long,
+  the cue ships verbatim instead of the old generic template.
+- **Freshness.** `valid_until` lets a weekly training cue cover later days; a readiness cue
+  expires the same day. No remote push or background refresh is added.
+- **No new surface.** No new endpoint, database table, migration, credential or per-cue log.
+  The existing `Last reminder` line and the route's request log are the only records.
+
+**Alternatives rejected.** (1) A client-side advice engine: it would define training policy on
+the phone. (2) A new intelligence capability/envelope: the cue is a Today projection, not a
+model tool, and the extra layer buys nothing for a 300-character notification. (3) A second
+server call for the reminder: the Today payload is already loaded when both surfaces render.
+(4) Per-cue audit rows: they would duplicate the request log and the existing last-reminder
+summary.
+
+**Consequences.** Additive Today field; old clients ignore it and new clients fall back to the
+existing template when it is absent. No migration. Server tests cover the priority and the
+recover gate; iOS tests cover decoding, fallback, 300-character limits and later-day reuse.
+ADR-INT-019's precompute/schedule/silence/tap behaviour and ADR-INT-022's model choice and
+consent story remain in force.
+
+**Status.** **Accepted and implemented 2026-11-29** at the owner's request. Supersedes the
+"client-only / no server call" clauses of ADR-INT-019 and ADR-INT-022 only.
 
 ## Rejected architectural alternatives (summary)
 

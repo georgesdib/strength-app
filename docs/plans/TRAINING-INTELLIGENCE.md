@@ -3,10 +3,7 @@
 **Canonical location:** this file, in the portfolio repository.
 **Status:** delivered 2026-11-15, extended 2026-11-16. INT-1 to INT-8 are delivered (INT-8 closed with
 no scope), INT-4c was withdrawn on 2026-11-24 because PCC will not be integrated, and **INT-9 (the
-Siri AI adoption pass) is deferred until iOS 27.3**. **INT-10 (the local daily reminder nudge) and
-INT-13 (the Today summary card) were added on 2026-11-16 and are implemented on the iOS client**,
-with their physical-device acceptance waived by owner decision (INT-13 on 2026-11-17, INT-10 on
-2026-11-18).
+Siri AI adoption pass) is deferred until iOS 27.3**. **INT-10 (the local daily reminder nudge) and INT-13 (the Today summary card) were added on 2026-11-16 and are implemented on the iOS client**.
 **INT-11 (Explain the System, local knowledge retrieval) was implemented and closed on 2026-11-16
 with documented limitations; INT-12 (web search and RAG) was withdrawn on 2026-11-24 at the owner's
 request; the constrained proposer is withdrawn 2026-11-17.** This plan document itself changes no
@@ -20,23 +17,21 @@ workout lifecycle surfaces in four closed slices — Shortcuts automation, HomeK
 and watch Siri, and the Shortcuts start/finish pair (decisions 15 and 16) — with the watch linked into
 the shared intents module in 7b-3.
 
-Amended 2026-11-16: §1.2 narrowed the notification exclusion, §11 gained INT-10 (decision 17,
-`ADR-INT-019`), INT-11 (decision 18, `ADR-INT-020`) and INT-12 (decision 19, withdrawn
-2026-11-24), and §12 records the phases. INT-10 is a local client-side surface — it adds no server call, endpoint, schema
-field, MCP tool or prompt contract, so the backend, the contract and the dependency graph are
-unchanged. INT-11 is implemented and closed: a local docs/code explainer, not web access or RAG.
+Amended 2026-11-16: §1.2 narrowed the notification exclusion, §11 gained INT-10 (decision 17, `ADR-INT-019`), INT-11 (decision 18, `ADR-INT-020`) and INT-12 (decision 19, withdrawn 2026-11-24), and §12 records the phases. INT-10 is a local client-side surface — it adds no server write, endpoint, MCP tool or prompt contract (amended 2026-11-29: one read-only `coaching` field on `today`), so the backend and the dependency graph are otherwise unchanged. INT-11 is implemented and closed: a local docs/code explainer, not web access or RAG.
 INT-12 consolidated the former web-search and RAG candidates and was withdrawn on 2026-11-24. INT-13
 (decision 20, `ADR-INT-022`) adds the two-part summary at the top of Today from the configured chat
 model, extending INT-4d's chat-only boundary to that one surface; it is client-only like INT-10.
 
-Amended 2026-11-18: the owner waived INT-10's remaining physical-device acceptance — delivery
-timing, tap routing and Focus behaviour — as INT-13's had been waived on 2026-11-17. INT-10 is
-closed and shipped in StrengthApp v2.0 on 2026-11-18. Its documented residual gap (a watch-only
-session the phone never observes cannot suppress that day's nudge) is unchanged.
+Amended 2026-11-18: INT-10 is closed and shipped in StrengthApp v2.0 on 2026-11-18. Its documented residual gap (a watch-only session the phone never observes cannot suppress that day's nudge) is unchanged.
 
 Amended 2026-11-24: the owner withdrew INT-12 (web search and RAG). No web search, page fetch or
 retrieval-augmented generation is planned; decision 19 and `ADR-INT-021` are retained as records
 only, and the provider, privacy, SSRF and evaluation questions listed there are closed.
+
+Amended 2026-11-29: INT-10 and INT-13 use one server-authored `coaching` cue on
+`GET /api/ios/v1/today` (decision 21, `ADR-INT-023`). This supersedes the "no server call" clause
+in the 2026-11-16 amendment; the precompute/schedule, silence, model choice and consent rules are
+unchanged. No write, migration, external model or per-cue log is added.
 
 **Supersedes:** the forward-planning content of the earlier LLM and Apple Intelligence plans —
 `strength-training-app/docs/LLM-INTEGRATION-PLAN.md` (except the items retained in §16.3) and the
@@ -90,9 +85,9 @@ of the system can change a prescription, a readiness score, a load or a training
 - A generic SQL, table, document or "query the database" tool.
 - Multi-tenancy, user accounts, OAuth provider hosting, or public exposure of the server.
 - Cardio tracking and watch-app intelligence.
-- Live-Activity intelligence. (Daily reminder notifications are **in scope** as INT-10: local, on-device
-  and precomputed, with no server call, no external model and no write. The exclusion applies only to
-  the Lock Screen / Dynamic Island surface.)
+- Live-Activity intelligence. (Daily reminder notifications are **in scope** as INT-10: local,
+  precomputed and read-only from one server coaching cue, with no write, no external model and no
+  remote push. The exclusion applies only to the Lock Screen / Dynamic Island surface.)
 - Depending on beta-only Apple APIs, including the iOS 27.3 Siri AI Developer Preview.
 - Storing model output as a training artifact or as a prescription.
 
@@ -1462,24 +1457,15 @@ entity donation; no fee-bearing call without an explicit owner decision.
 
 ### INT-10 — Local daily reminder nudge (owner-requested 2026-11-16)
 
-**Scope.** One user-configured time of day at which the app reminds the athlete about the day's
-training, in a short encouraging message that names one concrete fact from the read-only packages and
-prompts readiness entry. A tap opens the app — Today, or the readiness form when readiness is missing.
-The whole feature is client-side: no server call, endpoint, schema field, MCP tool, contract change,
-new dependency or training rule. When a model runs at all it is the on-device Foundation Models model.
+**Scope.** One user-configured time of day at which the app reminds the athlete about the day's training, in a short encouraging message that names one concrete fact from the read-only packages and prompts readiness entry. A tap opens the app — Today, or the readiness form when readiness is missing.
+The precompute and scheduling are client-side. The cue is one read-only field on
+`GET /api/ios/v1/today` (amended 2026-11-29, `ADR-INT-023`); it adds no write, new endpoint,
+dependency or training rule. When a model runs at all it is the on-device Foundation Models model.
 
-**Design.** The unit of work is *when the text is computed*: iOS freezes a local notification's content
-at scheduling time, so the app precomputes and schedules instead of waking at the configured time.
+**Design.** The unit of work is *when the text is computed*: iOS freezes a local notification's content at scheduling time, so the app precomputes and schedules instead of waking at the configured time.
 
-1. **Fact package.** Assembled in `StrengthCore` from data the app already holds: `TodayResponse`
-   (readiness known or not, score, active workout) plus the issued plan — session label, exercise
-   count, and the lead lift's sets, reps and load, named from the cached exercise catalogue. Nothing is
-   recomputed; the client owns no metric and fetches nothing extra for the reminder.
-2. **Message.** On-device generation through a dedicated two-field `@Generable` shape that reuses
-   the narrative path's availability handling, as a short title plus one body line rather than the
-   review shape. Numbers are allowed: a reminder is encouragement, not an explanation, so only the
-   length is enforced here and `NarrativeValidator`'s number-grounding check stays on the narrative
-   surfaces (owner decision 2026-11-16).
+1. **Fact package.** Assembled in `StrengthCore` from data the app already holds: `TodayResponse` (readiness known or not, score, active workout) plus the issued plan — session label, exercise count, and the lead lift's sets, reps and load, named from the cached exercise catalogue. Nothing is recomputed; the client owns no metric and fetches nothing extra for the reminder.
+2. **Message.** On-device generation through a dedicated two-field `@Generable` shape that reuses the narrative path's availability handling, as a short title plus one body line rather than the review shape. Numbers are allowed: a reminder is encouragement, not an explanation, so only the length is enforced here and `NarrativeValidator`'s number-grounding check stays on the narrative surfaces (owner decision 2026-11-16).
 3. **Template.** A deterministic, fact-derived message is a first-class outcome rather than a silent
    fallback: it ships when the model is unavailable, Apple Intelligence is off, validation fails or the
    device is ineligible. No cloud model is reachable from this path by construction.
@@ -1520,7 +1506,20 @@ settings section, the shared authorisation helper and the tap routing are in pla
 tests passing and the iOS scheme building. **Closed 2026-11-18** by owner decision: the remaining
 physical-device acceptance (delivery timing, tap routing, Focus behaviour) was waived rather than run,
 and the nudge shipped in StrengthApp v2.0 on 2026-11-18. The watch-only suppression gap recorded
-above remains a documented limitation. iOS-only, with no backend change.
+above remains a documented limitation. The 2026-11-29 amendment adds one read-only server cue; no
+write or migration.
+
+**Amended 2026-11-29 — server-authored cue (`ADR-INT-023`).** The reminder and the Today
+"Nudge" passage now use one read-only `coaching` object on `GET /api/ios/v1/today`:
+`reason_code`, `title`, `body` and `valid_until`. The object is a projection of readiness,
+the issued plan's notes and attendance; it is not a new training rule. The server chooses it
+once (log readiness, recover/hold, readiness limiter, top set, volume/attendance push), and the
+client renders it without re-ranking. It is both the model's source of truth and the
+deterministic fallback, so a failed or overlong model message ships the cue instead of the old
+generic template. A weekly cue may cover later days while `valid_until` holds; a readiness cue
+expires the same day. The precompute/schedule, silence, on-device model and tap-routing rules
+above remain unchanged. The earlier "no server call, endpoint, schema field" wording is
+superseded by this amendment; no write, migration, credential or per-cue log is added.
 
 ### INT-11 — Explain the System (local knowledge; accepted 2026-11-16)
 
@@ -1637,10 +1636,7 @@ stores no output as a training artifact, and adds no endpoint or schema field.
    exercise count, lead lift and load) and, when the server is reachable, the compact four-week
    overview projection that the intelligence layer already serves. Offline, the card is written from
    the local facts alone.
-2. **One generation, two fields.** `overview` and `encouragement` are produced together, so the card
-   costs one model call. Only length and emptiness are enforced; numbers are allowed, as INT-10
-   settled for the reminder, because this is encouragement over facts rather than a training
-   explanation.
+2. **One generation, two fields.** `overview` and `encouragement` are produced together, so the card costs one model call. Only length and emptiness are enforced; numbers are allowed, as INT-10 settled for the reminder, because this is encouragement over facts rather than a training explanation.
 3. **Model choice is the chat choice.** No separate picker and no silent fallback: DeepSeek selected
    without a key reports that; Apple Intelligence unavailable reports why. The footer under the card
    always names the model that wrote it.
@@ -1684,8 +1680,7 @@ INT-7b-1  closed (automation executor + Shortcuts)
 INT-7b-2  closed (HomeKit scenes, phone and watch)
 INT-7b-3  closed (Action button + watch Siri)
 INT-7c    closed (Shortcuts start/finish, phone and watch)
-INT-10    closed 2026-11-18 — local daily reminder nudge (iOS only; device acceptance waived;
-          shipped in StrengthApp v2.0)
+INT-10    closed 2026-11-18 — local daily reminder nudge (iOS only; shipped in StrengthApp v2.0)
 INT-11    closed 2026-11-16 — Explain the System, local docs/code retrieval; device/release items
           owner-closed 2026-11-17; shipped in backend 2.0.0 and StrengthApp v2.0
 INT-12    withdrawn 2026-11-24 — web search and RAG; owner declined the feature
@@ -1726,10 +1721,7 @@ INT-4c    withdrawn 2026-11-24 — PCC will not be integrated
   recommendation for sequencing and risk, not a hard dependency, and 7b-3 can be deferred without
   blocking 7b-1/7b-2 (`ADR-INT-018`).
 - INT-8 is closed; it does not block or extend the remaining phases.
-- **INT-10 is independent of every other phase.** It needs nothing to land first, changes no server
-  code or contract, and reuses INT-4's on-device narrative plumbing and the INT-2 capability text the
-  client already fetches. It is the only phase whose output is consumed while the app is not in the
-  foreground, which is why its text is precomputed rather than produced on demand.
+- **INT-10 is independent of every other phase.** It needs nothing to land first, changes no server code or contract, and reuses INT-4's on-device narrative plumbing and the INT-2 capability text the client already fetches. It is the only phase whose output is consumed while the app is not in the foreground, which is why its text is precomputed rather than produced on demand.
 - **INT-11 is independent of training decisions.** It reuses the INT-5/INT-6 model client and chat
   shells, adds only a local read-only index and explanation surfaces, and changes no training rule,
   envelope or MCP contract. Web search and RAG were withdrawn with INT-12 on 2026-11-24; MCP stays
@@ -1763,10 +1755,11 @@ Decision 19 was withdrawn on 2026-11-24 with INT-12; it is retained only as the 
 | 14 | Siri AI readiness without adoption: INT-7 ships tool-ready metadata, Spotlight-indexable entities and snippet-ready views, with no preview symbol before the adoption pass | **accepted 2026-11-15**; makes the December adoption additive rather than a rewrite (§7.6) | `ADR-INT-011` (accepted, amended) |
 | 15 | Workout lifecycle surfaces: `StartWorkoutIntent` + a donated end intent for the watch Action button, user-selected HomeKit scenes on start and end (phone and watch), and user-selected Shortcuts on start and end (phone only) | **accepted 2026-11-15**; Pause/Resume excluded; exactly one device executes the scenes per session; the Shortcuts channel is best-effort and phone-only | `ADR-INT-018` (accepted) |
 | 16 | Shortcuts start/finish (INT-7c): the Shortcuts app can start the ready workout and open the finish surface on phone and watch; ending never finishes by itself | **accepted 2026-11-15** at the owner's request; it reuses decision 15's boundary and adds no new training path | `ADR-INT-018` (extended) |
-| 17 | Daily reminder nudge (INT-10): one user-set time, one local notification per day whose text is precomputed on device from the read-only packages, on-device model or deterministic template only, silent once the day is trained | **accepted 2026-11-16** at the owner's request; the §1.2 "notification intelligence" exclusion is narrowed to Live Activities, and remote push, background refresh and external models stay excluded | `ADR-INT-019` (accepted) |
+| 17 | Daily reminder nudge (INT-10): one user-set time, one local notification per day whose text is precomputed on device from the read-only packages and one server-authored coaching cue, on-device model or cue/template only, silent once the day is trained | **accepted 2026-11-16, amended 2026-11-29** at the owner's request; the §1.2 "notification intelligence" exclusion is narrowed to Live Activities, and remote push, background refresh and external models stay excluded | `ADR-INT-019` (accepted; amended by decision 21) |
 | 18 | Explain the System (INT-11): local incremental FTS5 index over an explicit docs/source/private allowlist, separate web and iOS tabs, best-effort path:line citations, no web or vector search | **accepted 2026-11-16** at the owner's request for personal use; named allowlist with regex, test source covered by the source allowlist with a separate test exclusion list, fixtures/snapshots/test data excluded, all non-secret private personal data permitted while secrets are excluded, index at server start, system-browser docs/GitHub links with copy fallback, minimal citation path/line/snippet sanity check, single-question only; substantive citation/retrieval/staleness risks accepted | `ADR-INT-020` (accepted; implemented and closed with limitations) |
 | 19 | Web search and RAG (INT-12): opt-in fixed-provider search with citations, and embeddings only if the INT-11 FTS baseline is insufficient | **withdrawn 2026-11-24** at the owner's request; not approved, not scheduled and no longer planned; MCP stays facts-only | `ADR-INT-021` (withdrawn) |
-| 20 | Today summary card (INT-13): two prose passages at the top of Today from the configured chat model, DeepSeek included | **accepted 2026-11-16** at the owner's request; amends INT-4d's "chat only" boundary for this surface, and plan data follows the existing chat consent toggle | `ADR-INT-022` (accepted) |
+| 20 | Today summary card (INT-13): two prose passages at the top of Today from the configured chat model, DeepSeek included | **accepted 2026-11-16** at the owner's request; amends INT-4d's "chat only" boundary for this surface, and plan data follows the existing chat consent toggle | `ADR-INT-022` (accepted; amended by decision 21) |
+| 21 | Daily coaching cue (INT-10/INT-13 amendment): one read-only server cue on Today for the reminder and the Today Nudge | **accepted 2026-11-29** at the owner's request; supersedes only the "no server call" and "client-only advice" clauses of decisions 17 and 20; no write, migration, external model or per-cue log | `ADR-INT-023` (accepted) |
 
 Both former open questions are answered (2026-11-15):
 

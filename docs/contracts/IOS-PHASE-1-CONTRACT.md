@@ -135,6 +135,10 @@ exists in the facade; Python services remain authoritative.
 | `GET /api/ios/v1/progress?weeks=&date=` | Exactly `progress_feature.dashboard`; `weeks` 1–52, default 8 |
 
 - No write routes in Phase 1. No prescription request, no readiness write, no set logging.
+- Additive 2026-11-29 (`ADR-INT-023`): `today` may also carry `coaching`, the one server-chosen
+  cue `{reason_code, title, body, valid_until}` for the Today "Nudge" passage and the daily
+  reminder. It is optional; absent means the client uses its existing fallback. The cue is
+  read-only and never changes a plan.
 - `today` reuses the existing readiness payload (which includes settings and presets); the client
   decodes the subset it shows. Reusing the payload avoids a second contract to maintain.
 - Invalid `limit`, `offset`, `weeks` or `date` → `400` with `fields`.
