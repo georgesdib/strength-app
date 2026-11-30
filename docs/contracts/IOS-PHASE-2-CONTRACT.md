@@ -2,6 +2,14 @@
 
 # iOS Phase 2 — Online Strength Workflow: implementation contract
 
+**Amendment, 2026-11-30 (additive, display only):** `GET /api/ios/v1/history/<id>` gains
+`exercise_heart_rates`, an array of `{exercise_id, avg_bpm, max_bpm, samples}` aggregated from
+the linked workout's heart-rate samples over each exercise's start-to-completion block (rest
+between its sets included). It is empty when no workout, samples or execution events exist; no
+value is interpolated. The phone shows it beside each exercise in the History detail outline;
+the web history detail reads the same field. It never feeds readiness, prescriptions or
+adherence.
+
 **Amendment, 2026-11-22 (additive, no owner approval required):** `GET /api/ios/v1/history/<id>`
 gains an optional `heart_rate` object, `{avg_bpm, max_bpm, activity_type, source}`, carrying
 Apple's own average and peak for the workout currently linked to the session, and `null` when no
