@@ -943,8 +943,11 @@ class changes; the existing model consent covers the DeepSeek path.
 **Status.** **Accepted 2026-11-29** at the owner's request, on branch `siri-intelligence`. WP-A and
 WP-B start together; it does not gate INT-9. **Amended 2026-11-30:** ungrounded prose warns rather
 than rejects on the server; the server adds the resolved authoritative value for allowlisted fields;
-one web toggle covers narration and chat; WP-A is backend + web only. **WP-A implemented 2026-11-30;
-WP-B pending.**
+one web toggle covers narration and chat; WP-A is backend + web only. **WP-A and WP-B implemented
+2026-11-30.** WP-B also carries the owner's 2026-11-30 amendment to item 4: the iOS validator is
+length-only, it grounds a labelled estimate's value, and it reports any other prose number beside the
+explanation instead of withholding it. No acceptance document was created for this phase, by owner
+decision.
 
 ## ADR-INT-026 — Siri estimate intent: a dedicated, fresh model call
 
