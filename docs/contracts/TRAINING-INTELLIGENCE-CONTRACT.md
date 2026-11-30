@@ -791,6 +791,27 @@ headers. Error messages are reduced to their code. A logging failure MUST NOT ch
   routes exist, so an older server and a newer app negotiate explicitly.
 - The routes are additive; no existing route changes shape.
 
+### 9.1 Narration and chat estimates (additive, 2026-11-30)
+
+`POST /api/intelligence/narrate` and `POST /api/intelligence/chat` carry an additive top-level
+`estimates` array. Each entry is:
+
+```text
+{field, label, value, unit, basis, model, generated_at, limitations, authoritative?}
+```
+
+- `field` is one of `e1rm_kg`, `readiness.score`, `load_kg`, or `null` for a free-text estimate.
+- `model` and `generated_at` are filled by the server, not by the model.
+- `authoritative: {value, unit}` is filled only when the fact path resolves to exactly one value;
+  the UI shows it first and the estimate beside it.
+- No rule, prescription, readiness score, selection or deload reads `estimates`; nothing is
+  auto-applied.
+- A prose number not present in the facts or in `estimates` is a warning, not a rejection, and is
+  not shown as an estimate.
+- Chat uses the JSON envelope `{answer, suggestions, estimates}`; a prose fallback omits estimates.
+- The web UI renders the labelled block behind a per-browser opt-out toggle.
+- The change is additive; no existing response field changes.
+
 ## 10. iOS native adapter
 
 - `StrengthCore/Intelligence/IntelligenceEnvelope.swift` MUST decode the envelope with unknown-field
