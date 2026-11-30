@@ -850,7 +850,8 @@ backend prerequisite because no authenticated iOS route exists.
    intent, never compute them. A skill file may not hardcode a load, e1RM, RIR, set count, readiness
    verdict, gate or prescription. Model-produced estimates are INT-14's labelled advisory channel
    (`ADR-INT-025`): never auto-applied, always shown beside the Python value, with provenance. On
-   Siri the label is best-effort because Apple's model writes the final sentence; the app UI is the
+   Siri, `ADR-INT-026` defines a dedicated estimate intent that calls the model afresh; its spoken
+   label is best-effort because Apple's model writes the final sentence, and the app UI is the
    enforceable surface.
 5. **Free quota only.** The paid or expanded Apple Intelligence path is deferred, not rejected. No
    fee-bearing call or purchase is made without a new owner decision.
@@ -888,13 +889,14 @@ owner confirms the result.
 It supersedes the "adoption later" amendment of ADR-INT-011; ADR-INT-011's stable-intent decisions
 remain the foundation.
 
-## ADR-INT-025 — Labelled model estimates on non-Siri surfaces
+## ADR-INT-025 — Labelled model estimates on app surfaces
 
 **Context.** The intelligence layer has one authority rule: Python computes, the model quotes. Server
 narration rejects any digit absent from the facts, and chat instructs the model not to invent a
-number. The owner wants the model to be able to produce its own numbers on the non-Siri surfaces,
+number. The owner wants the model to be able to produce its own numbers on the app surfaces,
 provided they are labelled and displayed beside the Python values and are never applied. The Siri
-adoption (INT-9) would consume the same contract later.
+estimate intent (INT-9c) consumes the same shape under ADR-INT-026; this ADR does not authorise a
+model call inside a Siri intent.
 
 **Decision.**
 
@@ -913,9 +915,10 @@ adoption (INT-9) would consume the same contract later.
    surface already stores text; otherwise they are transient. No new table or migration.
 6. **Per-surface toggle, enabled by default (opt-out).** Turning it off leaves the authoritative
    prose and values unchanged.
-7. **INT-9 consumes it.** Siri states the authoritative value and, best-effort, the estimate; the
-   label cannot be guaranteed because Apple's model writes the final sentence. The app UI is the
-   enforceable surface.
+7. **Siri consumption is separate.** `ADR-INT-026` defines a dedicated Siri estimate intent that
+   calls the configured model afresh; this ADR does not authorise a model call inside a Siri intent.
+   The spoken label remains best-effort because Apple's model writes the final sentence; the app UI
+   is the enforceable surface.
 8. **Scope.** Server narration and chat (DeepSeek first) plus the iOS rendering and on-device chat,
    narrative and Today summary. The reminder nudge is excluded; it is encouragement, not analysis.
 
@@ -935,6 +938,60 @@ class changes; the existing model consent covers the DeepSeek path.
 
 **Status.** **Accepted 2026-11-29** at the owner's request, on branch `siri-intelligence`. WP-A and
 WP-B start together; it does not gate INT-9.
+
+## ADR-INT-026 — Siri estimate intent: a dedicated, fresh model call
+
+**Context.** INT-14 defines a labelled, never-applied estimate channel for the app surfaces. Siri is
+different: Apple's model writes the final sentence, and the app cannot inspect or edit it. The owner
+chose the dedicated-intent option (2026-11-30): Siri should be able to answer an explicit estimate
+request, but the estimate must come from the app's model and be labelled, not from an unlabelled Siri
+guess. The owner also chose no reuse or cache: every Siri estimate is generated for the facts of
+that request.
+
+**Decision.**
+
+1. **Add one Siri estimate intent** (working name `ModelEstimateIntent`). It answers explicit estimate
+   questions such as a projected e1RM, a readiness estimate or a projected load. It is not the
+   default answer path; ordinary questions stay authoritative-only.
+2. **Generate fresh, never reuse.** The intent calls the app's configured model with the same facts
+   the deterministic intent returns, receives `estimates[]` under the INT-14 contract, and returns
+   the authoritative value plus the labelled estimate. It does not read a prior chat, narration or
+   Today estimate; there is no cache or stored “latest estimate”.
+3. **One side-effect exception.** This is the only read-only-facing Siri intent allowed a model call.
+   It is not a write to training state, but it is a network/model side effect. Timeout, no key,
+   offline, model unavailable or an invalid estimate returns **authoritative-only**; the
+   deterministic answer is never dropped or delayed past its own path.
+4. **Label.** The returned dialog/snippet carries the authoritative value first and “model estimate —
+   not used for your plan” with the model and time. The spoken label remains best-effort because
+   Apple's model composes the sentence; the snippet on screen and the app UI are the enforceable
+   surfaces.
+5. **Never applied.** No rule, load, prescription, readiness score, selection or deload reads the
+   estimate; there is no “use this” action.
+6. **Consent and privacy.** The facts go to the selected model (DeepSeek server or on-device
+   Foundation Models) under the existing model consent; the bearer token and pairing credential stay
+   in the app. The owner accepted OS Siri consent as sufficient, with no extra in-app disclosure for
+   Siri (2026-11-30).
+7. **Model and cost.** The intent uses the app's configured model, not a Siri-specific model. It
+   consumes the free daily quota like any model call; the paid/expanded path is out of scope.
+8. **Initial parameters.** A fixed estimate-field allowlist plus optional exercise/date. Free-form
+   estimate questions remain in the app UI until the parameter set is reviewed. The field allowlist
+   is shared with INT-14 so the UI can pair the estimate with the authoritative value.
+
+**Alternatives rejected.** (1) Authoritative-only in Siri: the owner wants an estimate. (2) Let
+Siri's own model compute: no label, provenance or audit, and an invented number could be spoken as
+fact. (3) Reuse a recent chat/narration estimate: it can be stale, about a different field, from a
+different model, or absent — and there is no estimate store to look it up. (4) Cache the latest
+estimate: it needs a new persistence and consent decision and still mislabels stale facts.
+
+**Consequences.** The estimate intent adds latency, token cost and quota use to the one request that
+asks for an estimate; the authoritative answer remains available if the model call fails. The
+side-effect-free rule now has one documented exception. Tests cover the timeout/no-key/offline
+fallback, the no-reuse rule, the label in the snippet, and the same authoritative values as the
+plain intent. No new table, migration or training rule. The app UI remains the only guaranteed
+dual-number surface.
+
+**Status.** **Accepted 2026-11-30** at the owner's request, on branch `siri-intelligence`.
+Implementation is gated with INT-9 on iOS 27.3 and `ADR-INT-024`.
 
 ## Rejected architectural alternatives (summary)
 
@@ -973,8 +1030,9 @@ All of these were answered by the shipped work; none is open.
 8. **Constrained proposer (`DEC-LLM-09`):** deferred/unscheduled, as ADR-INT-013 records; it needs its
    own gated plan.
 9. **Siri AI adoption (INT-9):** plan drafted 2026-11-29 and `ADR-INT-024` proposed; adoption still
-   needs the 27.3 install, the Siri Integration Advisor review and the owner's acceptance. The
-   readiness work is already delivered under ADR-INT-011's amendment.
+   needs the 27.3 install, the Siri Integration Advisor review and the owner's acceptance. The Siri
+   estimate intent (9c) is accepted in `ADR-INT-026`. The readiness work is already delivered under
+   ADR-INT-011's amendment.
 
 ## Related
 
