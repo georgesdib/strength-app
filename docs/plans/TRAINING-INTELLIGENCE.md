@@ -35,7 +35,7 @@ in the 2026-11-16 amendment; the precompute/schedule, silence, model choice and 
 unchanged. No write, migration, external model or per-cue log is added.
 
 Amended 2026-11-29: INT-9's implementation plan was drafted in §INT-9 and
-[`StrengthApp/docs/SIRI-AI-27.3-PLAN.md`](https://github.com/georgesdib/StrengthApp/blob/siri-intelligence/docs/SIRI-AI-27.3-PLAN.md),
+[`StrengthApp/docs/SIRI-AI-27.3-PLAN.md`](https://github.com/georgesdib/StrengthApp/blob/development/docs/SIRI-AI-27.3-PLAN.md),
 with `ADR-INT-024` proposed. No preview symbol or build change is made until iOS 27.3 is installed
 and the ADR gate is rerun.
 
@@ -59,8 +59,8 @@ Apple Intelligence/PCC items in `docs/plans/IOS-CLIENT-PLAN.md` §5. This plan i
 plan for training intelligence. See §16.
 **Owner:** the athlete. Decisions 1–18 are accepted; decision 19 (INT-12) was withdrawn on 2026-11-24.
 The plan is delivered and further work needs a new decision (INT-14's estimate ADR `ADR-INT-025`,
-accepted 2026-11-29, and INT-9's adoption ADR `ADR-INT-024`, proposed 2026-11-29 on branch
-`siri-intelligence`, or a new proposal under §16.5).
+accepted 2026-11-29, and INT-9's adoption ADR `ADR-INT-024`, proposed 2026-11-29, or a new
+proposal under §16.5).
 **Roadmap:** phases INT-1 to INT-13, section 12. Backend implementation status stays in
 [`ROADMAP.md`](https://github.com/georgesdib/strength-training-app/blob/development/ROADMAP.md);
 this plan does not restate it.
@@ -682,8 +682,7 @@ Readiness INT-7 ships now, so the later upgrade is additive:
 Deferred to adoption: the tool annotation, the skills bundle and its `SKILL.md` files,
 `CardSnippet` presentation, `authenticationPolicy` on sensitive entities (27.3 has a known issue
 where it may not force unlock before Siri displays an entity), a Siri Integration Advisor review and a
-`SiriEvaluations` suite beside the intent unit tests. Plan drafted 2026-11-29 on branch
-`siri-intelligence`; see §INT-9.
+`SiriEvaluations` suite beside the intent unit tests. Plan drafted 2026-11-29; see §INT-9.
 
 ## 8. First user-facing feature — Weekly Training Review
 
@@ -1458,12 +1457,12 @@ workstream. `DEC-LLM-09` was withdrawn on 2026-11-17; any future write path need
 
 ### INT-9 — Siri AI adoption pass (plan drafted 2026-11-29; gated on iOS 27.3)
 
-**Status.** Plan drafted on branch `siri-intelligence`; not started. Starts only when Xcode 27.3 and
+**Status.** Plan drafted 2026-11-29; not started. Starts only when Xcode 27.3 and
 iOS 27.3 are installed on the owner's iPhone (and the watch, if 27.3 exposes Siri AI there), after
 INT-7, and after `ADR-INT-024` is accepted. INT-14 (Phase 0) can run in parallel and freezes the
 estimate contract Siri consumes through 9c. The matching StrengthApp branch carries the client plan; nothing
 merges to `development`/`main` until the gate. The client build, tests and device acceptance are detailed in
-[`StrengthApp/docs/SIRI-AI-27.3-PLAN.md`](https://github.com/georgesdib/StrengthApp/blob/siri-intelligence/docs/SIRI-AI-27.3-PLAN.md).
+[`StrengthApp/docs/SIRI-AI-27.3-PLAN.md`](https://github.com/georgesdib/StrengthApp/blob/development/docs/SIRI-AI-27.3-PLAN.md).
 
 **Decision.** The owner's device is the only target, so the iPhone and watch deployment targets move
 from 27.0 to 27.3 and the preview symbols are used directly; no `@available` guards and no dual
@@ -1763,8 +1762,8 @@ The card shipped in StrengthApp v2.0 on 2026-11-18.
 
 ### INT-14 — Labelled model estimates (Phase 0; ADR-INT-025 accepted 2026-11-29)
 
-**Status.** WP-A (server + web) implemented 2026-11-30 on branch `siri-intelligence`; WP-B (iOS)
-implemented 2026-11-30. The iOS client applies the same envelope and rules itself because
+**Status.** WP-A (server + web) and WP-B (iOS) implemented 2026-11-30 and merged to
+`development` the same day. The iOS client applies the same envelope and rules itself because
 `/api/intelligence/chat` and `narrate` are web-scoped and never reach the phone; that duplication is
 accepted. Owner decision 2026-11-30: the on-device validator is length-only and reports an ungrounded
 prose number beside the explanation instead of rejecting it, and no acceptance document is created
@@ -1785,7 +1784,7 @@ authoritative field is never replaced, derived from, or adjusted by an estimate.
 **Contract.**
 
 The client implementation is
-[`StrengthApp/docs/MODEL-ESTIMATES.md`](https://github.com/georgesdib/StrengthApp/blob/siri-intelligence/docs/MODEL-ESTIMATES.md).
+[`StrengthApp/docs/MODEL-ESTIMATES.md`](https://github.com/georgesdib/StrengthApp/blob/development/docs/MODEL-ESTIMATES.md).
 
 - The model returns `estimates: [{field, label, value, unit, basis, model, generated_at,
   limitations}]` beside the prose. A number in the prose must be present in the facts or in

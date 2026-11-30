@@ -881,9 +881,9 @@ risk is accepted. Siri's final text cannot be validated by `NarrativeValidator`,
 rule is instructed and evaluated, not enforced. The write intents add confirmation, idempotency and
 device-ownership tests; the existing session, readiness and set contracts remain authoritative. The
 client build/acceptance plan is
-[`StrengthApp/docs/SIRI-AI-27.3-PLAN.md`](https://github.com/georgesdib/StrengthApp/blob/siri-intelligence/docs/SIRI-AI-27.3-PLAN.md).
+[`StrengthApp/docs/SIRI-AI-27.3-PLAN.md`](https://github.com/georgesdib/StrengthApp/blob/development/docs/SIRI-AI-27.3-PLAN.md).
 
-**Status.** **Proposed 2026-11-29** on branch `siri-intelligence`. Accepted only at adoption, after
+**Status.** **Proposed 2026-11-29.** Accepted only at adoption, after
 iOS 27.3 is installed on the owner's device, the Siri Integration Advisor review is available, and the
 owner confirms the result.
 It supersedes the "adoption later" amendment of ADR-INT-011; ADR-INT-011's stable-intent decisions
@@ -940,7 +940,7 @@ first and the block can be disabled. A provider that cannot return structured ou
 estimate call, not the authoritative surface. No training rule, API schema, migration or consent
 class changes; the existing model consent covers the DeepSeek path.
 
-**Status.** **Accepted 2026-11-29** at the owner's request, on branch `siri-intelligence`. WP-A and
+**Status.** **Accepted 2026-11-29** at the owner's request. WP-A and
 WP-B start together; it does not gate INT-9. **Amended 2026-11-30:** ungrounded prose warns rather
 than rejects on the server; the server adds the resolved authoritative value for allowlisted fields;
 one web toggle covers narration and chat; WP-A is backend + web only. **WP-A and WP-B implemented
@@ -1002,7 +1002,7 @@ fallback, the no-reuse rule, the label in the snippet, and the same authoritativ
 plain intent. No new table, migration or training rule. The app UI remains the only guaranteed
 dual-number surface.
 
-**Status.** **Accepted 2026-11-30** at the owner's request, on branch `siri-intelligence`; the
+**Status.** **Accepted 2026-11-30** at the owner's request; the
 v1 parameter set was settled the same day. Implementation is gated with INT-9 on iOS 27.3 and
 `ADR-INT-024`.
 
