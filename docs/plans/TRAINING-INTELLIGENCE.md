@@ -4,7 +4,7 @@
 **Status:** delivered 2026-11-15, extended 2026-11-16. INT-1 to INT-8 are delivered (INT-8 closed with
 no scope), INT-4c was withdrawn on 2026-11-24 because PCC will not be integrated, and **INT-9 (the
 Siri AI adoption pass) has a drafted implementation plan dated 2026-11-29; adoption is deferred until
-iOS 27.3, and **INT-14 (labelled model estimates) is Phase 0 with a plan drafted the same day**. **INT-10 (the local daily reminder nudge) and INT-13 (the Today summary card) were added on 2026-11-16 and are implemented on the iOS client**.
+iOS 27.3, and **INT-14 (labelled model estimates) is Phase 0 with `ADR-INT-025` accepted 2026-11-29**. **INT-10 (the local daily reminder nudge) and INT-13 (the Today summary card) were added on 2026-11-16 and are implemented on the iOS client**.
 **INT-11 (Explain the System, local knowledge retrieval) was implemented and closed on 2026-11-16
 with documented limitations; INT-12 (web search and RAG) was withdrawn on 2026-11-24 at the owner's
 request; the constrained proposer is withdrawn 2026-11-17.** This plan document itself changes no
@@ -40,7 +40,7 @@ with `ADR-INT-024` proposed. No preview symbol or build change is made until iOS
 and the ADR gate is rerun.
 
 Amended 2026-11-29 (second): **INT-14 (labelled model estimates) is Phase 0** and can start now.
-`ADR-INT-025` (proposed) allows the model to compute numbers only inside a structured, labelled
+`ADR-INT-025` (accepted 2026-11-29) allows the model to compute numbers only inside a structured, labelled
 `estimates[]` channel that no rule reads; INT-9 consumes that contract.
 
 **Supersedes:** the forward-planning content of the earlier LLM and Apple Intelligence plans —
@@ -48,9 +48,9 @@ Amended 2026-11-29 (second): **INT-14 (labelled model estimates) is Phase 0** an
 Apple Intelligence/PCC items in `docs/plans/IOS-CLIENT-PLAN.md` §5. This plan is the single forward
 plan for training intelligence. See §16.
 **Owner:** the athlete. Decisions 1–18 are accepted; decision 19 (INT-12) was withdrawn on 2026-11-24.
-The plan is delivered and further work needs a new decision (INT-14's estimate ADR — `ADR-INT-025` —
-INT-9's adoption ADR — `ADR-INT-024` — both proposed 2026-11-29 on branch `siri-intelligence`, or a
-new proposal under §16.5).
+The plan is delivered and further work needs a new decision (INT-14's estimate ADR `ADR-INT-025`,
+accepted 2026-11-29, and INT-9's adoption ADR `ADR-INT-024`, proposed 2026-11-29 on branch
+`siri-intelligence`, or a new proposal under §16.5).
 **Roadmap:** phases INT-1 to INT-13, section 12. Backend implementation status stays in
 [`ROADMAP.md`](https://github.com/georgesdib/strength-training-app/blob/development/ROADMAP.md);
 this plan does not restate it.
@@ -1518,9 +1518,11 @@ expanded path is deferred; the free quota is the only path in scope.
 
 **Security and privacy.** No onscreen entity donation and no cross-app actions in this pass; no MCP
 endpoint, token or tool catalogue is exposed to Siri; no skill may override determinism. Siri AI is
-an Apple-hosted surface, so the plan records which envelopes it may see and whether the OS prompt is
-sufficient for the health-class fields the existing intents already return; no new health data is
-added to the Siri path.
+an Apple-hosted surface, so the privacy note enumerates the envelopes and write parameters it may
+see, including the symptom text and attribution the planned intent carries. The bearer token and
+pairing credential stay in the app's API client and are never intent parameters. No new health data
+class is added beyond the existing read-only envelopes and those symptom parameters; the OS consent
+is recorded before the symptom intent is enabled.
 
 ### INT-10 — Local daily reminder nudge (owner-requested 2026-11-16)
 
@@ -1731,11 +1733,12 @@ displayed, never stored as a prescription, session or measurement.
 **Closed 2026-11-17** by owner decision: the physical-device acceptance was waived rather than run.
 The card shipped in StrengthApp v2.0 on 2026-11-18.
 
-### INT-14 — Labelled model estimates (Phase 0; plan drafted 2026-11-29; starts now)
+### INT-14 — Labelled model estimates (Phase 0; ADR-INT-025 accepted 2026-11-29)
 
-**Status.** Plan drafted on branch `siri-intelligence`; the first implementable phase and the only
-one with no iOS 27.3 dependency. INT-9 consumes its contract; it does not gate the Siri read-only
-pass unless the owner wants the dual number there.
+**Status.** `ADR-INT-025` accepted 2026-11-29; the first implementable phase and the only one with
+no iOS 27.3 dependency. WP-A and WP-B start together. No code has been written in this docs change.
+INT-9 consumes its contract; it does not gate the Siri read-only pass unless the owner wants the
+dual number there.
 
 **Why.** The current rule is that Python owns every number and the model may quote, never compute.
 The owner wants the model to produce its own numbers on the non-Siri surfaces, labelled and shown
@@ -1762,7 +1765,7 @@ The client implementation is
 - No API field, rule, prescription, readiness score, selection or deload reads `estimates`.
 - No new table. Persist with the narrative/chat record only where that surface already stores text;
   otherwise the estimates are transient.
-- A per-surface setting controls the block, default on. Turning it off leaves the authoritative
+- A per-surface toggle is enabled by default (**opt-out**); turning it off leaves the authoritative
   prose and values unchanged.
 - A failed model call or an invalid estimate leaves the deterministic payload untouched.
 
@@ -1824,7 +1827,7 @@ INT-11    closed 2026-11-16 — Explain the System, local docs/code retrieval; d
 INT-12    withdrawn 2026-11-24 — web search and RAG; owner declined the feature
 INT-13    closed 2026-11-17 — Today summary card (iOS only; owner-closed without a device run;
           shipped in StrengthApp v2.0)
-INT-14    plan drafted 2026-11-29 — Phase 0; starts now (labelled model estimates)
+INT-14    ADR accepted 2026-11-29 — Phase 0; WP-A/WP-B start together
 INT-9     plan drafted 2026-11-29 — starts only after iOS 27.3 lands
 INT-4c    withdrawn 2026-11-24 — PCC will not be integrated
 ```
@@ -1901,7 +1904,7 @@ Decision 19 was withdrawn on 2026-11-24 with INT-12; it is retained only as the 
 | 20 | Today summary card (INT-13): two prose passages at the top of Today from the configured chat model, DeepSeek included | **accepted 2026-11-16** at the owner's request; amends INT-4d's "chat only" boundary for this surface, and plan data follows the existing chat consent toggle | `ADR-INT-022` (accepted; amended by decision 21) |
 | 21 | Daily coaching cue (INT-10/INT-13 amendment): one read-only server cue on Today for the reminder and the Today Nudge | **accepted 2026-11-29** at the owner's request; supersedes only the "no server call" and "client-only advice" clauses of decisions 17 and 20; no write, migration, external model or per-cue log | `ADR-INT-023` (accepted) |
 | 22 | Siri AI adoption (INT-9): raise iPhone/watch deployment to 27.3, annotate every existing intent, add write intents for the confirmed contracts (the existing finish intent stays an open-finish action; a new finish intent collects sRPE; symptom waits for an authenticated iOS route), skills, `CardSnippet`, semantic Spotlight and `SiriEvaluations`; Python numbers are quoted, and INT-14's estimates are a separate labelled channel that is never applied; the paid path is deferred | **proposed 2026-11-29**; accepted only at adoption after 27.3 is installed and the gate is rerun | `ADR-INT-024` (proposed) |
-| 23 | Labelled model estimates (INT-14, Phase 0): any model-computed number is allowed only inside a structured `estimates[]` channel, displayed beside the Python value with model/time provenance and never applied; server and client enforce the shape; Siri consumes it best-effort | **proposed 2026-11-29**; accepted before INT-14 implementation | `ADR-INT-025` (proposed) |
+| 23 | Labelled model estimates (INT-14, Phase 0): any model-computed number is allowed only inside a structured `estimates[]` channel, displayed beside the Python value with model/time provenance and never applied; server and client enforce the shape; Siri consumes it best-effort; per-surface toggle is opt-out | **accepted 2026-11-29** at the owner's request; WP-A and WP-B start together | `ADR-INT-025` (accepted) |
 
 Both former open questions are answered (2026-11-15):
 

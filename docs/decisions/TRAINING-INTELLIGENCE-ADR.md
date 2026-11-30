@@ -858,8 +858,10 @@ backend prerequisite because no authenticated iOS route exists.
    the phone. If the API is absent, the watch keeps its current stable-intent surface and the ADR
    records that verification rather than dropping the watch silently.
 7. **Exclusions.** No onscreen entity donation, no cross-app actions, no MCP endpoint or tool
-   catalogue exposed to Siri, and no EU availability claim. A privacy note records which envelopes
-   Siri may see; no new health data is added to the Siri path.
+   catalogue exposed to Siri, and no EU availability claim. A privacy note enumerates the envelopes
+   and write parameters Siri may see, including the symptom text and attribution the planned intent
+   carries; the bearer token and pairing credential stay in the app's API client. No new health data
+   class is added beyond the existing read-only envelopes and those symptom parameters.
 
 **Alternatives rejected.** (1) Keeping Siri read-only: the owner explicitly wants the full action
 surface, and the write routes already exist and are validated. (2) Keeping 27.0 and guarding with
@@ -909,8 +911,8 @@ adoption (INT-9) would consume the same contract later.
    channel exempted from the "facts only" rule and everything else still grounded.
 5. **No new persistence class.** Estimates ride with the narrative/chat record only where that
    surface already stores text; otherwise they are transient. No new table or migration.
-6. **Per-surface opt-in, default on.** Turning it off leaves the authoritative prose and values
-   unchanged.
+6. **Per-surface toggle, enabled by default (opt-out).** Turning it off leaves the authoritative
+   prose and values unchanged.
 7. **INT-9 consumes it.** Siri states the authoritative value and, best-effort, the estimate; the
    label cannot be guaranteed because Apple's model writes the final sentence. The app UI is the
    enforceable surface.
@@ -931,8 +933,8 @@ first and the block can be disabled. A provider that cannot return structured ou
 estimate call, not the authoritative surface. No training rule, API schema, migration or consent
 class changes; the existing model consent covers the DeepSeek path.
 
-**Status.** **Proposed 2026-11-29** on branch `siri-intelligence`. Accepted before INT-14
-implementation; it does not gate INT-9.
+**Status.** **Accepted 2026-11-29** at the owner's request, on branch `siri-intelligence`. WP-A and
+WP-B start together; it does not gate INT-9.
 
 ## Rejected architectural alternatives (summary)
 
