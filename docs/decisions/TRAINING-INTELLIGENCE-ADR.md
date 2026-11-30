@@ -973,9 +973,11 @@ that request.
    Siri (2026-11-30).
 7. **Model and cost.** The intent uses the app's configured model, not a Siri-specific model. It
    consumes the free daily quota like any model call; the paid/expanded path is out of scope.
-8. **Initial parameters.** A fixed estimate-field allowlist plus optional exercise/date. Free-form
-   estimate questions remain in the app UI until the parameter set is reviewed. The field allowlist
-   is shared with INT-14 so the UI can pair the estimate with the authoritative value.
+8. **Parameter set (settled 2026-11-30).** `e1rm_kg` (exercise required, date optional),
+   `readiness.score` (date optional) and `load_kg` (exercise required, today only). Every other
+   estimate request opens the app. An unresolved exercise or field asks a follow-up; free-form
+   estimate questions stay in the app UI. The field allowlist is shared with INT-14 so the UI can
+   pair the estimate with the authoritative value.
 
 **Alternatives rejected.** (1) Authoritative-only in Siri: the owner wants an estimate. (2) Let
 Siri's own model compute: no label, provenance or audit, and an invented number could be spoken as
@@ -990,8 +992,9 @@ fallback, the no-reuse rule, the label in the snippet, and the same authoritativ
 plain intent. No new table, migration or training rule. The app UI remains the only guaranteed
 dual-number surface.
 
-**Status.** **Accepted 2026-11-30** at the owner's request, on branch `siri-intelligence`.
-Implementation is gated with INT-9 on iOS 27.3 and `ADR-INT-024`.
+**Status.** **Accepted 2026-11-30** at the owner's request, on branch `siri-intelligence`; the
+v1 parameter set was settled the same day. Implementation is gated with INT-9 on iOS 27.3 and
+`ADR-INT-024`.
 
 ## Rejected architectural alternatives (summary)
 

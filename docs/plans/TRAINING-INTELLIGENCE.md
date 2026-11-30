@@ -46,7 +46,8 @@ Amended 2026-11-29 (second): **INT-14 (labelled model estimates) is Phase 0** an
 Amended 2026-11-30: the owner chose the dedicated Siri estimate intent (**INT-9c**, `ADR-INT-026`):
 fresh generation, no reuse or cache, authoritative-only fallback, and OS Siri consent as sufficient.
 INT-14 now records the chat JSON envelope, the fixed `field` allowlist, the Today estimate block and
-the no-cross-surface-reuse rule.
+the no-cross-surface-reuse rule. The 9c v1 fields were settled later on 2026-11-30: `e1rm_kg`,
+`readiness.score` and `load_kg`; every other estimate request opens the app.
 
 **Supersedes:** the forward-planning content of the earlier LLM and Apple Intelligence plans —
 `strength-training-app/docs/LLM-INTEGRATION-PLAN.md` (except the items retained in §16.3) and the
@@ -1512,8 +1513,10 @@ estimate request by calling the app's configured model with the same facts, and 
 authoritative value plus a **freshly generated** labelled estimate. There is no cache or reuse: a
 prior chat/narration estimate is not looked up. It is the one read-only-facing intent allowed a model
 call; timeout, no key or offline returns authoritative-only. The spoken label is best-effort; the
-snippet and the app UI are the enforceable surfaces. The initial parameter set is the fixed estimate
-field allowlist plus an optional exercise/date; free-form estimate questions stay in the app UI.
+snippet and the app UI are the enforceable surfaces. The settled v1 parameter set is `e1rm_kg`
+(exercise required, date optional), `readiness.score` (date optional) and `load_kg` (exercise
+required, today only); every other estimate request opens the app. An unresolved exercise or field
+asks a follow-up; free-form estimate questions stay in the app UI.
 
 **Skills and numbers.** A `SKILL.md` is static guidance; it may not hardcode a load, e1RM, RIR, set
 count, readiness verdict, gate or prescription. Spoken answers may state those values when they come
@@ -1938,7 +1941,7 @@ Decision 19 was withdrawn on 2026-11-24 with INT-12; it is retained only as the 
 | 21 | Daily coaching cue (INT-10/INT-13 amendment): one read-only server cue on Today for the reminder and the Today Nudge | **accepted 2026-11-29** at the owner's request; supersedes only the "no server call" and "client-only advice" clauses of decisions 17 and 20; no write, migration, external model or per-cue log | `ADR-INT-023` (accepted) |
 | 22 | Siri AI adoption (INT-9): raise iPhone/watch deployment to 27.3, annotate every existing intent, add write intents for the confirmed contracts (the existing finish intent stays an open-finish action; a new finish intent collects sRPE; symptom waits for an authenticated iOS route), skills, `CardSnippet`, semantic Spotlight and `SiriEvaluations`; Python numbers are quoted, and INT-14's estimates are a separate labelled channel that is never applied; the paid path is deferred | **proposed 2026-11-29**; accepted only at adoption after 27.3 is installed and the gate is rerun | `ADR-INT-024` (proposed) |
 | 23 | Labelled model estimates (INT-14, Phase 0): any model-computed number is allowed only inside a structured `estimates[]` channel, displayed beside the Python value with model/time provenance and never applied; server and client enforce the shape; chat uses the JSON envelope, `field` is a fixed allowlist, Today gains the block; per-surface toggle is opt-out | **accepted 2026-11-29** at the owner's request; WP-A and WP-B start together | `ADR-INT-025` (accepted) |
-| 24 | Siri estimate intent (INT-9c): a dedicated `ModelEstimateIntent` calls the configured model for a **fresh** estimate, never reuses or caches one, returns the authoritative value plus the labelled estimate, and falls back to authoritative-only on timeout/no key/offline; the one read-only-facing model-call exception; OS Siri consent is sufficient | **accepted 2026-11-30** at the owner's request; implemented with INT-9 after 27.3 | `ADR-INT-026` (accepted) |
+| 24 | Siri estimate intent (INT-9c): a dedicated `ModelEstimateIntent` calls the configured model for a **fresh** estimate, never reuses or caches one, returns the authoritative value plus the labelled estimate, and falls back to authoritative-only on timeout/no key/offline; the one read-only-facing model-call exception; OS Siri consent is sufficient; v1 covers e1RM, readiness and prescribed load, other requests open the app | **accepted 2026-11-30** at the owner's request; implemented with INT-9 after 27.3 | `ADR-INT-026` (accepted) |
 
 Both former open questions are answered (2026-11-15):
 
