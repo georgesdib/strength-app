@@ -907,14 +907,18 @@ model call inside a Siri intent.
    API write reads `estimates`. V1 has no "use this estimate" action.
 3. **Display the authoritative value first, adjacent to the estimate**, with the label "model
    estimate — not used for your plan", the model and the generation time. The estimate never
-   replaces the authoritative value.
-4. **Server and client enforce the shape.** The server validates narration and chat; the iOS
-   generated shapes and `NarrativeValidator` do the same for on-device output, with the estimate
-   channel exempted from the "facts only" rule and everything else still grounded.
+   replaces the authoritative value. For an allowlisted field, the server resolves the authoritative
+   value from the facts and includes `authoritative: {value, unit}` in the entry; if no match
+   exists, the entry has no authoritative value.
+4. **Server warns; the device validates.** The server validates the structured estimates and keeps
+   the existing warn-and-display behaviour for an ungrounded prose number: the answer is returned
+   with a prominent warning, and that number is not shown as an estimate. The iOS generated shapes
+   and `NarrativeValidator` remain strict for on-device output.
 5. **No new persistence class.** Estimates ride with the narrative/chat record only where that
    surface already stores text; otherwise they are transient. No new table or migration.
 6. **Per-surface toggle, enabled by default (opt-out).** Turning it off leaves the authoritative
-   prose and values unchanged.
+   prose and values unchanged. On the web, one "Show model estimates" setting covers narration and
+   chat, stored in `localStorage`; iOS has its own setting later.
 7. **Siri consumption is separate.** `ADR-INT-026` defines a dedicated Siri estimate intent that
    calls the configured model afresh; this ADR does not authorise a model call inside a Siri intent.
    The spoken label remains best-effort because Apple's model writes the final sentence; the app UI
@@ -937,7 +941,9 @@ estimate call, not the authoritative surface. No training rule, API schema, migr
 class changes; the existing model consent covers the DeepSeek path.
 
 **Status.** **Accepted 2026-11-29** at the owner's request, on branch `siri-intelligence`. WP-A and
-WP-B start together; it does not gate INT-9.
+WP-B start together; it does not gate INT-9. **Amended 2026-11-30:** ungrounded prose warns rather
+than rejects on the server; the server adds the resolved authoritative value for allowlisted fields;
+one web toggle covers narration and chat; WP-A is backend + web only.
 
 ## ADR-INT-026 — Siri estimate intent: a dedicated, fresh model call
 

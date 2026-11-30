@@ -49,6 +49,10 @@ INT-14 now records the chat JSON envelope, the fixed `field` allowlist, the Toda
 the no-cross-surface-reuse rule. The 9c v1 fields were settled later on 2026-11-30: `e1rm_kg`,
 `readiness.score` and `load_kg`; every other estimate request opens the app.
 
+Amended 2026-11-30 (WP-A decisions): ungrounded prose numbers warn rather than reject; the server
+adds the resolved authoritative value for allowlisted fields; one web toggle covers narration and
+chat; WP-A is backend + web only, with Today and on-device work in WP-B.
+
 **Supersedes:** the forward-planning content of the earlier LLM and Apple Intelligence plans —
 `strength-training-app/docs/LLM-INTEGRATION-PLAN.md` (except the items retained in §16.3) and the
 Apple Intelligence/PCC items in `docs/plans/IOS-CLIENT-PLAN.md` §5. This plan is the single forward
@@ -1781,11 +1785,15 @@ The client implementation is
 
 - The model returns `estimates: [{field, label, value, unit, basis, model, generated_at,
   limitations}]` beside the prose. A number in the prose must be present in the facts or in
-  `estimates`; the server validator enforces that on server surfaces, and the generated shape plus
-  the client validator do the same on the device.
-- `field` is a **fixed allowlist** of authoritative paths (for example `e1rm_kg`,
-  `readiness.score`, a prescribed load); a free-text label is used only when no authoritative path
-  exists. This lets the UI place the estimate beside the correct Python value.
+  `estimates`. On the server, an ungrounded prose number is **not** a hard failure: the answer is
+  returned with a prominent "unverified numbers" warning and that number is excluded from the
+  estimate block (owner decision 2026-11-30). The block contains only structured estimates. The
+  on-device path keeps its strict validator.
+- `field` is a **fixed allowlist** of authoritative paths; WP-A v1 uses `e1rm_kg`,
+  `readiness.score` and `load_kg`. A free-text label is used only when no authoritative path
+  exists. For an allowlisted field, the server resolves the authoritative value from the facts and
+  includes `authoritative: {value, unit}` in the entry; the UI renders that first and the estimate
+  beside it. If no authoritative match exists, the entry has no `authoritative` value.
 - Chat returns `{answer, suggestions, estimates}`. If the provider cannot produce the structured
   form, the prose answer still renders and the estimate block is absent; a trailing-block or regex
   extraction is not used.
@@ -1799,7 +1807,8 @@ The client implementation is
 - No new table. Persist with the narrative/chat record only where that surface already stores text;
   otherwise the estimates are transient.
 - A per-surface toggle is enabled by default (**opt-out**); turning it off leaves the authoritative
-  prose and values unchanged.
+  prose and values unchanged. On the web, one "Show model estimates" setting covers both narration
+  and chat, is stored in `localStorage`, and defaults to on; iOS has its own setting later.
 - A failed model call or an invalid estimate leaves the deterministic payload untouched.
 
 **Surfaces.** WP-A and WP-B start together once the contract is frozen; there is no gate between
@@ -1940,7 +1949,7 @@ Decision 19 was withdrawn on 2026-11-24 with INT-12; it is retained only as the 
 | 20 | Today summary card (INT-13): two prose passages at the top of Today from the configured chat model, DeepSeek included | **accepted 2026-11-16** at the owner's request; amends INT-4d's "chat only" boundary for this surface, and plan data follows the existing chat consent toggle | `ADR-INT-022` (accepted; amended by decision 21) |
 | 21 | Daily coaching cue (INT-10/INT-13 amendment): one read-only server cue on Today for the reminder and the Today Nudge | **accepted 2026-11-29** at the owner's request; supersedes only the "no server call" and "client-only advice" clauses of decisions 17 and 20; no write, migration, external model or per-cue log | `ADR-INT-023` (accepted) |
 | 22 | Siri AI adoption (INT-9): raise iPhone/watch deployment to 27.3, annotate every existing intent, add write intents for the confirmed contracts (the existing finish intent stays an open-finish action; a new finish intent collects sRPE; symptom waits for an authenticated iOS route), skills, `CardSnippet`, semantic Spotlight and `SiriEvaluations`; Python numbers are quoted, and INT-14's estimates are a separate labelled channel that is never applied; the paid path is deferred | **proposed 2026-11-29**; accepted only at adoption after 27.3 is installed and the gate is rerun | `ADR-INT-024` (proposed) |
-| 23 | Labelled model estimates (INT-14, Phase 0): any model-computed number is allowed only inside a structured `estimates[]` channel, displayed beside the Python value with model/time provenance and never applied; server and client enforce the shape; chat uses the JSON envelope, `field` is a fixed allowlist, Today gains the block; per-surface toggle is opt-out | **accepted 2026-11-29** at the owner's request; WP-A and WP-B start together | `ADR-INT-025` (accepted) |
+| 23 | Labelled model estimates (INT-14, Phase 0): any model-computed number is allowed only inside a structured `estimates[]` channel, displayed beside the Python value with model/time provenance and never applied; the server warns on an ungrounded prose number instead of rejecting it, and adds the resolved authoritative value for allowlisted fields; chat uses the JSON envelope, `field` is a fixed allowlist, Today gains the block; per-surface toggle is opt-out | **accepted 2026-11-29** at the owner's request; WP-A and WP-B start together | `ADR-INT-025` (accepted) |
 | 24 | Siri estimate intent (INT-9c): a dedicated `ModelEstimateIntent` calls the configured model for a **fresh** estimate, never reuses or caches one, returns the authoritative value plus the labelled estimate, and falls back to authoritative-only on timeout/no key/offline; the one read-only-facing model-call exception; OS Siri consent is sufficient; v1 covers e1RM, readiness and prescribed load, other requests open the app | **accepted 2026-11-30** at the owner's request; implemented with INT-9 after 27.3 | `ADR-INT-026` (accepted) |
 
 Both former open questions are answered (2026-11-15):
