@@ -1553,8 +1553,9 @@ endpoint, token or tool catalogue is exposed to Siri; no skill may override dete
 an Apple-hosted surface, so the privacy note enumerates the envelopes and write parameters an intent
 may see. No intent carries a symptom, a free-text note or a clinical detail. The bearer token and
 pairing credential stay in the app's API client and are never intent parameters. No new health data
-class is added beyond the existing read-only envelopes; the OS consent is recorded before a write
-intent is enabled. The 9c estimate intent sends the same facts to the
+class is added beyond the existing read-only envelopes. The note is approved (2026-12-01); it lives
+in the client plan and ADR-INT-024, and at adoption it is also shown under Settings and in the client
+user guide before a write intent is enabled. The 9c estimate intent sends the same facts to the
 selected model under the existing model consent; the owner accepted OS Siri consent as sufficient,
 with no extra in-app disclosure for Siri.
 

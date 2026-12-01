@@ -863,8 +863,10 @@ dropped on 2026-12-01 at the owner's request, so no symptom route or intent is i
 7. **Exclusions.** No onscreen entity donation, no cross-app actions, no MCP endpoint or tool
    catalogue exposed to Siri, and no EU availability claim. A privacy note enumerates the envelopes
    and write parameters Siri may see; no intent carries a symptom, a free-text note or a clinical
-   detail. The bearer token and pairing credential stay in the app's API client. No new health data
-   class is added beyond the existing read-only envelopes.
+   detail. The note is approved and lives in the client plan and this ADR, and at adoption it is also
+   shown under Settings and in the user guide before a write intent is enabled. The bearer token and
+   pairing credential stay in the app's API client. No new health data class is added beyond the
+   existing read-only envelopes.
 
 **Alternatives rejected.** (1) Keeping Siri read-only: the owner explicitly wants the full action
 surface, and the write routes already exist and are validated. (2) Keeping 27.0 and guarding with
@@ -893,7 +895,8 @@ remain the foundation. **Amended 2026-12-01:** symptom logging was dropped at th
 No authenticated iOS symptom route, client service, contract change or symptom intent is planned.
 The same day, 9b-2 was settled as prescription settings plus in-workout substitution/addition;
 constraints, suitability, e1RM overrides/withdrawals and declared breaks stay web/CLI-only and are not
-Siri candidates.
+Siri candidates. The Siri privacy note was approved the same day and is published in the client plan
+and this ADR, with a Settings paragraph and user-guide section added at adoption.
 
 ## ADR-INT-025 — Labelled model estimates on app surfaces
 
