@@ -822,8 +822,8 @@ donations, reusable snippet views and side-effect-free `perform()`. ADR-INT-011 
 AI Developer Preview and made adoption additive after the OS ships. The owner's iPhone and watch are
 the only targets, so backward compatibility is not a requirement. The preview adds tool intents, app
 skills, a semantic Spotlight index and `SiriEvaluations`, and the owner wants the full surface,
-including the workout writes and scheduled-deload choice that already exist. A symptom write is a
-backend prerequisite because no authenticated iOS route exists.
+including the workout writes and scheduled-deload choice that already exist. Symptom logging was
+dropped on 2026-12-01 at the owner's request, so no symptom route or intent is in scope.
 
 **Decision.**
 
@@ -839,9 +839,8 @@ backend prerequisite because no authenticated iOS route exists.
    intent calls the same REST route and validation as the app, with the same authentication,
    idempotency and device-ownership rules. There is no Siri-only write path. The existing
    `FinishWorkoutShortcutIntent` only opens the finish surface; a new `FinishWorkoutIntent` collects
-   `session_rpe` or an explicit `not_recorded` and calls `complete`. A symptom intent waits for a
-   new authenticated iOS symptom route (bearer, idempotency, existing validation and attribution) —
-   a backend prerequisite. The scheduled-deload intent uses
+   `session_rpe` or an explicit `not_recorded` and calls `complete`. Symptom writes are excluded.
+   The scheduled-deload intent uses
    `scheduled_deload_decision: {event_id, decision, expected_decision_id}`; the current contract has
    no defer date. Irreversible or ambiguous actions are read back and confirmed. The watch remains
    phone-committed for execution writes. Multi-field setup that cannot be expressed safely in one
@@ -860,9 +859,9 @@ backend prerequisite because no authenticated iOS route exists.
    records that verification rather than dropping the watch silently.
 7. **Exclusions.** No onscreen entity donation, no cross-app actions, no MCP endpoint or tool
    catalogue exposed to Siri, and no EU availability claim. A privacy note enumerates the envelopes
-   and write parameters Siri may see, including the symptom text and attribution the planned intent
-   carries; the bearer token and pairing credential stay in the app's API client. No new health data
-   class is added beyond the existing read-only envelopes and those symptom parameters.
+   and write parameters Siri may see; no intent carries a symptom, a free-text note or a clinical
+   detail. The bearer token and pairing credential stay in the app's API client. No new health data
+   class is added beyond the existing read-only envelopes.
 
 **Alternatives rejected.** (1) Keeping Siri read-only: the owner explicitly wants the full action
 surface, and the write routes already exist and are validated. (2) Keeping 27.0 and guarding with
@@ -887,7 +886,8 @@ client build/acceptance plan is
 iOS 27.3 is installed on the owner's device, the Siri Integration Advisor review is available, and the
 owner confirms the result.
 It supersedes the "adoption later" amendment of ADR-INT-011; ADR-INT-011's stable-intent decisions
-remain the foundation.
+remain the foundation. **Amended 2026-12-01:** symptom logging was dropped at the owner's request.
+No authenticated iOS symptom route, client service, contract change or symptom intent is planned.
 
 ## ADR-INT-025 — Labelled model estimates on app surfaces
 

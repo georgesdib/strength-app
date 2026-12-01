@@ -1467,7 +1467,7 @@ merges to `development`/`main` until the gate. The client build, tests and devic
 **Decision.** The owner's device is the only target, so the iPhone and watch deployment targets move
 from 27.0 to 27.3 and the preview symbols are used directly; no `@available` guards and no dual
 code path. The pass annotates every existing intent as a Siri tool, adds Siri write intents for the
-confirmed write contracts (with finish and symptom gated as described below), ships a skills bundle,
+confirmed write contracts (with finish gated as described below), ships a skills bundle,
 hosts snippets in `CardSnippet`, uses the 27.3 semantic Spotlight index, and adds a
 `SiriEvaluations` suite. Python remains the only authority
 for training numbers; Siri may quote the values in the intent result, never compute them.
@@ -1497,11 +1497,9 @@ Two exceptions are gated:
   confirmation, calls
   `POST /api/ios/v1/workouts/<id>/complete` and reports the authoritative result. Do not reuse
   the existing intent's identifier for completion.
-- **Symptom.** There is no authenticated iOS symptom write route. `POST /api/state/symptom` is the
-  unauthenticated web/CLI surface and is not acceptable for a Siri write. A new bearer +
-  Idempotency-Key iOS route with the existing symptom validation, attribution semantics and
-  append-only persistence is a **backend prerequisite**; the Siri symptom intent follows it. It is
-  not part of the first write cut and is not an action the app already supports on iOS.
+- **Symptom.** Dropped on 2026-12-01 at the owner's request. The app has no iOS symptom capture, so
+  no authenticated iOS symptom route, client service, contract change or Siri symptom intent is
+  planned; `POST /api/state/symptom` stays the web/CLI surface, unchanged.
 
 The scheduled-deload intent uses the existing contract: `POST /api/ios/v1/prescriptions` with
 `scheduled_deload_decision: {event_id, decision: accept|defer|dismiss, expected_decision_id}`; the
@@ -1530,8 +1528,8 @@ cache; timeout/no-key/offline returns authoritative-only; the spoken label is be
 Apple's model writes the final sentence, while the snippet and app UI are the enforceable surfaces.
 
 **Acceptance.** The same questions answer through free-form Siri as through the shortcut phrases;
-every implemented write intent round-trips against a device server with the app's own validation (the
-symptom intent only after its authenticated route exists); the skills
+every implemented write intent round-trips against a device server with the app's own validation;
+the skills
 bundle validates at build time; `SiriEvaluations` pass on the device; Spotlight finds the entities and
 opens the app; the 9c intent returns the authoritative value plus a fresh labelled estimate; timeout,
 no key or offline returns authoritative-only and no cache is consulted; the deterministic path is
@@ -1543,11 +1541,11 @@ expanded path is deferred; the free quota is the only path in scope.
 
 **Security and privacy.** No onscreen entity donation and no cross-app actions in this pass; no MCP
 endpoint, token or tool catalogue is exposed to Siri; no skill may override determinism. Siri AI is
-an Apple-hosted surface, so the privacy note enumerates the envelopes and write parameters it may
-see, including the symptom text and attribution the planned intent carries. The bearer token and
+an Apple-hosted surface, so the privacy note enumerates the envelopes and write parameters an intent
+may see. No intent carries a symptom, a free-text note or a clinical detail. The bearer token and
 pairing credential stay in the app's API client and are never intent parameters. No new health data
-class is added beyond the existing read-only envelopes and those symptom parameters; the OS consent
-is recorded before the symptom intent is enabled. The 9c estimate intent sends the same facts to the
+class is added beyond the existing read-only envelopes; the OS consent is recorded before a write
+intent is enabled. The 9c estimate intent sends the same facts to the
 selected model under the existing model consent; the owner accepted OS Siri consent as sufficient,
 with no extra in-app disclosure for Siri.
 
@@ -1951,7 +1949,7 @@ Decision 19 was withdrawn on 2026-11-24 with INT-12; it is retained only as the 
 | 19 | Web search and RAG (INT-12): opt-in fixed-provider search with citations, and embeddings only if the INT-11 FTS baseline is insufficient | **withdrawn 2026-11-24** at the owner's request; not approved, not scheduled and no longer planned; MCP stays facts-only | `ADR-INT-021` (withdrawn) |
 | 20 | Today summary card (INT-13): two prose passages at the top of Today from the configured chat model, DeepSeek included | **accepted 2026-11-16** at the owner's request; amends INT-4d's "chat only" boundary for this surface, and plan data follows the existing chat consent toggle | `ADR-INT-022` (accepted; amended by decision 21) |
 | 21 | Daily coaching cue (INT-10/INT-13 amendment): one read-only server cue on Today for the reminder and the Today Nudge | **accepted 2026-11-29** at the owner's request; supersedes only the "no server call" and "client-only advice" clauses of decisions 17 and 20; no write, migration, external model or per-cue log | `ADR-INT-023` (accepted) |
-| 22 | Siri AI adoption (INT-9): raise iPhone/watch deployment to 27.3, annotate every existing intent, add write intents for the confirmed contracts (the existing finish intent stays an open-finish action; a new finish intent collects sRPE; symptom waits for an authenticated iOS route), skills, `CardSnippet`, semantic Spotlight and `SiriEvaluations`; Python numbers are quoted, and INT-14's estimates are a separate labelled channel that is never applied; the paid path is deferred | **proposed 2026-11-29**; accepted only at adoption after 27.3 is installed and the gate is rerun | `ADR-INT-024` (proposed) |
+| 22 | Siri AI adoption (INT-9): raise iPhone/watch deployment to 27.3, annotate every existing intent, add write intents for the confirmed contracts (the existing finish intent stays an open-finish action; a new finish intent collects sRPE; symptom logging dropped 2026-12-01), skills, `CardSnippet`, semantic Spotlight and `SiriEvaluations`; Python numbers are quoted, and INT-14's estimates are a separate labelled channel that is never applied; the paid path is deferred | **proposed 2026-11-29**; accepted only at adoption after 27.3 is installed and the gate is rerun | `ADR-INT-024` (proposed) |
 | 23 | Labelled model estimates (INT-14, Phase 0; WP-A and WP-B implemented 2026-11-30): any model-computed number is allowed only inside a structured `estimates[]` channel, displayed beside the Python value with model/time provenance and never applied; the server warns on an ungrounded prose number instead of rejecting it, and adds the resolved authoritative value for allowlisted fields; chat uses the JSON envelope, `field` is a fixed allowlist, Today gains the block; per-surface toggle is opt-out | **accepted 2026-11-29** at the owner's request; WP-A and WP-B start together | `ADR-INT-025` (accepted) |
 | 24 | Siri estimate intent (INT-9c): a dedicated `ModelEstimateIntent` calls the configured model for a **fresh** estimate, never reuses or caches one, returns the authoritative value plus the labelled estimate, and falls back to authoritative-only on timeout/no key/offline; the one read-only-facing model-call exception; OS Siri consent is sufficient; v1 covers e1RM, readiness and prescribed load, other requests open the app | **accepted 2026-11-30** at the owner's request; implemented with INT-9 after 27.3 | `ADR-INT-026` (accepted) |
 
