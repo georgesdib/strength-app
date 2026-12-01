@@ -888,15 +888,16 @@ client build/acceptance plan is
 [`StrengthApp/docs/SIRI-AI-27.3-PLAN.md`](https://github.com/georgesdib/StrengthApp/blob/development/docs/SIRI-AI-27.3-PLAN.md).
 
 **Status.** **Proposed 2026-11-29.** Accepted only at adoption, after
-iOS 27.3 is installed on the owner's device, the Siri Integration Advisor review is available, and the
-owner confirms the result.
+iOS 27.3 is installed on the owner's device and the owner confirms the result.
 It supersedes the "adoption later" amendment of ADR-INT-011; ADR-INT-011's stable-intent decisions
 remain the foundation. **Amended 2026-12-01:** symptom logging was dropped at the owner's request.
 No authenticated iOS symptom route, client service, contract change or symptom intent is planned.
 The same day, 9b-2 was settled as prescription settings plus in-workout substitution/addition;
 constraints, suitability, e1RM overrides/withdrawals and declared breaks stay web/CLI-only and are not
 Siri candidates. The Siri privacy note was approved the same day and is published in the client plan
-and this ADR, with a Settings paragraph and user-guide section added at adoption.
+and this ADR, with a Settings paragraph and user-guide section added at adoption. The undefined
+"Siri Integration Advisor review" gate item was removed the same day; the on-device
+`SiriEvaluations` suite and the device-acceptance checklist carry that review.
 
 ## ADR-INT-025 — Labelled model estimates on app surfaces
 
@@ -1053,7 +1054,7 @@ All of these were answered by the shipped work; none is open.
 8. **Constrained proposer (`DEC-LLM-09`):** deferred/unscheduled, as ADR-INT-013 records; it needs its
    own gated plan.
 9. **Siri AI adoption (INT-9):** plan drafted 2026-11-29 and `ADR-INT-024` proposed; adoption still
-   needs the 27.3 install, the Siri Integration Advisor review and the owner's acceptance. The Siri
+   needs the 27.3 install and the owner's acceptance. The Siri
    estimate intent (9c) is accepted in `ADR-INT-026`. The readiness work is already delivered under
    ADR-INT-011's amendment.
 

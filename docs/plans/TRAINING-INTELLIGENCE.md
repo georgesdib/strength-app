@@ -681,8 +681,8 @@ Readiness INT-7 ships now, so the later upgrade is additive:
 
 Deferred to adoption: the tool annotation, the skills bundle and its `SKILL.md` files,
 `CardSnippet` presentation, `authenticationPolicy` on sensitive entities (27.3 has a known issue
-where it may not force unlock before Siri displays an entity), a Siri Integration Advisor review and a
-`SiriEvaluations` suite beside the intent unit tests. Plan drafted 2026-11-29; see §INT-9.
+where it may not force unlock before Siri displays an entity), and a `SiriEvaluations` suite beside
+the intent unit tests. Plan drafted 2026-11-29; see §INT-9.
 
 ## 8. First user-facing feature — Weekly Training Review
 
