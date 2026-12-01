@@ -844,7 +844,10 @@ dropped on 2026-12-01 at the owner's request, so no symptom route or intent is i
    `scheduled_deload_decision: {event_id, decision, expected_decision_id}`; the current contract has
    no defer date. Irreversible or ambiguous actions are read back and confirmed. The watch remains
    phone-committed for execution writes. Multi-field setup that cannot be expressed safely in one
-   utterance stays in the app; Siri opens the app instead of guessing.
+   utterance stays in the app; Siri opens the app instead of guessing. Constraints, suitability,
+   e1RM overrides/withdrawals and declared breaks are web/CLI-only and out of Siri scope: they have
+   no iOS route and no app surface, so each would need an iOS route and form before an intent could
+   call the app's own route.
 4. **Python remains the only authority for training numbers.** Siri may quote values returned by the
    intent, never compute them. A skill file may not hardcode a load, e1RM, RIR, set count, readiness
    verdict, gate or prescription. Model-produced estimates are INT-14's labelled advisory channel
@@ -888,6 +891,9 @@ owner confirms the result.
 It supersedes the "adoption later" amendment of ADR-INT-011; ADR-INT-011's stable-intent decisions
 remain the foundation. **Amended 2026-12-01:** symptom logging was dropped at the owner's request.
 No authenticated iOS symptom route, client service, contract change or symptom intent is planned.
+The same day, 9b-2 was settled as prescription settings plus in-workout substitution/addition;
+constraints, suitability, e1RM overrides/withdrawals and declared breaks stay web/CLI-only and are not
+Siri candidates.
 
 ## ADR-INT-025 — Labelled model estimates on app surfaces
 

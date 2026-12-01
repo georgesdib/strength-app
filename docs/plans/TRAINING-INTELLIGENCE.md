@@ -1483,8 +1483,9 @@ dictated; otherwise open the form), record a form rating, and accept/defer/dismi
 deload. Each calls the same REST route as the app, with the same authentication,
 idempotency, ownership and validation; no Siri-only path. Irreversible or ambiguous actions are read
 back and confirmed; the watch remains phone-committed for execution writes. Multi-field setup that
-cannot be expressed safely in one utterance (bulk import, profile editing, constraint editing)
-stays app-only; Siri opens the app instead of guessing.
+cannot be expressed safely in one utterance (bulk import, profile editing) stays app-only; Siri opens
+the app instead of guessing. Constraints, suitability, e1RM overrides/withdrawals and declared breaks
+are web/CLI-only — no iOS route, no app surface — so they are not Siri candidates.
 
 Two exceptions are gated:
 
@@ -1508,6 +1509,14 @@ plan request the intent makes; there is no standalone decision route. The curren
 defer date** (date-based postponement was retired). It must handle `409 confirmation_required`,
 `decision_changed`, `decision_already_final`, `idempotency_conflict` and `deload_event_changed`
 without inventing a state.
+
+**9b-2 — after the first cut (decided 2026-12-01).** Prescription settings and in-workout
+substitution, both already on the app's routes: `POST /api/ios/v1/prescriptions` with `settings`
+(minimum session and target minutes, session type, top-set intent, technique throttle), read back from
+`GET /api/ios/v1/plans/current`; and `POST /api/ios/v1/workouts/<id>/execution` with
+`change: substitution|addition`, read back against the frozen plan item. Constraints, suitability,
+e1RM overrides/withdrawals and declared breaks stay web/CLI-only and are not Siri candidates; each
+would need an iOS route and form first.
 
 **9c — Siri estimate intent (`ADR-INT-026`).** A dedicated `ModelEstimateIntent` answers an explicit
 estimate request by calling the app's configured model with the same facts, and returns the
