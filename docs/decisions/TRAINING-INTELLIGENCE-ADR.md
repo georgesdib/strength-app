@@ -946,8 +946,9 @@ than rejects on the server; the server adds the resolved authoritative value for
 one web toggle covers narration and chat; WP-A is backend + web only. **WP-A and WP-B implemented
 2026-11-30.** WP-B also carries the owner's 2026-11-30 amendment to item 4: the iOS validator is
 length-only, it grounds a labelled estimate's value, and it reports any other prose number beside the
-explanation instead of withholding it. No acceptance document was created for this phase, by owner
-decision.
+explanation instead of withholding it. Device acceptance was closed by owner decision 2026-12-01
+without a run; the record is in StrengthApp
+`docs/acceptance/device/16-int-14-model-estimates.md`.
 
 ## ADR-INT-026 — Siri estimate intent: a dedicated, fresh model call
 

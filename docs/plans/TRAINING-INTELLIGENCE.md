@@ -1764,8 +1764,9 @@ The card shipped in StrengthApp v2.0 on 2026-11-18.
 `development` the same day. The iOS client applies the same envelope and rules itself because
 `/api/intelligence/chat` and `narrate` are web-scoped and never reach the phone; that duplication is
 accepted. Owner decision 2026-11-30: the on-device validator is length-only and reports an ungrounded
-prose number beside the explanation instead of rejecting it, and no acceptance document is created
-for this phase. `ADR-INT-025` accepted 2026-11-29; this is the first implementable phase and the only
+prose number beside the explanation instead of rejecting it. Device acceptance was owner-closed on
+2026-12-01 without a run; the record is
+[16-int-14-model-estimates.md](https://github.com/georgesdib/StrengthApp/blob/development/docs/acceptance/device/16-int-14-model-estimates.md). `ADR-INT-025` accepted 2026-11-29; this is the first implementable phase and the only
 one with no iOS 27.3 dependency. INT-9 consumes it through 9c (`ADR-INT-026`), a dedicated Siri
 intent that generates a fresh estimate; it does not gate the rest of Siri.
 
