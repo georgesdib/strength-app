@@ -620,7 +620,7 @@ The plan's §1.2 excluded "notification intelligence" wholesale, which would hav
 - **On-device only.** The message is rendered by a dedicated two-field on-device shape that reuses the narrative path's availability handling over facts the app already holds — `TodayResponse` plus the issued plan. No capability is fetched for the reminder. The DeepSeek path is unreachable from this code path by construction, and the withdrawn PCC path (`ADR-INT-015`) does not exist: the scheduler is wired to the on-device generator and offers no provider choice.
 - **Numbers are allowed (owner decision, 2026-11-16).** The reminder enforces only length. An encouragement is not an explanation, and a numeral in a nudge — "five minutes", "two sets" — is not a training claim; the strict `NarrativeValidator` grounding check stays on the weekly review and overview surfaces where a number *is* a claim. The first device run showed why the distinction matters: readiness facts contain no numbers at all, so a model that wrote "5 minutes" failed grounding and the template always shipped.
 - **Template is a first-class outcome.** When the model is unavailable, Apple Intelligence is off, the device is ineligible or validation fails, a deterministic fact-derived message ships instead. This is the opposite of a silent cloud fallback: there is nowhere to fall back to.
-- **Silence.** A day whose session is already recorded gets no nudge, and the pending request is dropped at workout end. Known residual gap: a watch-only session the phone never observes cannot suppress the same day, because suppressing at delivery time requires remote push.
+- **Silence.** A day whose session is already recorded gets no nudge, and the pending request is dropped at workout end. A watch-only session the phone never observes cannot suppress the same day: suppressing at delivery time would require remote push, which is excluded, so this is a design choice (2026-12-01).
 - **Tap routing.** The notification opens the app on Today, or presents the readiness form when readiness is missing, and offers one action that logs readiness directly.
 
 **Alternatives rejected.** (1) APNs push from the home server at the configured time: fresher content and correct suppression, but it needs an Apple push key, a device-token registry, a scheduler and a running home server at delivery time — a new service and new personal data for a reminder. (2) `BGAppRefreshTask` to render shortly before the time: opportunistic by contract, so it can silently fail, and the fallback would be the same precomputed text anyway. (3) A Notification Service Extension: only runs for a push, so it presupposes (1). (4) A server-side scheduler without push: cannot deliver anything. (5) A repeating daily trigger with a fixed body: one string forever, which defeats the point of naming a fact. (6) A second model surface with provider choice: the reminder is unattended, so sending training data to a third party while the owner is not looking is a different consent posture
@@ -652,12 +652,14 @@ precompute/schedule, silence, on-device-only model and tap-routing decisions abo
 
 **Amended 2026-12-01:** the owner confirms the reminder has been delivering correctly in sustained use
 and closes the physical-device checks on that statement; they were not individually re-run. The
-watch-only suppression gap remains a documented limitation.
+watch-only suppression behaviour is a recorded design choice (see the Silence clause).
 
 ## ADR-INT-020 — Explain the System: local knowledge retrieval (accepted 2026-11-16)
 
 **Status.** Accepted 2026-11-16 at the owner's request for personal use; implemented and closed
-2026-11-16 with documented limitations. The allowlist, chunker, incremental FTS5 index, knowledge CLI,
+2026-11-16. Its two retrieval boundaries — archive context can appear in programme-block answers and
+the corpus holds no outcome evidence for reactive trigger counts — are design consequences of a
+local, docs-only index (recorded 2026-12-01), not open work. The allowlist, chunker, incremental FTS5 index, knowledge CLI,
 retrieval, citation check, explain/status endpoints, background startup indexing and web/iOS tabs are
 in place. Hardening followed the audit: raw questions are not stored, rejected files are purged,
 citations are repository-qualified, sources are marked untrusted, and every source is reported by

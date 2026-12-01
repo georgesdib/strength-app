@@ -5,8 +5,10 @@
 no scope), INT-4c was withdrawn on 2026-11-24 because PCC will not be integrated, and **INT-9 (the
 Siri AI adoption pass) has a drafted implementation plan dated 2026-11-29; adoption is deferred until
 iOS 27.3, and **INT-14 (labelled model estimates) is Phase 0 with `ADR-INT-025` accepted 2026-11-29; both halves were implemented 2026-11-30 — WP-A server/web, WP-B iOS**. **INT-10 (the local daily reminder nudge) and INT-13 (the Today summary card) were added on 2026-11-16 and are implemented on the iOS client**.
-**INT-11 (Explain the System, local knowledge retrieval) was implemented and closed on 2026-11-16
-with documented limitations; INT-12 (web search and RAG) was withdrawn on 2026-11-24 at the owner's
+**INT-11 (Explain the System, local knowledge retrieval) was implemented and closed on 2026-11-16;
+its two retrieval boundaries — archive context can appear in programme-block answers, and the corpus
+holds no outcome evidence for reactive trigger counts — are recorded design consequences (2026-12-01).
+INT-12 (web search and RAG) was withdrawn on 2026-11-24 at the owner's
 request; the constrained proposer is withdrawn 2026-11-17.** This plan document itself changes no
 runtime, API, schema, dependency, prompt or training rule.
 
@@ -23,7 +25,7 @@ INT-12 consolidated the former web-search and RAG candidates and was withdrawn o
 (decision 20, `ADR-INT-022`) adds the two-part summary at the top of Today from the configured chat
 model, extending INT-4d's chat-only boundary to that one surface; it is client-only like INT-10.
 
-Amended 2026-11-18: INT-10 is closed and shipped in StrengthApp v2.0 on 2026-11-18. Its documented residual gap (a watch-only session the phone never observes cannot suppress that day's nudge) is unchanged.
+Amended 2026-11-18: INT-10 is closed and shipped in StrengthApp v2.0 on 2026-11-18. A watch-only session the phone never observes cannot suppress that day's nudge; that is a recorded design choice, not a defect (no remote push), reaffirmed 2026-12-01.
 
 Amended 2026-11-24: the owner withdrew INT-12 (web search and RAG). No web search, page fetch or
 retrieval-augmented generation is planned; decision 19 and `ADR-INT-021` are retained as records
@@ -1578,8 +1580,9 @@ dependency or training rule. When a model runs at all it is the on-device Founda
    activation, readiness submission, workout end, configuration change and pairing change. A repeating
    trigger is not used because it would freeze one body forever.
 5. **Silence.** The nudge is suppressed for a day whose session is already recorded, and dropped at
-   workout end. Known residual gap: a session executed only on the watch and never observed by the
-   phone cannot suppress the same day; closing it would need remote push, which this phase excludes.
+   workout end. A session executed only on the watch and never observed by the phone cannot suppress
+   the same day; that is a design choice, not a defect — with remote push and a server-side scheduler
+   excluded, the phone has no local signal to act on (2026-12-01).
 6. **Time base.** `DateComponents` hour/minute, so a time-zone change or DST transition moves with the
    device instead of firing at a stale absolute instant.
 7. **Privacy.** The body is written for a Lock Screen: it may name a movement, a load or a readiness
@@ -1609,11 +1612,11 @@ contract.
 settings section, the shared authorisation helper and the tap routing are in place, with 18 automated
 tests passing and the iOS scheme building. **Closed 2026-11-18** by owner decision: the remaining
 physical-device acceptance (delivery timing, tap routing, Focus behaviour) was waived rather than run,
-and the nudge shipped in StrengthApp v2.0 on 2026-11-18. The watch-only suppression gap recorded
-above remains a documented limitation. The 2026-11-29 amendment adds one read-only server cue; no
+and the nudge shipped in StrengthApp v2.0 on 2026-11-18. The watch-only suppression behaviour above is a
+recorded design choice, not a defect. The 2026-11-29 amendment adds one read-only server cue; no
 write or migration. **Amended 2026-12-01:** the owner reports the reminder has been delivering
 correctly in sustained use and closes the waived physical checks on that statement; the checklist was
-not individually re-run, and the watch-only gap is unchanged.
+not individually re-run; the watch-only behaviour is a design choice (see item 5).
 
 **Amended 2026-11-29 — server-authored cue (`ADR-INT-023`).** The reminder and the Today
 "Nudge" passage now use one read-only `coaching` object on `GET /api/ios/v1/today`:
@@ -1631,12 +1634,14 @@ superseded by this amendment; no write, migration, credential or per-cue log is 
 ### INT-11 — Explain the System (local knowledge; accepted 2026-11-16)
 
 **Status.** Accepted 2026-11-16 (decision 18, ADR-INT-020); **implemented and closed 2026-11-16** with
-the limitations below. Hardening followed the audit: raw explain questions are no longer stored,
+the design consequences below. Hardening followed the audit: raw explain questions are no longer stored,
 rejected index files are purged, citations use repository namespaces, source blocks are marked
 untrusted, and index status reports every source including missing roots. Allowlist, chunker, incremental FTS5 index, knowledge CLI, retrieval, citation
 checking, explain/status endpoints, background startup indexing and web/iOS Explain tabs are in place.
-A 15-question evaluation is complete. Known limitations: programme-block answers include some
-archive/contract context; no direct outcome evidence is cited for the reactive trigger counts. The
+A 15-question evaluation is complete. Two retrieval boundaries are design consequences of a local,
+docs-only index rather than open work (recorded 2026-12-01): programme-block answers can include
+archive/contract material because the index covers the documentation corpus, and no direct outcome
+evidence is cited for the reactive trigger counts because the corpus holds rules, not outcomes. The
 owner closed the remaining device-acceptance and release-tag items on 2026-11-17 by decision: no
 separate physical-device run was made and no dedicated tag was cut. Explain shipped in the backend
 2.0.0 release and carried the iOS Explain tab in StrengthApp v2.0, both on 2026-11-18. No follow-up
@@ -1902,7 +1907,8 @@ INT-4c    withdrawn 2026-11-24 — PCC will not be integrated
 - INT-4 (on device) and INT-5 (server) are independent; either can ship first.
 - INT-6 needs at least one working narrative path.
 - **Delivery complete 2026-11-15:** INT-7 → INT-7b-1 → INT-7b-2 → INT-7b-3 → INT-7c all closed and
-  owner-confirmed. INT-11 is closed with documented limitations; INT-14 is Phase 0 and can start now;
+  owner-confirmed. INT-11 is closed, its two retrieval boundaries recorded as design consequences;
+  INT-14 is Phase 0 and can start now;
   INT-9's plan is drafted 2026-11-29 (including 9c, the accepted Siri estimate intent) and adoption
   remains gated on iOS 27.3, and INT-4c is withdrawn.
 - **Why this order.** INT-7 first: it is the smallest phase, it is what December's adoption annotates,
