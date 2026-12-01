@@ -650,6 +650,10 @@ open.
 **Amended 2026-11-29** by `ADR-INT-023`: the cue is now server-authored and read-only. The
 precompute/schedule, silence, on-device-only model and tap-routing decisions above are unchanged.
 
+**Amended 2026-12-01:** the owner confirms the reminder has been delivering correctly in sustained use
+and closes the physical-device checks on that statement; they were not individually re-run. The
+watch-only suppression gap remains a documented limitation.
+
 ## ADR-INT-020 — Explain the System: local knowledge retrieval (accepted 2026-11-16)
 
 **Status.** Accepted 2026-11-16 at the owner's request for personal use; implemented and closed
@@ -958,7 +962,8 @@ one web toggle covers narration and chat; WP-A is backend + web only. **WP-A and
 length-only, it grounds a labelled estimate's value, and it reports any other prose number beside the
 explanation instead of withholding it. Device acceptance was closed by owner decision 2026-12-01
 without a run; the record is in StrengthApp
-`docs/acceptance/device/16-int-14-model-estimates.md`.
+`docs/acceptance/device/16-int-14-model-estimates.md`. **The phase is closed** at the owner's request;
+no further acceptance is planned.
 
 ## ADR-INT-026 — Siri estimate intent: a dedicated, fresh model call
 

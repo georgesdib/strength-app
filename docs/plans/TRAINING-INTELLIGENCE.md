@@ -1611,7 +1611,9 @@ tests passing and the iOS scheme building. **Closed 2026-11-18** by owner decisi
 physical-device acceptance (delivery timing, tap routing, Focus behaviour) was waived rather than run,
 and the nudge shipped in StrengthApp v2.0 on 2026-11-18. The watch-only suppression gap recorded
 above remains a documented limitation. The 2026-11-29 amendment adds one read-only server cue; no
-write or migration.
+write or migration. **Amended 2026-12-01:** the owner reports the reminder has been delivering
+correctly in sustained use and closes the waived physical checks on that statement; the checklist was
+not individually re-run, and the watch-only gap is unchanged.
 
 **Amended 2026-11-29 — server-authored cue (`ADR-INT-023`).** The reminder and the Today
 "Nudge" passage now use one read-only `coaching` object on `GET /api/ios/v1/today`:
@@ -1778,7 +1780,8 @@ prose number beside the explanation instead of rejecting it. Device acceptance w
 2026-12-01 without a run; the record is
 [16-int-14-model-estimates.md](https://github.com/georgesdib/StrengthApp/blob/development/docs/acceptance/device/16-int-14-model-estimates.md). `ADR-INT-025` accepted 2026-11-29; this is the first implementable phase and the only
 one with no iOS 27.3 dependency. INT-9 consumes it through 9c (`ADR-INT-026`), a dedicated Siri
-intent that generates a fresh estimate; it does not gate the rest of Siri.
+intent that generates a fresh estimate; it does not gate the rest of Siri. **Closed 2026-12-01** at
+the owner's request; no further acceptance or work is planned.
 
 **Why.** The current rule is that Python owns every number and the model may quote, never compute.
 The owner wants the model to produce its own numbers on the app surfaces, labelled and shown beside
