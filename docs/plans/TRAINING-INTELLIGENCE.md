@@ -38,8 +38,13 @@ unchanged. No write, migration, external model or per-cue log is added.
 
 Amended 2026-11-29: INT-9's implementation plan was drafted in §INT-9 and
 [`StrengthApp/docs/SIRI-AI-27.3-PLAN.md`](https://github.com/georgesdib/StrengthApp/blob/development/docs/SIRI-AI-27.3-PLAN.md),
-with `ADR-INT-024` proposed. No preview symbol or build change is made until iOS 27.3 is installed
-and the ADR gate is rerun.
+with `ADR-INT-024` proposed. Preview symbols, SDK/deployment-target changes and adoption remain
+gated on iOS 27.3 and the ADR gate.
+
+Amended 2026-12-01: SDK-independent preparation may proceed branch-only on `siri-intelligence`,
+including static Skills content and validation, fixtures and tests that use no 27.3 symbols. This is
+not adoption evidence. Preview API integration, deployment-target or CI SDK changes, device acceptance
+and merging to `development` remain gated on Xcode 27.3, iOS 27.3 and the adoption gate.
 
 Amended 2026-11-29 (second): **INT-14 (labelled model estimates) is Phase 0** and can start now.
 `ADR-INT-025` (accepted 2026-11-29) allows the model to compute numbers only inside a structured, labelled
@@ -1459,9 +1464,10 @@ workstream. `DEC-LLM-09` was withdrawn on 2026-11-17; any future write path need
 
 ### INT-9 — Siri AI adoption pass (plan drafted 2026-11-29; gated on iOS 27.3)
 
-**Status.** Plan drafted 2026-11-29; not started. Starts only when Xcode 27.3 and
-iOS 27.3 are installed on the owner's iPhone (and the watch, if 27.3 exposes Siri AI there), after
-INT-7, and after `ADR-INT-024` is accepted. INT-14 (Phase 0) can run in parallel and freezes the
+**Status.** SDK-independent preparation may proceed before 27.3 on the matching client
+`siri-intelligence` branch. 27.3-specific implementation and adoption have not started; they require
+Xcode 27.3, iOS 27.3 on the owner's iPhone (and the watch, if 27.3 exposes Siri AI there), completion
+of INT-7 and acceptance of `ADR-INT-024`. INT-14 (Phase 0) can run in parallel and freezes the
 estimate contract Siri consumes through 9c. The matching StrengthApp branch carries the client plan; nothing
 merges to `development`/`main` until the gate. The client build, tests and device acceptance are detailed in
 [`StrengthApp/docs/SIRI-AI-27.3-PLAN.md`](https://github.com/georgesdib/StrengthApp/blob/development/docs/SIRI-AI-27.3-PLAN.md).
@@ -1892,7 +1898,8 @@ INT-13    closed 2026-11-17 — Today summary card (iOS only; owner-closed witho
           shipped in StrengthApp v2.0)
 INT-14    implemented 2026-11-30 — Phase 0; WP-A server/web and WP-B iOS
 INT-9c    accepted 2026-11-30 — Siri estimate intent; gated with INT-9
-INT-9     plan drafted 2026-11-29 — starts only after iOS 27.3 lands
+INT-9     plan drafted 2026-11-29 — SDK-independent preparation may proceed on `siri-intelligence`;
+          27.3-specific implementation and adoption remain gated on iOS 27.3 and the adoption gate
 INT-4c    withdrawn 2026-11-24 — PCC will not be integrated
 ```
 
@@ -1909,13 +1916,14 @@ INT-4c    withdrawn 2026-11-24 — PCC will not be integrated
 - **Delivery complete 2026-11-15:** INT-7 → INT-7b-1 → INT-7b-2 → INT-7b-3 → INT-7c all closed and
   owner-confirmed. INT-11 is closed, its two retrieval boundaries recorded as design consequences;
   INT-14 is Phase 0 and can start now;
-  INT-9's plan is drafted 2026-11-29 (including 9c, the accepted Siri estimate intent) and adoption
-  remains gated on iOS 27.3, and INT-4c is withdrawn.
+  INT-9's plan is drafted 2026-11-29 (including 9c, the accepted Siri estimate intent); SDK-independent
+  preparation may precede iOS 27.3, while implementation and adoption remain gated; INT-4c is withdrawn.
 - **Why this order.** INT-7 first: it is the smallest phase, it is what December's adoption annotates,
   and built to §7.6 it leaves nothing behind. 7b-1 next: the cheapest real channel proves the trigger,
   ordering, dedupe and failure isolation that the heavier channels reuse. 7b-2 then adds the HomeKit
   entitlement and picker on top of that executor. 7b-3 last: it is the only slice that needs repeated
-  physical-watch acceptance. INT-9 is the single pass that requires iOS 27.3. INT-14 is Phase 0
+  physical-watch acceptance. INT-9's preview adoption requires iOS 27.3; SDK-independent preparation
+  may precede it. INT-14 is Phase 0
   and runs before or beside it; INT-9 consumes its estimate contract.
 - **Throwaway at the 27.3 upgrade: none, if the order holds.** The intents gain one annotation, the
   entities already carry the metadata, the snippet views become `CardSnippet` hosts, and HomeKit,
