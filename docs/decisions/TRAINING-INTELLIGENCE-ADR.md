@@ -848,8 +848,8 @@ dropped on 2026-12-01 at the owner's request, so no symptom route or intent is i
    idempotency and device-ownership rules. There is no Siri-only write path. The existing
    `FinishWorkoutShortcutIntent` only opens the finish surface; a new `FinishWorkoutIntent` collects
    `session_rpe` or an explicit `not_recorded`, `productivity` only when offered, `duration_min` only
-   when stated and supported, derives `ended_at` and `pending_devices`, excludes free-text notes, and
-   calls `complete`; it reports the server's authoritative result. Symptom writes are excluded. Set
+   when stated and supported, derives `ended_at` and `pending_devices`, carries a note only when the
+   athlete dictates one, and calls `complete`; it reports the server's authoritative result. Symptom writes are excluded. Set
    writes resolve a server-issued `set_id` (never one built from the conversation), ask on ambiguity,
    read back the proposed change and confirm removals; readiness is validated against the effective
    registry; settings and substitutions read the current values, present the result, confirm, write and
@@ -878,7 +878,8 @@ dropped on 2026-12-01 at the owner's request, so no symptom route or intent is i
 7. **Exclusions.** No onscreen entity donation, no cross-app actions, no MCP endpoint or tool
    catalogue exposed to Siri, and no EU availability claim. A privacy note enumerates the envelopes
    and write parameters Siri may see; no intent carries a symptom, a free-text note or a clinical
-   detail (the Siri write contracts exclude free-text notes for this reason). The note is approved and lives in the client plan and this ADR, and at adoption it is also
+   detail; a free-text note travels only when the athlete dictates one for a finish or a form rating,
+   and it is read back. The note is approved and lives in the client plan and this ADR, and at adoption it is also
    shown under Settings and in the user guide before a write intent is enabled. The bearer token and
    pairing credential stay in the app's API client. No new health data class is added beyond the
    existing read-only envelopes.
@@ -915,7 +916,8 @@ and this ADR, with a Settings paragraph and user-guide section added at adoption
 `SiriEvaluations` suite and the device-acceptance checklist carry that review.
 
 **Amended 2026-12-02 (plan-audit resolution):** 9a is read-only only; start, open-finish and every
-write are annotated in 9b. The finish contract excludes notes and derives `ended_at`/`pending_devices`.
+write are annotated in 9b. The finish contract permits a note only when the athlete dictates it and
+derives `ended_at`/`pending_devices`.
 The set-identification, readiness-registry and settings/substitution confirmation protocols are
 normative, and INT-14's labelled estimates are the only permitted model-computed numbers, never applied.
 

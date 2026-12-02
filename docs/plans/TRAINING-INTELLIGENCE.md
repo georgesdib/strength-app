@@ -1509,7 +1509,8 @@ Two exceptions are gated:
   that identifies the active workout, collects `session_rpe` 1–10 or an explicit
   `not_recorded: true`; `productivity` only when the athlete offers it; `duration_min` only when the
   athlete states it and the route supports it; `ended_at` and `pending_devices` are derived by the
-  app, not asked; **free-text notes are excluded from Siri initially**. It reads the proposed
+  app, not asked; an optional note only when the athlete dictates it, read back before the write. It
+  reads the proposed
   completion back, asks for confirmation, calls
   `POST /api/ios/v1/workouts/<id>/complete` and reports the authoritative result rather than
   reconstructing completion state locally. Do not reuse the existing intent's identifier for
@@ -1576,8 +1577,8 @@ expanded path is deferred; the free quota is the only path in scope.
 **Security and privacy.** No onscreen entity donation and no cross-app actions in this pass; no MCP
 endpoint, token or tool catalogue is exposed to Siri; no skill may override determinism. Siri AI is
 an Apple-hosted surface, so the privacy note enumerates the envelopes and write parameters an intent
-may see. No intent carries a symptom, a free-text note or a clinical detail (the Siri write contracts
-exclude free-text notes, so this stays true). The bearer token and
+may see. No intent carries a symptom or a clinical detail; a free-text note travels only when the
+athlete dictates one for a finish or a form rating, and it is read back. The bearer token and
 pairing credential stay in the app's API client and are never intent parameters. No new health data
 class is added beyond the existing read-only envelopes. The note is approved (2026-12-01); it lives
 in the client plan and ADR-INT-024, and at adoption it is also shown under Settings and in the client
