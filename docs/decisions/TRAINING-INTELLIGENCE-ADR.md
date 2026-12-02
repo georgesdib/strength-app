@@ -920,6 +920,9 @@ write are annotated in 9b. The finish contract permits a note only when the athl
 derives `ended_at`/`pending_devices`.
 The set-identification, readiness-registry and settings/substitution confirmation protocols are
 normative, and INT-14's labelled estimates are the only permitted model-computed numbers, never applied.
+The SDK-independent prework (skills bundle, validator, write-contract tests) may merge to
+`development` once its own CI is green; preview code, the target/SDK change, device acceptance and
+adoption stay gated.
 
 ## ADR-INT-025 — Labelled model estimates on app surfaces
 

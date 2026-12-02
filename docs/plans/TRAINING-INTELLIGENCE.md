@@ -43,8 +43,9 @@ gated on iOS 27.3 and the ADR gate.
 
 Amended 2026-12-01: SDK-independent preparation may proceed branch-only on `siri-intelligence`,
 including static Skills content and validation, fixtures and tests that use no 27.3 symbols. This is
-not adoption evidence. Preview API integration, deployment-target or CI SDK changes, device acceptance
-and merging to `development` remain gated on Xcode 27.3, iOS 27.3 and the adoption gate.
+not adoption evidence. **Amended 2026-12-02:** that prework may merge to `development` once its own CI
+is green (owner decision). Preview API integration, deployment-target or CI SDK changes, device
+acceptance and adoption remain gated on Xcode 27.3, iOS 27.3 and the adoption gate.
 
 Amended 2026-11-29 (second): **INT-14 (labelled model estimates) is Phase 0** and can start now.
 `ADR-INT-025` (accepted 2026-11-29) allows the model to compute numbers only inside a structured, labelled
