@@ -836,16 +836,24 @@ dropped on 2026-12-01 at the owner's request, so no symptom route or intent is i
 1. **Raise the deployment targets to 27.3** for the iPhone and watch. No `@available(iOS 27.3, *)`
    guards and no dual code path: the preview symbols are used directly. The app no longer installs on
    older OS versions.
-2. **Adopt the full Siri surface** on every existing intent: `@AppIntent(.tool)` on the five read-only
-   intents and the lifecycle intents, a `Skills.skillsbundle` with `SKILL.md` guidance, `CardSnippet`
-   hosts for the existing views, the 27.3 semantic Spotlight index with `URLRepresentableEntity`
-   tap-through, and a `SiriEvaluations` suite.
+2. **Adopt the Siri surface in two steps.** 9a annotates the five **read-only** intents only and adds
+   the `Skills.skillsbundle`, `CardSnippet` hosts, the 27.3 semantic Spotlight index with
+   `URLRepresentableEntity` tap-through and a `SiriEvaluations` suite. No training mutation is
+   discoverable in 9a: start, the open-finish action, finish, set writes, readiness, form rating and
+   deload are annotated in 9b once their contract and acceptance pass. Existing Shortcuts keep working
+   independently of the Siri tool surface.
 3. **Add write intents for actions with confirmed contracts**: start a workout, log/correct/remove
    a set, record readiness, record a form rating and accept/defer/dismiss a scheduled deload. Each
    intent calls the same REST route and validation as the app, with the same authentication,
    idempotency and device-ownership rules. There is no Siri-only write path. The existing
    `FinishWorkoutShortcutIntent` only opens the finish surface; a new `FinishWorkoutIntent` collects
-   `session_rpe` or an explicit `not_recorded` and calls `complete`. Symptom writes are excluded.
+   `session_rpe` or an explicit `not_recorded`, `productivity` only when offered, `duration_min` only
+   when stated and supported, derives `ended_at` and `pending_devices`, excludes free-text notes, and
+   calls `complete`; it reports the server's authoritative result. Symptom writes are excluded. Set
+   writes resolve a server-issued `set_id` (never one built from the conversation), ask on ambiguity,
+   read back the proposed change and confirm removals; readiness is validated against the effective
+   registry; settings and substitutions read the current values, present the result, confirm, write and
+   read the effective values back.
    The scheduled-deload intent uses
    `scheduled_deload_decision: {event_id, decision, expected_decision_id}`; the current contract has
    no defer date. Irreversible or ambiguous actions are read back and confirmed. The watch remains
@@ -855,7 +863,8 @@ dropped on 2026-12-01 at the owner's request, so no symptom route or intent is i
    no iOS route and no app surface, so each would need an iOS route and form before an intent could
    call the app's own route.
 4. **Python remains the only authority for training numbers.** Siri may quote values returned by the
-   intent, never compute them. A skill file may not hardcode a load, e1RM, RIR, set count, readiness
+   intent, never compute them; 9c's dedicated labelled estimate (`ADR-INT-026`) is the one exception
+   and is never applied. A skill file may not hardcode a load, e1RM, RIR, set count, readiness
    verdict, gate or prescription. Model-produced estimates are INT-14's labelled advisory channel
    (`ADR-INT-025`): never auto-applied, always shown beside the Python value, with provenance. On
    Siri, `ADR-INT-026` defines a dedicated estimate intent that calls the model afresh; its spoken
@@ -869,7 +878,7 @@ dropped on 2026-12-01 at the owner's request, so no symptom route or intent is i
 7. **Exclusions.** No onscreen entity donation, no cross-app actions, no MCP endpoint or tool
    catalogue exposed to Siri, and no EU availability claim. A privacy note enumerates the envelopes
    and write parameters Siri may see; no intent carries a symptom, a free-text note or a clinical
-   detail. The note is approved and lives in the client plan and this ADR, and at adoption it is also
+   detail (the Siri write contracts exclude free-text notes for this reason). The note is approved and lives in the client plan and this ADR, and at adoption it is also
    shown under Settings and in the user guide before a write intent is enabled. The bearer token and
    pairing credential stay in the app's API client. No new health data class is added beyond the
    existing read-only envelopes.
@@ -904,6 +913,11 @@ Siri candidates. The Siri privacy note was approved the same day and is publishe
 and this ADR, with a Settings paragraph and user-guide section added at adoption. The undefined
 "Siri Integration Advisor review" gate item was removed the same day; the on-device
 `SiriEvaluations` suite and the device-acceptance checklist carry that review.
+
+**Amended 2026-12-02 (plan-audit resolution):** 9a is read-only only; start, open-finish and every
+write are annotated in 9b. The finish contract excludes notes and derives `ended_at`/`pending_devices`.
+The set-identification, readiness-registry and settings/substitution confirmation protocols are
+normative, and INT-14's labelled estimates are the only permitted model-computed numbers, never applied.
 
 ## ADR-INT-025 — Labelled model estimates on app surfaces
 

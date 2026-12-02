@@ -91,7 +91,9 @@ It exists in three forms that share one core:
    or no model at all.
 
 The core never calls a model, the MCP server never calculates, the app never calculates, and no part
-of the system can change a prescription, a readiness score, a load or a training plan.
+of the system can change a prescription, a readiness score, a load or a training plan. INT-14's
+labelled estimates do not bend this: they are model output shown beside the authoritative value, read
+by no rule and never applied.
 
 ### 1.1 In scope
 
@@ -997,8 +999,9 @@ refusal of plan/medical prompts, and transcript clearing. No UI test by owner de
 **Scope.** A multi-turn chat in the app over the on-device Foundation Models, using the read-only
 capability tools and the REST envelopes. The athlete can ask follow-ups about the current week,
 the overview, a lift, a session or readiness. The model chooses which facts to fetch; the client
-never computes a metric. Suggested questions, a compact context budget and per-answer grounding are
-part of the work. The transcript is session-only by default: leaving the screen or force-quitting
+never computes a training metric (INT-14's labelled estimate block is model output shown beside the
+authoritative value, and no rule reads it). Suggested questions, a compact context budget and
+per-answer grounding are part of the work. The transcript is session-only by default: leaving the screen or force-quitting
 the app loses it.
 
 **Dependencies.** INT-4; a physical Apple Intelligence device; no backend change.
@@ -1478,12 +1481,15 @@ code path. The pass annotates every existing intent as a Siri tool, adds Siri wr
 confirmed write contracts (with finish gated as described below), ships a skills bundle,
 hosts snippets in `CardSnippet`, uses the 27.3 semantic Spotlight index, and adds a
 `SiriEvaluations` suite. Python remains the only authority
-for training numbers; Siri may quote the values in the intent result, never compute them.
+for training numbers; Siri may quote the values in the intent result, never compute them — except
+9c's dedicated labelled estimate (`ADR-INT-026`), which is never applied.
 
-**9a — read-only adoption.** Tool annotations on the five read-only intents and the lifecycle
-intents; metadata completeness; skills; `CardSnippet`; `URLRepresentableEntity` and semantic
+**9a — read-only adoption.** Tool annotations on the five read-only intents **only**: no training
+mutation is discoverable by Siri in this phase, and start, open-finish and every write stay out until
+9b accepts them. Metadata completeness; skills; `CardSnippet`; `URLRepresentableEntity` and semantic
 Spotlight; evaluations. `perform()` stays side-effect-free for the read-only intents, except the
-9c estimate intent, which is allowed one model call.
+9c estimate intent, which is allowed one model call. Existing Shortcuts keep working independently of
+the Siri tool surface.
 
 **9b — write surface.** New intents for writes whose contracts are implemented and confirmed:
 start a workout, log/correct/remove a set, record readiness (only when every registry field is
@@ -1501,14 +1507,25 @@ Two exceptions are gated:
   the running workout so sRPE can be entered and Finish pressed. Keep that behaviour (relabel it as
   an open-finish action if the intent identity allows) and add a separate `FinishWorkoutIntent`
   that identifies the active workout, collects `session_rpe` 1–10 or an explicit
-  `not_recorded: true` plus optional `notes` and `productivity` the athlete offers; `ended_at` and
-  `pending_devices` are derived by the app, not asked. It reads the proposed completion back, asks for
-  confirmation, calls
-  `POST /api/ios/v1/workouts/<id>/complete` and reports the authoritative result. Do not reuse
-  the existing intent's identifier for completion.
+  `not_recorded: true`; `productivity` only when the athlete offers it; `duration_min` only when the
+  athlete states it and the route supports it; `ended_at` and `pending_devices` are derived by the
+  app, not asked; **free-text notes are excluded from Siri initially**. It reads the proposed
+  completion back, asks for confirmation, calls
+  `POST /api/ios/v1/workouts/<id>/complete` and reports the authoritative result rather than
+  reconstructing completion state locally. Do not reuse the existing intent's identifier for
+  completion.
 - **Symptom.** Dropped on 2026-12-01 at the owner's request. The app has no iOS symptom capture, so
   no authenticated iOS symptom route, client service, contract change or Siri symptom intent is
   planned; `POST /api/state/symptom` stays the web/CLI surface, unchanged.
+
+**Write protocol (all intents).** No intent constructs a set identity from the conversation: it fetches
+the active workout and resolves the phrase to a server-issued `set_id`, asks when several sets match,
+reads the old and proposed values back, confirms a removal, and uses one idempotency key per logical
+operation. Readiness is validated against the effective registry (required-one-of groups,
+enabled/disabled metrics, scale and range, a stale schema, unknown versus missing fields) and opens the
+form when voice cannot safely collect a required value. Prescription settings and in-workout
+substitutions read the current effective values, present the result, confirm, submit through the
+existing route, and read the effective values back. The full protocol is in the client plan §6.
 
 The scheduled-deload intent uses the existing contract: `POST /api/ios/v1/prescriptions` with
 `scheduled_deload_decision: {event_id, decision: accept|defer|dismiss, expected_decision_id}`; the
@@ -1559,7 +1576,8 @@ expanded path is deferred; the free quota is the only path in scope.
 **Security and privacy.** No onscreen entity donation and no cross-app actions in this pass; no MCP
 endpoint, token or tool catalogue is exposed to Siri; no skill may override determinism. Siri AI is
 an Apple-hosted surface, so the privacy note enumerates the envelopes and write parameters an intent
-may see. No intent carries a symptom, a free-text note or a clinical detail. The bearer token and
+may see. No intent carries a symptom, a free-text note or a clinical detail (the Siri write contracts
+exclude free-text notes, so this stays true). The bearer token and
 pairing credential stay in the app's API client and are never intent parameters. No new health data
 class is added beyond the existing read-only envelopes. The note is approved (2026-12-01); it lives
 in the client plan and ADR-INT-024, and at adoption it is also shown under Settings and in the client
@@ -1794,7 +1812,8 @@ one with no iOS 27.3 dependency. INT-9 consumes it through 9c (`ADR-INT-026`), a
 intent that generates a fresh estimate; it does not gate the rest of Siri. **Closed 2026-12-01** at
 the owner's request; no further acceptance or work is planned.
 
-**Why.** The current rule is that Python owns every number and the model may quote, never compute.
+**Why.** The rule before INT-14 was that Python owns every number and the model may quote, never
+compute.
 The owner wants the model to produce its own numbers on the app surfaces, labelled and shown beside
 the Python value, never applied. This is a bounded relaxation: the model may compute, but no
 rule, load, prescription, readiness score, selection or deload may read the result.
