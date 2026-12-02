@@ -1469,16 +1469,16 @@ workstream. `DEC-LLM-09` was withdrawn on 2026-11-17; any future write path need
 
 **Status.** SDK-independent preparation may proceed before 27.3 on the matching client
 `siri-intelligence` branch. 27.3-specific implementation and adoption have not started; they require
-Xcode 27.3, iOS 27.3 on the owner's iPhone (and the watch, if 27.3 exposes Siri AI there), completion
-of INT-7 and acceptance of `ADR-INT-024`. INT-14 (Phase 0) can run in parallel and freezes the
-estimate contract Siri consumes through 9c. The matching StrengthApp branch carries the client plan; nothing
-merges to `development`/`main` until the gate. The client build, tests and device acceptance are detailed in
+Xcode 27.3, iOS 27.3 on the owner's iPhone (and the watch, if 27.3 exposes Siri AI there), and
+acceptance of `ADR-INT-024`. INT-14 (Phase 0) is delivered, and its labelled estimate
+contract is what 9c consumes. The matching StrengthApp branch carries the client plan; no preview code
+merges to `development`/`main` until the gate (documentation does). The client build, tests and device acceptance are detailed in
 [`StrengthApp/docs/SIRI-AI-27.3-PLAN.md`](https://github.com/georgesdib/StrengthApp/blob/development/docs/SIRI-AI-27.3-PLAN.md).
 
 **Decision.** The owner's device is the only target, so the iPhone and watch deployment targets move
 from 27.0 to 27.3 and the preview symbols are used directly; no `@available` guards and no dual
-code path. The pass annotates every existing intent as a Siri tool, adds Siri write intents for the
-confirmed write contracts (with finish gated as described below), ships a skills bundle,
+code path. The pass annotates the read-only intents in 9a and the write intents in 9b, adds Siri
+write intents for the confirmed write contracts (with finish gated as described below), ships a skills bundle,
 hosts snippets in `CardSnippet`, uses the 27.3 semantic Spotlight index, and adds a
 `SiriEvaluations` suite. Python remains the only authority
 for training numbers; Siri may quote the values in the intent result, never compute them — except
