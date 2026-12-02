@@ -825,17 +825,18 @@ consent story remain in force.
 
 **Context.** INT-7 delivered stable App Intents with complete metadata, `IndexedEntity` Spotlight
 donations, reusable snippet views and side-effect-free `perform()`. ADR-INT-011 excluded the 27.3 Siri
-AI Developer Preview and made adoption additive after the OS ships. The owner's iPhone and watch are
-the only targets, so backward compatibility is not a requirement. The preview adds tool intents, app
+AI Developer Preview and made adoption additive after the OS ships. The owner's iPhone is the only
+Siri target (the watch app keeps its stable intents at 27.0), so backward compatibility is not a
+requirement. The preview adds tool intents, app
 skills, a semantic Spotlight index and `SiriEvaluations`, and the owner wants the full surface,
 including the workout writes and scheduled-deload choice that already exist. Symptom logging was
 dropped on 2026-12-01 at the owner's request, so no symptom route or intent is in scope.
 
 **Decision.**
 
-1. **Raise the deployment targets to 27.3** for the iPhone and watch. No `@available(iOS 27.3, *)`
-   guards and no dual code path: the preview symbols are used directly. The app no longer installs on
-   older OS versions.
+1. **Raise the iPhone deployment target to 27.3**; the watch stays at 27.0 because watchOS 27.3 does
+   not receive the Siri SDK. No `@available(iOS 27.3, *)` guards and no dual code path: the preview
+   symbols are used directly. The iPhone app no longer installs on older iOS versions.
 2. **Adopt the Siri surface in two steps.** 9a annotates the five **read-only** intents only and adds
    the `Skills.skillsbundle`, `CardSnippet` hosts, the 27.3 semantic Spotlight index with
    `URLRepresentableEntity` tap-through and a `SiriEvaluations` suite. No training mutation is
@@ -872,9 +873,9 @@ dropped on 2026-12-01 at the owner's request, so no symptom route or intent is i
    enforceable surface.
 5. **Free quota only.** The paid or expanded Apple Intelligence path is deferred, not rejected. No
    fee-bearing call or purchase is made without a new owner decision.
-6. **Watch is conditional.** Include watch Siri only if 27.3 exposes the API there; snippets remain on
-   the phone. If the API is absent, the watch keeps its current stable-intent surface and the ADR
-   records that verification rather than dropping the watch silently.
+6. **Watch is out of scope.** watchOS 27.3 does not receive the Siri SDK, so there is no watch Siri
+   surface: the watch keeps its current stable intents at target 27.0, and snippets stay on the phone.
+   No watch intent is annotated, evaluated or accepted for Siri.
 7. **Exclusions.** No onscreen entity donation, no cross-app actions, no MCP endpoint or tool
    catalogue exposed to Siri, and no EU availability claim. A privacy note enumerates the envelopes
    and write parameters Siri may see; no intent carries a symptom, a free-text note or a clinical
@@ -894,7 +895,8 @@ estimates into the authoritative fields: it would make the displayed number ambi
 applied silently. (6) Exposing MCP to Siri: Siri has no MCP client and the capability layer is
 reached through the app's intents.
 
-**Consequences.** The iPhone and watch must run 27.3; the CI toolchain moves to Xcode 27.3. The pass
+**Consequences.** The iPhone must run 27.3 (the watch stays at 27.0); the CI toolchain moves to
+Xcode 27.3. The pass
 is one commit with no feature flag, because the deployment target already excludes older OS versions.
 Apple's preview API may change; if it does, the pass is revised before acceptance, and the throwaway
 risk is accepted. Siri's final text cannot be validated by `NarrativeValidator`, so the quote-only
@@ -922,7 +924,9 @@ The set-identification, readiness-registry and settings/substitution confirmatio
 normative, and INT-14's labelled estimates are the only permitted model-computed numbers, never applied.
 The SDK-independent prework (skills bundle, validator, write-contract tests) may merge to
 `development` once its own CI is green; preview code, the target/SDK change, device acceptance and
-adoption stay gated.
+adoption stay gated. **Amended 2026-12-02 (watch):** watchOS 27.3 does not receive the Siri SDK;
+watch Siri is out of scope, the watch target stays at 27.0 and no watch intent is annotated or
+accepted for Siri.
 
 ## ADR-INT-025 — Labelled model estimates on app surfaces
 

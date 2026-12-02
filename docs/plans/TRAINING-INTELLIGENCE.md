@@ -1470,15 +1470,15 @@ workstream. `DEC-LLM-09` was withdrawn on 2026-11-17; any future write path need
 
 **Status.** SDK-independent preparation may proceed before 27.3 on the matching client
 `siri-intelligence` branch. 27.3-specific implementation and adoption have not started; they require
-Xcode 27.3, iOS 27.3 on the owner's iPhone (and the watch, if 27.3 exposes Siri AI there), and
-acceptance of `ADR-INT-024`. INT-14 (Phase 0) is delivered, and its labelled estimate
+Xcode 27.3, iOS 27.3 on the owner's iPhone (the watch is not a Siri target), and acceptance of
+`ADR-INT-024`. INT-14 (Phase 0) is delivered, and its labelled estimate
 contract is what 9c consumes. The matching StrengthApp branch carries the client plan; no preview code
 merges to `development`/`main` until the gate (documentation does). The client build, tests and device acceptance are detailed in
 [`StrengthApp/docs/SIRI-AI-27.3-PLAN.md`](https://github.com/georgesdib/StrengthApp/blob/development/docs/SIRI-AI-27.3-PLAN.md).
 
-**Decision.** The owner's device is the only target, so the iPhone and watch deployment targets move
-from 27.0 to 27.3 and the preview symbols are used directly; no `@available` guards and no dual
-code path. The pass annotates the read-only intents in 9a and the write intents in 9b, adds Siri
+**Decision.** The owner's iPhone is the only Siri target, so its deployment target moves from 27.0 to
+27.3 while the watch stays at 27.0 (watchOS 27.3 does not receive the Siri SDK); the preview symbols
+are used directly, with no `@available` guards and no dual code path. The pass annotates the read-only intents in 9a and the write intents in 9b, adds Siri
 write intents for the confirmed write contracts (with finish gated as described below), ships a skills bundle,
 hosts snippets in `CardSnippet`, uses the 27.3 semantic Spotlight index, and adds a
 `SiriEvaluations` suite. Python remains the only authority
@@ -1569,7 +1569,7 @@ the skills
 bundle validates at build time; `SiriEvaluations` pass on the device; Spotlight finds the entities and
 opens the app; the 9c intent returns the authoritative value plus a fresh labelled estimate; timeout,
 no key or offline returns authoritative-only and no cache is consulted; the deterministic path is
-unchanged; no paid or expanded path is called. Watch acceptance runs only if the API exists there.
+unchanged; no paid or expanded path is called.
 
 **Why 27.3 is still the gate.** The preview symbols exist only in the 27.3 SDK, Apple states the API
 may change, and the owner has to install 27.3 before any of it can run or be accepted. The paid
@@ -1998,7 +1998,7 @@ Decision 19 was withdrawn on 2026-11-24 with INT-12; it is retained only as the 
 | 19 | Web search and RAG (INT-12): opt-in fixed-provider search with citations, and embeddings only if the INT-11 FTS baseline is insufficient | **withdrawn 2026-11-24** at the owner's request; not approved, not scheduled and no longer planned; MCP stays facts-only | `ADR-INT-021` (withdrawn) |
 | 20 | Today summary card (INT-13): two prose passages at the top of Today from the configured chat model, DeepSeek included | **accepted 2026-11-16** at the owner's request; amends INT-4d's "chat only" boundary for this surface, and plan data follows the existing chat consent toggle | `ADR-INT-022` (accepted; amended by decision 21) |
 | 21 | Daily coaching cue (INT-10/INT-13 amendment): one read-only server cue on Today for the reminder and the Today Nudge | **accepted 2026-11-29** at the owner's request; supersedes only the "no server call" and "client-only advice" clauses of decisions 17 and 20; no write, migration, external model or per-cue log | `ADR-INT-023` (accepted) |
-| 22 | Siri AI adoption (INT-9): raise iPhone/watch deployment to 27.3, annotate every existing intent, add write intents for the confirmed contracts (the existing finish intent stays an open-finish action; a new finish intent collects sRPE; symptom logging dropped 2026-12-01), skills, `CardSnippet`, semantic Spotlight and `SiriEvaluations`; Python numbers are quoted, and INT-14's estimates are a separate labelled channel that is never applied; the paid path is deferred | **proposed 2026-11-29**; accepted only at adoption after 27.3 is installed and the gate is rerun | `ADR-INT-024` (proposed) |
+| 22 | Siri AI adoption (INT-9): raise the iPhone deployment to 27.3 (the watch stays at 27.0 because watchOS 27.3 does not receive the Siri SDK), annotate the read-only intents in 9a and the write intents in 9b, add write intents for the confirmed contracts (the existing finish intent stays an open-finish action; a new finish intent collects sRPE; symptom logging dropped 2026-12-01), skills, `CardSnippet`, semantic Spotlight and `SiriEvaluations`; Python numbers are quoted, and INT-14's estimates are a separate labelled channel that is never applied; the paid path is deferred | **proposed 2026-11-29**; accepted only at adoption after 27.3 is installed and the gate is rerun | `ADR-INT-024` (proposed) |
 | 23 | Labelled model estimates (INT-14, Phase 0; WP-A and WP-B implemented 2026-11-30): any model-computed number is allowed only inside a structured `estimates[]` channel, displayed beside the Python value with model/time provenance and never applied; the server warns on an ungrounded prose number instead of rejecting it, and adds the resolved authoritative value for allowlisted fields; chat uses the JSON envelope, `field` is a fixed allowlist, Today gains the block; per-surface toggle is opt-out | **accepted 2026-11-29** at the owner's request; WP-A and WP-B start together | `ADR-INT-025` (accepted) |
 | 24 | Siri estimate intent (INT-9c): a dedicated `ModelEstimateIntent` calls the configured model for a **fresh** estimate, never reuses or caches one, returns the authoritative value plus the labelled estimate, and falls back to authoritative-only on timeout/no key/offline; the one read-only-facing model-call exception; OS Siri consent is sufficient; v1 covers e1RM, readiness and prescribed load, other requests open the app | **accepted 2026-11-30** at the owner's request; implemented with INT-9 after 27.3 | `ADR-INT-026` (accepted) |
 
