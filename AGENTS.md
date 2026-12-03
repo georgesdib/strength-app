@@ -138,6 +138,11 @@ submodules.
 - Before pushing, fetch and rebase onto the branch tip (`git pull --rebase`); never
   force-push. Several sessions work the same branches concurrently, so a push that
   succeeds locally can still be rejected by the remote.
+- The owner's standing preference is that local and origin name the same branch: keep
+  the portfolio and both submodules on `development`, not detached and not on a side
+  branch such as `siri-intelligence`. Merge side-branch work into `development`, check
+  `development` out everywhere, and sync each repository with its remote before
+  reporting a task complete.
 
 
 ## Shared documentation change management
