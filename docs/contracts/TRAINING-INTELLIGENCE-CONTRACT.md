@@ -786,6 +786,11 @@ headers. Error messages are reduced to their code. A logging failure MUST NOT ch
   - `GET /api/ios/v1/intelligence/exercises/{id}/progression?window_days=`
   - `GET /api/ios/v1/intelligence/readiness?from=&to=&fields=`
   - `GET /api/ios/v1/intelligence/session-details?workout_id=&session_id=&include_ratios=`
+  - `GET /api/ios/v1/intelligence/session-review-facts?workout_id=&session_id=&include_ratios=`
+    (2026-12-03, additive): exactly the `get_session_review_facts` envelope — the session-details
+    facts plus free-text notes, form ratings and session-day symptoms, `privacy.class = health`.
+    Facts only; the route never calls a model, and the client owns any disclosure before sending
+    them onward.
 - Every route returns the envelope unchanged. No route returns a partial or re-shaped payload.
 - Capability advertisement: `bootstrap.capabilities` gains `intelligence_read: true` only when the
   routes exist, so an older server and a newer app negotiate explicitly.
