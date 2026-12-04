@@ -45,6 +45,8 @@ Python remains authoritative for training decisions and server behavior; the por
 
 ## Non-negotiable rules
 
+- All code must have docstrings, DocC, or the equivalent documentation for
+  its programming language.
 - Python remains authoritative for readiness, prescriptions, loads, sets, and
   training decisions.
 - The iOS client may display, capture, cache, and replay data, but must not
