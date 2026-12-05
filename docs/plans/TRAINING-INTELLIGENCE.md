@@ -1147,9 +1147,9 @@ shown.
 registered capability through the existing Null/OpenAI-compatible provider, validate the JSON
 against the envelope facts with advisory number warnings, and record a run trace. Daily token
 budget, a ten-capability evaluation harness, MCP parity and Phase 1b selector retirement are done.
-Multi-tool orchestration was deferred beyond INT-5 by owner decision; **INT-6b** later delivered a
-bounded version (up to two on-demand fetches through structured JSON). INT-5 itself remains one
-capability per call.
+Multi-tool orchestration was retired on 2026-12-05 at the owner's request; **INT-6b** delivered the
+adopted bounded version (up to two on-demand fetches through structured JSON). INT-5 itself remains
+one capability per call.
 
 **Scope.** `intelligence/model/` orchestration, `NarrativeProvider` with `NullProvider` and the
 existing OpenAI-compatible adapter, `IntelligenceClient` (`InProcessClient` / `MCPClient`), JSON
