@@ -1,15 +1,17 @@
 # TRAINING INTELLIGENCE — ARCHITECTURE DECISION RECORDS
 
-**Status:** every record is accepted, deferred, withdrawn or superseded as of 2026-11-24. ADR-INT-001
+**Status:** every record is accepted, deferred, withdrawn or superseded as of 2026-12-05. ADR-INT-001
 to ADR-INT-021 are implemented, retained, deferred or withdrawn as recorded: ADR-INT-015 (INT-4c) and
 ADR-INT-021 (INT-12) were withdrawn on 2026-11-24, and ADR-INT-016 is accepted as recorded.
 ADR-INT-011 and ADR-INT-018 are accepted (ADR-INT-011 amended with the refreshed Siri AI preview facts
 and the INT-7 readiness requirement; ADR-INT-018 covers the workout lifecycle surfaces and is extended
 by decision 16 for the Shortcuts start/finish pair), and ADR-INT-017 is accepted. ADR-INT-019
-(INT-10, the local daily reminder nudge) is accepted 2026-11-16, as are ADR-INT-020 (INT-11, Explain the
-System) and ADR-INT-022 (INT-13, the Today summary card); ADR-INT-021 (INT-12, web search and RAG) was
-**withdrawn on 2026-11-24** at the owner's request. The one open item is INT-9's adoption pass, which
-needs a new ADR once iOS 27.3 lands.
+(INT-10, the local daily reminder nudge) is accepted 2026-11-16 and amended 2026-11-29 by
+ADR-INT-023 (server-authored daily coaching cue), as are ADR-INT-020 (INT-11, Explain the System) and
+ADR-INT-022 (INT-13, the Today summary card, also amended by ADR-INT-023); ADR-INT-021 (INT-12, web
+search and RAG) was **withdrawn on 2026-11-24** at the owner's request. INT-9's adoption pass was
+accepted as ADR-INT-024 on 2026-12-04, and the client work is implemented and device-accepted on
+`development` (2026-12-05), including the watchOS 27.3 target uplift.
 **Canonical location:** this file, in the portfolio repository. It records decisions that span the
 backend, the iOS client and the MCP surface. Backend-only decisions remain in
 [`docs/DECISIONS.md`](https://github.com/georgesdib/strength-training-app/blob/development/docs/DECISIONS.md)
@@ -284,7 +286,7 @@ It is not an in-process cache and does not change the decision recorded here. **
 (revision ledger, build state, coordinator and safe publication) is implemented and audited, and
 **Milestone B** (core per-set/session materialisation and progress/strength-trend migration) and
 **Milestone C** (weekly spinal exposures; deload, outcomes and monitoring migration) are implemented
-2026-11-14. Snapshots remain optional and deferred.
+2026-11-14. The optional snapshot decision was later closed as not needed on 2026-12-05.
 
 | Option | What changes | Gains | Costs / risks |
 |---|---|---|---|
@@ -303,8 +305,8 @@ silently.
 against a fresh production copy, core family ready, 30 requests and 5 warm-ups: HTTP p95 672 ms
 (overview), 278 ms (programme), 377 ms (readiness), 5,684 ms (session details), 45-189 ms for the
 fast tools. Under the accepted T-1 budget (fast <= 500 ms, slow/very_slow <= 7 s) all tools fit.
-**T-3 first pass closed 2026-11-14**; session details remains the one very_slow capability and is
-tracked as optional follow-up **T-3a**.
+**T-3 first pass closed 2026-11-14**; session details remains the one very_slow capability; the
+optional follow-up **T-3a** was closed as not needed on 2026-11-29.
 
 **T-1 decision — accepted latency budget (2026-11-14).** The owner accepts a latency-aware full
 catalogue rather than the original blanket one-second gate: fast capabilities target p95 ≤ 500 ms;
@@ -312,13 +314,27 @@ slow and very_slow capabilities target p95 ≤ 7 s, are callable without a hard 
 and carry measured-latency guidance in their tool descriptions. The server tool timeout is 20 s.
 Measured p95 values are historical benchmarks, not guarantees. Repeated costly calls are
 discouraged in the descriptions; correctness must never be traded for latency. The transport is
-enabled on the trusted LAN with the full ten-tool catalogue; T-3 remains the optimisation and
+enabled on the trusted LAN with the full ten-tool catalogue; T-3 was the optimisation and
 remeasurement work. Option **E** (do not enable) is rejected for now.
 
 **Status.** **Accepted and closed 2026-11-14.** The transport is enabled with a full catalogue
 (installed as a systemd unit on the ODROID on 2026-11-15, with host-specific paths). T-3's first pass is
-closed; options A, C and D remain future optimisations and T-3a is the optional session-details
-follow-up. B and C are implemented.
+closed; options A and D remain future optimisations, none scheduled; the optional session-details
+follow-up T-3a was closed as not needed on 2026-11-29. B and C are implemented.
+
+**Amendment 2026-11-29 — T-3a closed as not needed.** The owner closed the optional
+session-details follow-up without further work. `get_session_details` remains `very_slow` at the
+2026-11-14 HTTP p95 of 5,684 ms, inside the accepted 7 s budget; the remaining
+`workout.summary` load-base cost is accepted as-is, and no further session-details latency work
+is planned. No latency, metric, evidence or API change follows. Reopening it needs a new owner
+decision, not a revived follow-up.
+
+**Amendment 2026-12-05 — the cache option is closed.** No in-process intelligence cache was
+adopted. The proposed trigger was met, but profiling found the cost in host speed and specific
+capability work, and the owner accepted the T-1 latency budget instead. This is a closed
+optimisation decision, not a deferred work item; reopen only with a fresh measurement that a cache
+would address, and then under a new decision. Every call still reads the current database inside one
+read-only transaction.
 
 ## ADR-INT-011 — Stable App Intents now; Siri AI Developer Preview excluded
 
@@ -411,9 +427,9 @@ supersedes the forward-planning content listed in its §16.2 — the analyst/exp
 shared context/evidence layer and its `agents/context.py` path, the MCP Iteration-2 candidate, phases
 1–3, and the Apple Intelligence/PCC bullets. The superseded documents are **retained, not deleted**, as
 historical and requirements records for the items that remain in force (§16.3): `DEC-LLM-01` to
-`DEC-LLM-06`, the §8.1 outbound-data inventory, the §9 evaluation gates, the Phase 1b selector
-retirement, and the constrained proposer (`DEC-LLM-09`), which is **deferred/unscheduled** rather than
-dropped.
+`DEC-LLM-06`, the §8.1 outbound-data inventory, the §9 evaluation gates, and the Phase 1b selector
+retirement. The constrained proposer (`DEC-LLM-09`) is retained only as a withdrawal record: it was
+**withdrawn on 2026-11-17** and is not deferred or scheduled.
 
 **Alternatives considered.**
 
@@ -426,9 +442,10 @@ dropped.
   approval gates; mixing it into a read-only plan would weaken both boundaries.
 
 **Consequences.** One plan, one phase list, one status source for intelligence. Any new LLM or
-Apple-platform proposal amends this plan and adds an ADR. The proposer is explicitly unscheduled, so
-it cannot be started by momentum. The supersession is recorded in the backend Superseded table for
-`DEC-LLM-12` and `DEC-LLM-13` (item 7), and as a status banner in the LLM plan itself.
+Apple-platform proposal amends this plan and adds an ADR. The proposer is withdrawn, so restarting it
+requires a new decision and a new gated plan rather than momentum. The supersession is recorded in the
+backend Superseded table for `DEC-LLM-12` and `DEC-LLM-13` (item 7), and as a status banner in the
+LLM plan itself.
 
 **Status.** **Accepted 2026-11-15** (decision 13); in force with this plan. The constrained proposer
 was withdrawn on 2026-11-17, so the open question is resolved.
@@ -603,59 +620,27 @@ the §1.2 boundary is unchanged. Closed, owner-confirmed 2026-11-15.
 
 ## ADR-INT-019 — Local daily reminder nudge (accepted 2026-11-16)
 
-**Context.** The app only exists when the athlete opens it. The one step that actually gates progress is
-readiness entry — without it the server refuses to issue a prescription — so the natural prompt is a
-message at a chosen time of day that names something concrete from the training record and asks for
-readiness. On 2026-11-16 the owner asked for exactly that and answered the four decisions that shape
-it: (a) content computed when the app was last active is acceptable, so no remote push is needed;
-(b) on-device only, no external model; (c) silent when the day is already trained; (d) one time of day.
-The plan's §1.2 excluded "notification intelligence" wholesale, which would have made this look like a
-boundary violation, so the exclusion is narrowed instead of carved around.
+**Context.** The app only exists when the athlete opens it. The one step that actually gates progress is readiness entry — without it the server refuses to issue a prescription — so the natural prompt is a message at a chosen time of day that names something concrete from the training record and asks for readiness. On 2026-11-16 the owner asked for exactly that and answered the four decisions that shape it: (a) content computed when the app was last active is acceptable, so no remote push is needed; (b) on-device only, no external model; (c) silent when the day is already trained; (d) one time of day.
+The plan's §1.2 excluded "notification intelligence" wholesale, which would have made this look like a boundary violation, so the exclusion is narrowed instead of carved around.
 
-**Decision.** Add INT-10 as a local client-side surface, not an intelligence capability and not a
-server feature:
+**Decision.** Add INT-10 as a local client-side surface, not an intelligence capability and not a server feature:
 
-- **Precompute, then schedule.** iOS freezes a local notification's content at scheduling time. The app
-  therefore renders the message while it is in the foreground and schedules one-shot
-  `UNCalendarNotificationTrigger`s (local hour and minute, so DST and time-zone changes follow the
-  device) over a bounded horizon, re-arming by cancel-all-then-rebuild on activation, readiness
-  submission, workout end, configuration change and pairing change. A repeating trigger is rejected: it
-  would freeze one body forever.
-- **On-device only.** The message is rendered by a dedicated two-field on-device shape that reuses the
-  narrative path's availability handling over facts the app already holds — `TodayResponse` plus the
-  issued plan. No capability is fetched for the reminder. The DeepSeek path is unreachable from this
-  code path by construction, and the withdrawn PCC path (`ADR-INT-015`) does not exist: the scheduler
-  is wired to the on-device generator and offers no provider choice.
-- **Numbers are allowed (owner decision, 2026-11-16).** The reminder enforces only length. An
-  encouragement is not an explanation, and a numeral in a nudge — "five minutes", "two sets" — is not
-  a training claim; the strict `NarrativeValidator` grounding check stays on the weekly review and
-  overview surfaces where a number *is* a claim. The first device run showed why the distinction
-  matters: readiness facts contain no numbers at all, so a model that wrote "5 minutes" failed
-  grounding and the template always shipped.
-- **Template is a first-class outcome.** When the model is unavailable, Apple Intelligence is off, the
-  device is ineligible or validation fails, a deterministic fact-derived message ships instead. This is
-  the opposite of a silent cloud fallback: there is nowhere to fall back to.
-- **Silence.** A day whose session is already recorded gets no nudge, and the pending request is dropped
-  at workout end. Known residual gap: a watch-only session the phone never observes cannot suppress the
-  same day, because suppressing at delivery time requires remote push.
-- **Tap routing.** The notification opens the app on Today, or presents the readiness form when readiness
-  is missing, and offers one action that logs readiness directly.
+- **Precompute, then schedule.** iOS freezes a local notification's content at scheduling time. The app therefore renders the message while it is in the foreground and schedules one-shot `UNCalendarNotificationTrigger`s (local hour and minute, so DST and time-zone changes follow the device) over a bounded horizon, re-arming by cancel-all-then-rebuild on activation, readiness submission, workout end, configuration change and pairing change. A repeating trigger is rejected: it would freeze one body forever.
+- **On-device only.** The message is rendered by a dedicated two-field on-device shape that reuses the narrative path's availability handling over facts the app already holds — `TodayResponse` plus the issued plan. No capability is fetched for the reminder. The DeepSeek path is unreachable from this code path by construction, and the withdrawn PCC path (`ADR-INT-015`) does not exist: the scheduler is wired to the on-device generator and offers no provider choice.
+- **Numbers are allowed (owner decision, 2026-11-16).** The reminder enforces only length. An encouragement is not an explanation, and a numeral in a nudge — "five minutes", "two sets" — is not a training claim; the strict `NarrativeValidator` grounding check stays on the weekly review and overview surfaces where a number *is* a claim. The first device run showed why the distinction matters: readiness facts contain no numbers at all, so a model that wrote "5 minutes" failed grounding and the template always shipped.
+- **Template is a first-class outcome.** When the model is unavailable, Apple Intelligence is off, the device is ineligible or validation fails, a deterministic fact-derived message ships instead. This is the opposite of a silent cloud fallback: there is nowhere to fall back to.
+- **Silence.** A day whose session is already recorded gets no nudge, and the pending request is dropped at workout end. A watch-only session the phone never observes cannot suppress the same day: suppressing at delivery time would require remote push, which is excluded, so this is a design choice (2026-12-01).
+- **Tap routing.** The notification opens the app on Today, or presents the readiness form when readiness is missing, and offers one action that logs readiness directly.
 
-**Alternatives rejected.** (1) APNs push from the home server at the configured time: fresher content
-and correct suppression, but it needs an Apple push key, a device-token registry, a scheduler and a
-running home server at delivery time — a new service and new personal data for a reminder. (2)
-`BGAppRefreshTask` to render shortly before the time: opportunistic by contract, so it can silently
-fail, and the fallback would be the same precomputed text anyway. (3) A Notification Service Extension:
-only runs for a push, so it presupposes (1). (4) A server-side scheduler without push: cannot deliver
-anything. (5) A repeating daily trigger with a fixed body: one string forever, which defeats the point
-of naming a fact. (6) A second model surface with provider choice: the reminder is unattended, so
-sending training data to a third party while the owner is not looking is a different consent posture
+**Alternatives rejected.** (1) APNs push from the home server at the configured time: fresher content and correct suppression, but it needs an Apple push key, a device-token registry, a scheduler and a running home server at delivery time — a new service and new personal data for a reminder. (2) `BGAppRefreshTask` to render shortly before the time: opportunistic by contract, so it can silently fail, and the fallback would be the same precomputed text anyway. (3) A Notification Service Extension: only runs for a push, so it presupposes (1). (4) A server-side scheduler without push: cannot deliver anything. (5) A repeating daily trigger with a fixed body: one string forever, which defeats the point of naming a fact. (6) A second model surface with provider choice: the reminder is unattended, so sending training data to a third party while the owner is not looking is a different consent posture
 from the interactive chat; refused.
 
 **Consequences.** A scheduler, a settings section, a shared notification-authorization helper with the
 existing rest-end notifications, a small nudge context in `StrengthCore`, one new `@Generable` output
 shape and a deterministic template, plus tab-selection and pending-route plumbing for the tap. No
-server change, no contract field, no schema change, no entitlement. Staleness is bounded by "since the
+server change, no contract field, no schema change, no entitlement. **Amended 2026-11-29:** one
+additive, read-only `coaching` field on `today` (ADR-INT-023); still no write, migration or
+entitlement. Staleness is bounded by "since the
 app was last opened", which is acceptable because that is when the facts were true; if the app is never
 opened again, the horizon's final message is intentionally generic rather than a stale specific claim.
 
@@ -671,10 +656,19 @@ checks were waived by the owner on 2026-11-18, so the item is closed; it shipped
 on 2026-11-18. iOS-only, no backend or contract change. No question from this decision remains
 open.
 
+**Amended 2026-11-29** by `ADR-INT-023`: the cue is now server-authored and read-only. The
+precompute/schedule, silence, on-device-only model and tap-routing decisions above are unchanged.
+
+**Amended 2026-12-01:** the owner confirms the reminder has been delivering correctly in sustained use
+and closes the physical-device checks on that statement; they were not individually re-run. The
+watch-only suppression behaviour is a recorded design choice (see the Silence clause).
+
 ## ADR-INT-020 — Explain the System: local knowledge retrieval (accepted 2026-11-16)
 
 **Status.** Accepted 2026-11-16 at the owner's request for personal use; implemented and closed
-2026-11-16 with documented limitations. The allowlist, chunker, incremental FTS5 index, knowledge CLI,
+2026-11-16. Its two retrieval boundaries — archive context can appear in programme-block answers and
+the corpus holds no outcome evidence for reactive trigger counts — are design consequences of a
+local, docs-only index (recorded 2026-12-01), not open work. The allowlist, chunker, incremental FTS5 index, knowledge CLI,
 retrieval, citation check, explain/status endpoints, background startup indexing and web/iOS tabs are
 in place. Hardening followed the audit: raw questions are not stored, rejected files are purged,
 citations are repository-qualified, sources are marked untrusted, and every source is reported by
@@ -744,12 +738,8 @@ ever made, and none is expected.
 
 ## ADR-INT-022 — Today summary card (accepted 2026-11-16)
 
-**Context.** The owner asked for a short block at the top of Today: one informative passage summarising
-where they stand and one motivational passage, written by the configured agent — on the device or
-DeepSeek. INT-4d had limited DeepSeek to Chat and the reasoning surfaces had stayed on-device, so this
-needed a decision rather than a quiet extension. The first device run of INT-10 had also shown how much
-the wording depends on the fact package, which argued for one explicit card with a visible source
-instead of another silent surface.
+**Context.** The owner asked for a short block at the top of Today: one informative passage summarising where they stand and one motivational passage, written by the configured agent — on the device or DeepSeek. INT-4d had limited DeepSeek to Chat and the reasoning surfaces had stayed on-device, so this needed a decision rather than a quiet extension. The first device run of INT-10 had also shown how much
+the wording depends on the fact package, which argued for one explicit card with a visible source instead of another silent surface.
 
 **Decision.** Add INT-13 as a client-side presentation surface:
 
@@ -789,6 +779,285 @@ boundary for this surface only. Implemented 2026-11-16 on the iOS client. **Clos
 owner decision: the physical-device acceptance was waived rather than run. The card shipped in
 StrengthApp v1.2 on 2026-11-18.
 
+## ADR-INT-023 — Server-authored daily coaching cue (accepted 2026-11-29)
+
+**Context.** The owner asked the daily reminder and the Today "Nudge" passage to give real
+readiness and training advice — "sleep was the limiter", "quads are under target, finish the
+set", "I want to see you push" — not only a generic encouragement. The client cannot invent
+those judgements: readiness, volume and the prescription are server-owned. ADR-INT-019 and
+ADR-INT-022 deliberately kept both surfaces client-only, so this decision supersedes only that
+part of them.
+
+**Decision.** Add one read-only `coaching` object to `GET /api/ios/v1/today`:
+
+- **Content.** `reason_code`, `title`, `body`, `valid_until`. The title and body are the
+  server's wording, within the notification limits (50 and 300 characters).
+- **Source.** The cue restates readiness, the issued plan's own notes (`top_set`,
+  `readiness_set_reduction`, `under_mev`, `deload`, `constraints`, `back_flare`) and
+  attendance. It is a projection of decisions already made; it is not a second training rule
+  and it never changes a plan.
+- **Priority.** Safety first: an illness flag, an active injury signal or back flare, a
+  constraint veto, a deload actually in force, and a reactive deload evaluation that could not
+  run all select recover/hold (or withhold a push) before anything routine. Then a session in
+  progress, readiness completeness, the readiness limiter, top set, volume or attendance push,
+  otherwise no cue. A merely suggested deload is the AFC review nudge's outstanding decision, not
+  an implemented one, and never produces the active-deload cue.
+- **Clients render, never re-rank.** The reminder and Today use the cue as the model's source
+  and as the deterministic fallback. If the model is unavailable or its message is too long,
+  the cue ships verbatim instead of the old generic template.
+- **Freshness.** `valid_until` is the last day the exact wording stays true, and therefore the
+  reminder's reuse boundary. A readiness cue expires the same day. A cue that names today's plan,
+  today's counts or an outstanding decision is scoped to its own day and is never quoted on a
+  later reminder; only a genuinely week-stable statement may carry the week's end. No remote push
+  or background refresh is added.
+- **No new surface.** No new endpoint, database table, migration, credential or per-cue log.
+  The existing `Last reminder` line and the route's request log are the only records.
+
+**Alternatives rejected.** (1) A client-side advice engine: it would define training policy on
+the phone. (2) A new intelligence capability/envelope: the cue is a Today projection, not a
+model tool, and the extra layer buys nothing for a 300-character notification. (3) A second
+server call for the reminder: the Today payload is already loaded when both surfaces render.
+(4) Per-cue audit rows: they would duplicate the request log and the existing last-reminder
+summary.
+
+**Consequences.** Additive Today field; old clients ignore it and new clients fall back to the
+existing template when it is absent. No migration. Server tests cover the priority and the
+recover gate; iOS tests cover decoding, fallback, 300-character limits and later-day reuse of a
+cue whose wording remains true.
+ADR-INT-019's precompute/schedule/silence/tap behaviour and ADR-INT-022's model choice and
+consent story remain in force.
+
+**Status.** **Accepted and implemented 2026-11-29** at the owner's request. Supersedes the
+"client-only / no server call" clauses of ADR-INT-019 and ADR-INT-022 only.
+
+## ADR-INT-024 — Siri AI adoption at iOS 27.3: tools and writes
+
+**Context.** INT-7 delivered stable App Intents with complete metadata, `IndexedEntity` Spotlight
+donations, reusable snippet views and side-effect-free `perform()`. ADR-INT-011 excluded the 27.3 Siri
+AI Developer Preview and made adoption additive after the OS ships. The owner's iPhone is the only
+Siri target (the watch app keeps its own intents, at target 27.3 since 2026-12-05), so backward
+compatibility is not a requirement. The preview adds tool intents, app
+skills, a semantic Spotlight index and `SiriEvaluations`, and the owner wants the full surface,
+including the workout writes and scheduled-deload choice that already exist. Symptom logging was
+dropped on 2026-12-01 at the owner's request, so no symptom route or intent is in scope.
+
+**Decision.**
+
+1. **Raise the iPhone deployment target to 27.3**; the watch followed to 27.3 on 2026-12-05, which
+   enables the described entity metadata there. No `@available(iOS 27.3, *)` guards and no dual code
+   path: the preview symbols are used directly. The iPhone app no longer installs on older iOS
+   versions.
+2. **Adopt the Siri surface in two steps.** 9a annotates the five **read-only** intents only and adds
+   the `Skills.skillsbundle`, `CardSnippet` hosts, the 27.3 semantic Spotlight index with
+   `URLRepresentableEntity` tap-through and a `SiriEvaluations` suite. No training mutation is
+   discoverable in 9a: start, the open-finish action, finish, set writes, readiness, form rating and
+   deload are annotated in 9b once their contract and acceptance pass. Existing Shortcuts keep working
+   independently of the Siri tool surface.
+3. **Add write intents for actions with confirmed contracts**: start a workout, log/correct/remove
+   a set, record readiness, record a form rating and accept/defer/dismiss a scheduled deload. Each
+   intent calls the same REST route and validation as the app, with the same authentication,
+   idempotency and device-ownership rules. There is no Siri-only write path. The existing
+   `FinishWorkoutShortcutIntent` only opens the finish surface; a new `FinishWorkoutIntent` collects
+   `session_rpe` or an explicit `not_recorded`, `productivity` only when offered, `duration_min` only
+   when stated and supported, derives `ended_at` and `pending_devices`, carries a note only when the
+   athlete dictates one, and calls `complete`; it reports the server's authoritative result. Symptom writes are excluded. Set
+   writes resolve a server-issued `set_id` (never one built from the conversation), ask on ambiguity,
+   read back the proposed change and confirm removals; readiness is validated against the effective
+   registry; settings and substitutions read the current values, present the result, confirm, write and
+   read the effective values back.
+   The scheduled-deload intent uses
+   `scheduled_deload_decision: {event_id, decision, expected_decision_id}`; the current contract has
+   no defer date. Irreversible or ambiguous actions are read back and confirmed. The watch remains
+   phone-committed for execution writes. Multi-field setup that cannot be expressed safely in one
+   utterance stays in the app; Siri opens the app instead of guessing. Constraints, suitability,
+   e1RM overrides/withdrawals and declared breaks are web/CLI-only and out of Siri scope: they have
+   no iOS route and no app surface, so each would need an iOS route and form before an intent could
+   call the app's own route.
+4. **Python remains the only authority for training numbers.** Siri may quote values returned by the
+   intent, never compute them; 9c's dedicated labelled estimate (`ADR-INT-026`) is the one exception
+   and is never applied. A skill file may not hardcode a load, e1RM, RIR, set count, readiness
+   verdict, gate or prescription. Model-produced estimates are INT-14's labelled advisory channel
+   (`ADR-INT-025`): never auto-applied, always shown beside the Python value, with provenance. On
+   Siri, `ADR-INT-026` defines a dedicated estimate intent that calls the model afresh; its spoken
+   label is best-effort because Apple's model writes the final sentence, and the app UI is the
+   enforceable surface.
+5. **Free quota only.** The paid or expanded Apple Intelligence path is out of scope and not planned
+   (amended 2026-12-05; it was earlier recorded as deferred). No fee-bearing call or purchase is
+   made without a new owner decision.
+6. **Watch keeps its own phrases.** The watch answers its own App Shortcut phrases at target 27.3;
+   `@AppIntent(.tool)` is unavailable on watchOS, so no watch intent is annotated, evaluated or
+   accepted as a Siri tool, and snippets stay on the phone.
+7. **Exclusions.** No onscreen entity donation, no cross-app actions, no MCP endpoint or tool
+   catalogue exposed to Siri, and no EU availability claim. A privacy note enumerates the envelopes
+   and write parameters Siri may see; no intent carries a symptom, a free-text note or a clinical
+   detail; a free-text note travels only when the athlete dictates one for a finish or a form rating,
+   and it is read back. The note is approved and lives in the client plan and this ADR, and at adoption it is also
+   shown under Settings and in the user guide before a write intent is enabled. The bearer token and
+   pairing credential stay in the app's API client. No new health data class is added beyond the
+   existing read-only envelopes.
+
+**Alternatives rejected.** (1) Keeping Siri read-only: the owner explicitly wants the full action
+surface, and the write routes already exist and are validated. (2) Keeping 27.0 and guarding with
+`@available`: unnecessary complexity for a device-only app, and availability guards do not make the
+SDK symbols appear. (3) Waiting for App Store availability in spring 2027: the owner does not ship on
+the App Store, so the 27.3 install is the binding constraint. (4) Letting Siri compute its own
+numbers: it would create a second, unauditable authority for loads and readiness. (5) Merging model
+estimates into the authoritative fields: it would make the displayed number ambiguous and could be
+applied silently. (6) Exposing MCP to Siri: Siri has no MCP client and the capability layer is
+reached through the app's intents.
+
+**Consequences.** The iPhone and the watch must run 27.3; the CI toolchain moves to
+Xcode 27.3. The pass
+is one commit with no feature flag, because the deployment target already excludes older OS versions.
+Apple's preview API may change; if it does, the pass is revised before acceptance, and the throwaway
+risk is accepted. Siri's final text cannot be validated by `NarrativeValidator`, so the quote-only
+rule is instructed and evaluated, not enforced. The write intents add confirmation, idempotency and
+device-ownership tests; the existing session, readiness and set contracts remain authoritative. The
+client build/acceptance plan is
+[`StrengthApp/docs/SIRI-AI-27.3-PLAN.md`](https://github.com/georgesdib/StrengthApp/blob/development/docs/SIRI-AI-27.3-PLAN.md).
+
+**Status.** **Proposed 2026-11-29; accepted 2026-12-04.** The adoption gate was met: iOS 27.3
+was installed on the owner's device, the client pass was implemented and device-accepted on
+2026-12-05 (watchOS 27.3 uplift included), and it is merged to the client's `development` branch.
+It supersedes the "adoption later" amendment of ADR-INT-011; ADR-INT-011's stable-intent decisions
+remain the foundation. **Amended 2026-12-01:** symptom logging was dropped at the owner's request.
+No authenticated iOS symptom route, client service, contract change or symptom intent is planned.
+The same day, 9b-2 was settled as prescription settings plus in-workout substitution/addition;
+constraints, suitability, e1RM overrides/withdrawals and declared breaks stay web/CLI-only and are not
+Siri candidates. The Siri privacy note was approved the same day and is published in the client plan
+and this ADR, with a Settings paragraph and user-guide section added at adoption. The undefined
+"Siri Integration Advisor review" gate item was removed the same day; the on-device
+`SiriEvaluations` suite and the device-acceptance checklist carry that review.
+
+**Amended 2026-12-02 (plan-audit resolution):** 9a is read-only only; start, open-finish and every
+write are annotated in 9b. The finish contract permits a note only when the athlete dictates it and
+derives `ended_at`/`pending_devices`.
+The set-identification, readiness-registry and settings/substitution confirmation protocols are
+normative, and INT-14's labelled estimates are the only permitted model-computed numbers, never applied.
+The SDK-independent prework (skills bundle, validator, write-contract tests) may merge to
+`development` once its own CI is green; preview code, the target/SDK change, device acceptance and
+adoption stay gated. **Amended 2026-12-05 (watch):** the watch target is 27.3. The watch keeps answering its own App
+Shortcut phrases, and no watch intent is annotated or accepted as a Siri tool because that trait is
+unavailable on watchOS.
+
+## ADR-INT-025 — Labelled model estimates on app surfaces
+
+**Context.** The intelligence layer has one authority rule: Python computes, the model quotes. Server
+narration rejects any digit absent from the facts, and chat instructs the model not to invent a
+number. The owner wants the model to be able to produce its own numbers on the app surfaces,
+provided they are labelled and displayed beside the Python values and are never applied. The Siri
+estimate intent (INT-9c) consumes the same shape under ADR-INT-026; this ADR does not authorise a
+model call inside a Siri intent.
+
+**Decision.**
+
+1. **Allow model-computed numbers only in a structured, labelled advisory channel.** The model may
+   return any number it computes inside `estimates[]`; a number in the prose must be present in the
+   facts or in `estimates`. The authoritative Python field stays separate and unchanged.
+2. **Never apply an estimate.** No rule, load, prescription, readiness score, selection, deload or
+   API write reads `estimates`. V1 has no "use this estimate" action.
+3. **Display the authoritative value first, adjacent to the estimate**, with the label "model
+   estimate — not used for your plan", the model and the generation time. The estimate never
+   replaces the authoritative value. For an allowlisted field, the server resolves the authoritative
+   value from the facts and includes `authoritative: {value, unit}` in the entry; if no match
+   exists, the entry has no authoritative value.
+4. **Server warns; the device validates.** The server validates the structured estimates and keeps
+   the existing warn-and-display behaviour for an ungrounded prose number: the answer is returned
+   with a prominent warning, and that number is not shown as an estimate. The iOS generated shapes
+   and `NarrativeValidator` remain strict for on-device output.
+5. **No new persistence class.** Estimates ride with the narrative/chat record only where that
+   surface already stores text; otherwise they are transient. No new table or migration.
+6. **Per-surface toggle, enabled by default (opt-out).** Turning it off leaves the authoritative
+   prose and values unchanged. On the web, one "Show model estimates" setting covers narration and
+   chat, stored in `localStorage`; iOS has its own setting later.
+7. **Siri consumption is separate.** `ADR-INT-026` defines a dedicated Siri estimate intent that
+   calls the configured model afresh; this ADR does not authorise a model call inside a Siri intent.
+   The spoken label remains best-effort because Apple's model writes the final sentence; the app UI
+   is the enforceable surface.
+8. **Scope.** Server narration and chat (DeepSeek first) plus the iOS rendering and on-device chat,
+   narrative and Today summary. The reminder nudge is excluded; it is encouragement, not analysis.
+
+**Alternatives rejected.** (1) Keep "the model never computes": the owner wants the estimate, and a
+labelled display-only channel is the bounded form. (2) Let the model write numbers freely in prose:
+the UI could not label or attribute them. (3) Treat estimates as authoritative: it creates a second,
+unauditable source for loads and readiness. (4) Apply an estimate on request: it is a write path
+with no validated rule, and requires its own decision. (5) A separate estimate model per surface:
+the same contract and label work across all of them.
+
+**Consequences.** Prompts and validators gain an estimates channel; the UI gains a labelled block;
+tests cover the shape, the validator, the label and the off switch. Anchoring is a real risk: a
+confident estimate may influence the athlete even when labelled, so the authoritative value is shown
+first and the block can be disabled. A provider that cannot return structured output fails the
+estimate call, not the authoritative surface. No training rule, API schema, migration or consent
+class changes; the existing model consent covers the DeepSeek path.
+
+**Status.** **Accepted 2026-11-29** at the owner's request. WP-A and
+WP-B start together; it does not gate INT-9. **Amended 2026-11-30:** ungrounded prose warns rather
+than rejects on the server; the server adds the resolved authoritative value for allowlisted fields;
+one web toggle covers narration and chat; WP-A is backend + web only. **WP-A and WP-B implemented
+2026-11-30.** WP-B also carries the owner's 2026-11-30 amendment to item 4: the iOS validator is
+length-only, it grounds a labelled estimate's value, and it reports any other prose number beside the
+explanation instead of withholding it. Device acceptance was closed by owner decision 2026-12-01
+without a run; the record is in StrengthApp
+`docs/acceptance/device/16-int-14-model-estimates.md`. **The phase is closed** at the owner's request;
+no further acceptance is planned.
+
+## ADR-INT-026 — Siri estimate intent: a dedicated, fresh model call
+
+**Context.** INT-14 defines a labelled, never-applied estimate channel for the app surfaces. Siri is
+different: Apple's model writes the final sentence, and the app cannot inspect or edit it. The owner
+chose the dedicated-intent option (2026-11-30): Siri should be able to answer an explicit estimate
+request, but the estimate must come from the app's model and be labelled, not from an unlabelled Siri
+guess. The owner also chose no reuse or cache: every Siri estimate is generated for the facts of
+that request.
+
+**Decision.**
+
+1. **Add one Siri estimate intent** (working name `ModelEstimateIntent`). It answers explicit estimate
+   questions such as a projected e1RM, a readiness estimate or a projected load. It is not the
+   default answer path; ordinary questions stay authoritative-only.
+2. **Generate fresh, never reuse.** The intent calls the app's configured model with the same facts
+   the deterministic intent returns, receives `estimates[]` under the INT-14 contract, and returns
+   the authoritative value plus the labelled estimate. It does not read a prior chat, narration or
+   Today estimate; there is no cache or stored “latest estimate”.
+3. **One side-effect exception.** This is the only read-only-facing Siri intent allowed a model call.
+   It is not a write to training state, but it is a network/model side effect. Timeout, no key,
+   offline, model unavailable or an invalid estimate returns **authoritative-only**; the
+   deterministic answer is never dropped or delayed past its own path.
+4. **Label.** The returned dialog/snippet carries the authoritative value first and “model estimate —
+   not used for your plan” with the model and time. The spoken label remains best-effort because
+   Apple's model composes the sentence; the snippet on screen and the app UI are the enforceable
+   surfaces.
+5. **Never applied.** No rule, load, prescription, readiness score, selection or deload reads the
+   estimate; there is no “use this” action.
+6. **Consent and privacy.** The facts go to the selected model (DeepSeek server or on-device
+   Foundation Models) under the existing model consent; the bearer token and pairing credential stay
+   in the app. The owner accepted OS Siri consent as sufficient, with no extra in-app disclosure for
+   Siri (2026-11-30).
+7. **Model and cost.** The intent uses the app's configured model, not a Siri-specific model. It
+   consumes the free daily quota like any model call; the paid/expanded path is out of scope.
+8. **Parameter set (settled 2026-11-30).** `e1rm_kg` (exercise required, date optional),
+   `readiness.score` (date optional) and `load_kg` (exercise required, today only). Every other
+   estimate request opens the app. An unresolved exercise or field asks a follow-up; free-form
+   estimate questions stay in the app UI. The field allowlist is shared with INT-14 so the UI can
+   pair the estimate with the authoritative value.
+
+**Alternatives rejected.** (1) Authoritative-only in Siri: the owner wants an estimate. (2) Let
+Siri's own model compute: no label, provenance or audit, and an invented number could be spoken as
+fact. (3) Reuse a recent chat/narration estimate: it can be stale, about a different field, from a
+different model, or absent — and there is no estimate store to look it up. (4) Cache the latest
+estimate: it needs a new persistence and consent decision and still mislabels stale facts.
+
+**Consequences.** The estimate intent adds latency, token cost and quota use to the one request that
+asks for an estimate; the authoritative answer remains available if the model call fails. The
+side-effect-free rule now has one documented exception. Tests cover the timeout/no-key/offline
+fallback, the no-reuse rule, the label in the snippet, and the same authoritative values as the
+plain intent. No new table, migration or training rule. The app UI remains the only guaranteed
+dual-number surface.
+
+**Status.** **Accepted 2026-11-30** at the owner's request; the
+v1 parameter set was settled the same day. Implemented with INT-9 and device-accepted 2026-12-05.
+
 ## Rejected architectural alternatives (summary)
 
 | Alternative | Why rejected |
@@ -823,10 +1092,13 @@ All of these were answered by the shipped work; none is open.
 6. **Server-side narration:** delivered at INT-5, alongside on-device narration.
 7. **INT-8:** closed 2026-11-15 with no scope; read-only explanation is covered by the weekly review,
    overview and INT-5.
-8. **Constrained proposer (`DEC-LLM-09`):** deferred/unscheduled, as ADR-INT-013 records; it needs its
-   own gated plan.
-9. **Siri AI adoption (INT-9):** the only remaining question — it needs a new ADR once iOS 27.3 lands.
-   The readiness work is already delivered under ADR-INT-011's amendment.
+8. **Constrained proposer (`DEC-LLM-09`):** **withdrawn 2026-11-17**, as ADR-INT-013 and the plan's
+   §16.3 record; any future write path needs a new decision and its own gated plan.
+9. **Siri AI adoption (INT-9):** `ADR-INT-024` was accepted 2026-12-04; the pass is implemented and
+   device-accepted on the client's `development` branch (owner-confirmed 2026-12-05), including the
+   watchOS 27.3 target uplift. The Siri
+   estimate intent (9c) is accepted in `ADR-INT-026`. The readiness work is already delivered under
+   ADR-INT-011's amendment.
 
 ## Related
 

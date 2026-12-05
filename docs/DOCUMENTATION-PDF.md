@@ -24,6 +24,27 @@ Use `--list` to print the exact set without rendering, or
 `--repo portfolio`, `--repo server` and
 `--repo ios` can be repeated to render a subset.
 
+## Generated API reference
+
+When the rendered reference sites exist, the bundle also carries their pages, after each
+repository's Markdown documents:
+
+| Source | Pages included |
+|---|---|
+| `strength-training-app/dist/python-api/generated/*.html` | every Sphinx module page, with navigation, search and permalink markers removed |
+| `dist/swift-api/data/documentation/` | each DocC catalog article and each module's topic list |
+
+Build those sites first with [`scripts/build-docs.sh`](../scripts/build-docs.sh) (see
+[`API-DOCS.md`](API-DOCS.md)). When a site is absent its pages are simply skipped.
+
+DocC's served HTML is a JavaScript shell with no content, so its pages are rendered from the
+RenderNode JSON behind the site rather than from the HTML. Symbol pages are excluded by default —
+the package has thousands, and they would dominate the printed bundle — and can be added with
+`--api-symbols`. `--no-api-reference` leaves the generated pages out entirely.
+
+Sphinx module pages include private members, exactly as the HTML reference does, so adding them
+roughly doubles the size of the PDF.
+
 ## Install dependencies
 
 Run from the portfolio repository root. The dependencies are optional; the
@@ -71,6 +92,8 @@ The script accepts these options:
 | `--repo KEY` | Include only `portfolio`, `server` or `ios`; repeatable. |
 | `--include PATH` | Add a Markdown file below the root; repeatable. |
 | `--no-private` | Exclude `private/docs/` notes. |
+| `--no-api-reference` | Omit the generated Python and Swift API reference pages. |
+| `--api-symbols` | Include every DocC symbol page, not just the catalog articles. |
 | `--list` | Print the repository-grouped document list and exit. |
 | `--help` | Show usage, examples and dependency instructions. |
 
@@ -86,6 +109,9 @@ The script accepts these options:
   identifiable when printed or copied out of context.
 - Internal PDF links between bundled documents. Links to code, configuration or
   unbundled files remain readable labels instead of becoming dead links.
+- An API reference section per repository, after its Markdown documents, with its own
+  contents group and a source badge naming the generated file. Links between API pages
+  become internal PDF links too.
 
 ## Privacy and generated files
 

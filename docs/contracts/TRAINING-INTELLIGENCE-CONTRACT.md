@@ -89,7 +89,7 @@ Every capability returns exactly this object. Nothing wraps it; MCP puts it in
 | `facts` | yes | object of named **FactBlocks**; may be empty only when `status` is `no_data` |
 | `evidence` | yes | array of the untouched `EvidenceItem` objects referenced by facts; may be empty |
 | `observations` | yes | 0–2 AFC-3 observations; MUST be `[]` when the capability has no observation source |
-| `coverage` | yes | numeric coverage facts; MUST name what was counted |
+| `coverage` | yes | numeric coverage facts; MUST name what was counted. Keys are capability-specific: clients MUST tolerate unknown keys and MUST NOT require a specific one. A placeholder such as `not_tracked` is not a coverage fact and MUST NOT be emitted |
 | `missing` | yes | human-readable missing inputs, in plain language, no numbers invented |
 | `limitations` | yes | capability limitations, including the relevant register ids where they exist |
 | `quality_flags` | yes | copied from the owning service, never synthesised |
@@ -567,7 +567,7 @@ completed week), `include_observations` (default `true`).
 **Output facts.** `activity`, `adherence`, `sessions`, `progression` (tracked lifts),
 `volume` (the engine's configured rolling window, with declared-break weeks excluded and reported
 in coverage), `readiness` (coverage and trend unless the caller requests values; the trend is the
-sign of the canonical composite change across the week, never a category average), `programme`
+sign of the canonical composite change across the week, never a second metric's average), `programme`
 (deload *policy* on the Sunday, regime findings with lift/drop/substitutes, breaks), `observations`,
 `quality`.
 
@@ -608,7 +608,7 @@ INT-4 work.
   },
   "evidence": ["…"],
   "observations": [{"family": "rir", "text": "RIR was below the prescribed band in two comparable sessions.", "gate": "signal", "n": 2, "evidence_id": "ev:ff…", "limitations": ["Descriptive only."]}],
-  "coverage": {"sessions_considered": 3, "days_with_readiness": 4, "planned_sessions": "not_tracked"},
+  "coverage": {"sessions_considered": 3, "days_with_readiness": 4},
   "missing": ["no readiness entry for 2026-11-15"],
   "limitations": ["Attendance is target-based; no planned-session calendar exists (DEC-W7-01)."],
   "quality_flags": [],
@@ -786,10 +786,36 @@ headers. Error messages are reduced to their code. A logging failure MUST NOT ch
   - `GET /api/ios/v1/intelligence/exercises/{id}/progression?window_days=`
   - `GET /api/ios/v1/intelligence/readiness?from=&to=&fields=`
   - `GET /api/ios/v1/intelligence/session-details?workout_id=&session_id=&include_ratios=`
+  - `GET /api/ios/v1/intelligence/session-review-facts?workout_id=&session_id=&include_ratios=`
+    (2026-12-03, additive): exactly the `get_session_review_facts` envelope — the session-details
+    facts plus free-text notes, form ratings and session-day symptoms, `privacy.class = health`.
+    Facts only; the route never calls a model, and the client owns any disclosure before sending
+    them onward.
 - Every route returns the envelope unchanged. No route returns a partial or re-shaped payload.
 - Capability advertisement: `bootstrap.capabilities` gains `intelligence_read: true` only when the
   routes exist, so an older server and a newer app negotiate explicitly.
 - The routes are additive; no existing route changes shape.
+
+### 9.1 Narration and chat estimates (additive, 2026-11-30)
+
+`POST /api/intelligence/narrate` and `POST /api/intelligence/chat` carry an additive top-level
+`estimates` array. Each entry is:
+
+```text
+{field, label, value, unit, basis, model, generated_at, limitations, authoritative?}
+```
+
+- `field` is one of `e1rm_kg`, `readiness.score`, `load_kg`, or `null` for a free-text estimate.
+- `model` and `generated_at` are filled by the server, not by the model.
+- `authoritative: {value, unit}` is filled only when the fact path resolves to exactly one value;
+  the UI shows it first and the estimate beside it.
+- No rule, prescription, readiness score, selection or deload reads `estimates`; nothing is
+  auto-applied.
+- A prose number not present in the facts or in `estimates` is a warning, not a rejection, and is
+  not shown as an estimate.
+- Chat uses the JSON envelope `{answer, suggestions, estimates}`; a prose fallback omits estimates.
+- The web UI renders the labelled block behind a per-browser opt-out toggle.
+- The change is additive; no existing response field changes.
 
 ## 10. iOS native adapter
 

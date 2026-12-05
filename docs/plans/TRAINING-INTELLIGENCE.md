@@ -1,14 +1,15 @@
 # TRAINING INTELLIGENCE — ARCHITECTURE AND IMPLEMENTATION PLAN
 
 **Canonical location:** this file, in the portfolio repository.
-**Status:** delivered 2026-11-15, extended 2026-11-16. INT-1 to INT-8 are delivered (INT-8 closed with
-no scope), INT-4c was withdrawn on 2026-11-24 because PCC will not be integrated, and **INT-9 (the
-Siri AI adoption pass) is deferred until iOS 27.3**. **INT-10 (the local daily reminder nudge) and
-INT-13 (the Today summary card) were added on 2026-11-16 and are implemented on the iOS client**,
-with their physical-device acceptance waived by owner decision (INT-13 on 2026-11-17, INT-10 on
-2026-11-18).
-**INT-11 (Explain the System, local knowledge retrieval) was implemented and closed on 2026-11-16
-with documented limitations; INT-12 (web search and RAG) was withdrawn on 2026-11-24 at the owner's
+**Status:** delivered 2026-11-15, extended 2026-11-16 and 2026-12-05. INT-1 to INT-8 are delivered
+(INT-8 closed with no scope); INT-4c was withdrawn on 2026-11-24 because PCC will not be integrated;
+**INT-9 (the Siri AI adoption pass) was implemented and device-accepted on 2026-12-05, including the
+watchOS 27.3 uplift**; **INT-14 (labelled model estimates) is Phase 0, `ADR-INT-025` accepted
+2026-11-29, both halves implemented 2026-11-30 — WP-A server/web, WP-B iOS**. **INT-10 (the local daily reminder nudge) and INT-13 (the Today summary card) were added on 2026-11-16 and are implemented on the iOS client**.
+**INT-11 (Explain the System, local knowledge retrieval) was implemented and closed on 2026-11-16;
+its two retrieval boundaries — archive context can appear in programme-block answers, and the corpus
+holds no outcome evidence for reactive trigger counts — are recorded design consequences (2026-12-01).
+INT-12 (web search and RAG) was withdrawn on 2026-11-24 at the owner's
 request; the constrained proposer is withdrawn 2026-11-17.** This plan document itself changes no
 runtime, API, schema, dependency, prompt or training rule.
 
@@ -20,31 +21,55 @@ workout lifecycle surfaces in four closed slices — Shortcuts automation, HomeK
 and watch Siri, and the Shortcuts start/finish pair (decisions 15 and 16) — with the watch linked into
 the shared intents module in 7b-3.
 
-Amended 2026-11-16: §1.2 narrowed the notification exclusion, §11 gained INT-10 (decision 17,
-`ADR-INT-019`), INT-11 (decision 18, `ADR-INT-020`) and INT-12 (decision 19, withdrawn
-2026-11-24), and §12 records the phases. INT-10 is a local client-side surface — it adds no server call, endpoint, schema
-field, MCP tool or prompt contract, so the backend, the contract and the dependency graph are
-unchanged. INT-11 is implemented and closed: a local docs/code explainer, not web access or RAG.
+Amended 2026-11-16: §1.2 narrowed the notification exclusion, §11 gained INT-10 (decision 17, `ADR-INT-019`), INT-11 (decision 18, `ADR-INT-020`) and INT-12 (decision 19, withdrawn 2026-11-24), and §12 records the phases. INT-10 is a local client-side surface — it adds no server write, endpoint, MCP tool or prompt contract (amended 2026-11-29: one read-only `coaching` field on `today`), so the backend and the dependency graph are otherwise unchanged. INT-11 is implemented and closed: a local docs/code explainer, not web access or RAG.
 INT-12 consolidated the former web-search and RAG candidates and was withdrawn on 2026-11-24. INT-13
 (decision 20, `ADR-INT-022`) adds the two-part summary at the top of Today from the configured chat
 model, extending INT-4d's chat-only boundary to that one surface; it is client-only like INT-10.
 
-Amended 2026-11-18: the owner waived INT-10's remaining physical-device acceptance — delivery
-timing, tap routing and Focus behaviour — as INT-13's had been waived on 2026-11-17. INT-10 is
-closed and shipped in StrengthApp v2.0 on 2026-11-18. Its documented residual gap (a watch-only
-session the phone never observes cannot suppress that day's nudge) is unchanged.
+Amended 2026-11-18: INT-10 is closed and shipped in StrengthApp v2.0 on 2026-11-18. A watch-only session the phone never observes cannot suppress that day's nudge; that is a recorded design choice, not a defect (no remote push), reaffirmed 2026-12-01.
 
 Amended 2026-11-24: the owner withdrew INT-12 (web search and RAG). No web search, page fetch or
 retrieval-augmented generation is planned; decision 19 and `ADR-INT-021` are retained as records
 only, and the provider, privacy, SSRF and evaluation questions listed there are closed.
+
+Amended 2026-11-29: INT-10 and INT-13 use one server-authored `coaching` cue on
+`GET /api/ios/v1/today` (decision 21, `ADR-INT-023`). This supersedes the "no server call" clause
+in the 2026-11-16 amendment; the precompute/schedule, silence, model choice and consent rules are
+unchanged. No write, migration, external model or per-cue log is added.
+
+Amended 2026-11-29: INT-9's implementation plan was drafted in §INT-9 and
+[`StrengthApp/docs/SIRI-AI-27.3-PLAN.md`](https://github.com/georgesdib/StrengthApp/blob/development/docs/SIRI-AI-27.3-PLAN.md),
+with `ADR-INT-024` proposed (accepted 2026-12-04; adopted 2026-12-05). Preview symbols,
+SDK/deployment-target changes and adoption were gated on iOS 27.3 and the ADR gate.
+
+Amended 2026-12-01: SDK-independent preparation may proceed branch-only on `siri-intelligence`,
+including static Skills content and validation, fixtures and tests that use no 27.3 symbols. This is
+not adoption evidence. **Amended 2026-12-02:** that prework may merge to `development` once its own CI
+is green (owner decision). Preview API integration, deployment-target or CI SDK changes, device
+acceptance and adoption remain gated on Xcode 27.3, iOS 27.3 and the adoption gate.
+
+Amended 2026-11-29 (second): **INT-14 (labelled model estimates) is Phase 0** and can start now.
+`ADR-INT-025` (accepted 2026-11-29) allows the model to compute numbers only inside a structured, labelled
+`estimates[]` channel that no rule reads; INT-9 consumes that contract.
+
+Amended 2026-11-30: the owner chose the dedicated Siri estimate intent (**INT-9c**, `ADR-INT-026`):
+fresh generation, no reuse or cache, authoritative-only fallback, and OS Siri consent as sufficient.
+INT-14 now records the chat JSON envelope, the fixed `field` allowlist, the Today estimate block and
+the no-cross-surface-reuse rule. The 9c v1 fields were settled later on 2026-11-30: `e1rm_kg`,
+`readiness.score` and `load_kg`; every other estimate request opens the app.
+
+Amended 2026-11-30 (WP-A decisions): ungrounded prose numbers warn rather than reject; the server
+adds the resolved authoritative value for allowlisted fields; one web toggle covers narration and
+chat; WP-A is backend + web only, with Today and on-device work in WP-B.
 
 **Supersedes:** the forward-planning content of the earlier LLM and Apple Intelligence plans —
 `strength-training-app/docs/LLM-INTEGRATION-PLAN.md` (except the items retained in §16.3) and the
 Apple Intelligence/PCC items in `docs/plans/IOS-CLIENT-PLAN.md` §5. This plan is the single forward
 plan for training intelligence. See §16.
 **Owner:** the athlete. Decisions 1–18 are accepted; decision 19 (INT-12) was withdrawn on 2026-11-24.
-The plan is delivered and further work needs a new decision (INT-9's adoption ADR, or a new proposal
-under §16.5).
+The plan is delivered and further work needs a new decision (INT-14's estimate ADR `ADR-INT-025`,
+accepted 2026-11-29, and INT-9's adoption ADR `ADR-INT-024`, accepted 2026-12-04, or a new
+proposal under §16.5).
 **Roadmap:** phases INT-1 to INT-13, section 12. Backend implementation status stays in
 [`ROADMAP.md`](https://github.com/georgesdib/strength-training-app/blob/development/ROADMAP.md);
 this plan does not restate it.
@@ -68,7 +93,9 @@ It exists in three forms that share one core:
    or no model at all.
 
 The core never calls a model, the MCP server never calculates, the app never calculates, and no part
-of the system can change a prescription, a readiness score, a load or a training plan.
+of the system can change a prescription, a readiness score, a load or a training plan. INT-14's
+labelled estimates do not bend this: they are model output shown beside the authoritative value, read
+by no rule and never applied.
 
 ### 1.1 In scope
 
@@ -90,9 +117,9 @@ of the system can change a prescription, a readiness score, a load or a training
 - A generic SQL, table, document or "query the database" tool.
 - Multi-tenancy, user accounts, OAuth provider hosting, or public exposure of the server.
 - Cardio tracking and watch-app intelligence.
-- Live-Activity intelligence. (Daily reminder notifications are **in scope** as INT-10: local, on-device
-  and precomputed, with no server call, no external model and no write. The exclusion applies only to
-  the Lock Screen / Dynamic Island surface.)
+- Live-Activity intelligence. (Daily reminder notifications are **in scope** as INT-10: local,
+  precomputed and read-only from one server coaching cue, with no write, no external model and no
+  remote push. The exclusion applies only to the Lock Screen / Dynamic Island surface.)
 - Depending on beta-only Apple APIs, including the iOS 27.3 Siri AI Developer Preview.
 - Storing model output as a training artifact or as a prescription.
 
@@ -254,7 +281,7 @@ Full schema in the [contract](../contracts/TRAINING-INTELLIGENCE-CONTRACT.md) §
   },
   "evidence": [{"evidence_id": "ev:...", "evidence_version": "2.0.0", "...": "..."}],
   "observations": [],
-  "coverage": {"sessions_considered": 8, "planned_sessions": "not_tracked"},
+  "coverage": {"sessions_considered": 8},
   "missing": ["no readiness entries in the window"],
   "limitations": ["attendance is target-based; no planned-session calendar exists (DEC-W7-01)"],
   "provenance": {"database": "coach.db", "database_revision": 1234, "config_revision": "..."},
@@ -308,7 +335,8 @@ Rules:
   strength-trend migration behind a readiness check) is implemented 2026-11-14 with parity and
   ODROID measurements recorded. **Milestone C** (weekly spinal exposures plus deload, outcomes and
   monitoring migration, with full-dataset parity and measured improvements) is also implemented.
-  Snapshots remain optional and deferred; the INT integration review is a follow-up. **C-1** is
+  Snapshots are closed as not needed (2026-12-05); reopen only with a measured report above its
+  target whose remaining cost is assembly rather than aggregate reads. **C-1** is
   complete: a systemd one-shot maintenance service and timer reconcile the derived build after a
   web-service restart, on boot, and every 15 minutes, replacing manual `analytics build` use.
 
@@ -323,8 +351,9 @@ Rules:
   metadata in every tool description and no hiding of slow tools; **T-3** closed 2026-11-14 as a
   first pass, remeasured (deload flare lookup bounded, readiness config cached, one summary rule
   context): overview HTTP p95 672 ms, programme 278 ms, readiness 377 ms, session details 5,684 ms
-  (still very_slow). **T-3a** is the optional, not-started session-details follow-up; T-3 improves
-  performance rather than unlocking basic LLM functionality.
+  (still very_slow). **T-3a** (the optional session-details follow-up) was **closed as not needed
+  on 2026-11-29**; the 5,684 ms p95 is accepted inside the 7 s budget. T-3 improved performance
+  rather than unlocking basic LLM functionality.
 
   Operational 2026-11-15: the MCP server runs as a systemd unit on 10.0.0.44:8765 with the full
   ten-tool catalogue and an explicit Host allowlist (address and `odroid.local`). It reads the
@@ -334,7 +363,7 @@ Rules:
   migrations are renumbered 0061-0063 on `development`, and a fresh production copy migrated
   0060-0063 and built ready
   without deleting the recorded row. T-3 profiling and its first remediation pass are recorded; the
-  remaining session-details cost is a follow-up within the accepted budget.
+  remaining session-details cost is accepted as-is after T-3a was closed on 2026-11-29.
 - If a cache is added later it keys on `(capability, validated_args, database_stamp, config_revision,
   builder_version)`, where the stamp is the existing `PRAGMA data_version` + `conn.total_changes`
   pair already used by `features/e1rm_calibration.py`, and it lives in process memory.
@@ -662,10 +691,9 @@ Readiness INT-7 ships now, so the later upgrade is additive:
    effect is a user-configured HomeKit scene, never a training mutation;
 5. no build contains `@AppIntent(.tool)`, a `Skills.skillsbundle` or any other preview symbol until the adoption pass — App Store distribution is not a constraint for this owner, so this is a timing rule, not a shipping rule.
 
-Deferred to adoption: the tool annotation, the skills bundle and its `SKILL.md` files,
-`CardSnippet` presentation, `authenticationPolicy` on sensitive entities (27.3 has a known issue
-where it may not force unlock before Siri displays an entity), a Siri Integration Advisor review and a
-`SiriEvaluations` suite beside the intent unit tests.
+Delivered at adoption (2026-12-05): the tool annotation, the skills bundle and its `SKILL.md`
+files, `CardSnippet` presentation, `authenticationPolicy` on sensitive entities, and a
+`SiriEvaluations` suite beside the intent unit tests. Plan drafted 2026-11-29; see §INT-9.
 
 ## 8. First user-facing feature — Weekly Training Review
 
@@ -854,7 +882,8 @@ are registered and exposed over MCP: the INT-1 tools plus `get_exercise_progress
 `get_readiness_history`, `get_adherence_analysis`, `get_prescription`, `get_vbt_analysis`,
 `get_programme_block_summary` and `compare_training_periods`. Every value comes from its owning
 service; the only arithmetic added is the difference between two owner outputs in
-`compare_training_periods`. Evidence arrays remain empty where owners do not emit evidence.
+`compare_training_periods`. Every aggregate capability emits owner-sourced evidence items as of
+2026-12-05; policy-only facts (deload, programme header) carry no item.
 `get_weekly_review_data` is not a separate capability: the weekly review package is INT-3, which
 composes these (closed 2026-11-15). MCP tool schemas spell date bounds `start`/`end` (`from` is a Python keyword); the
 capability API keeps `from`/`to`. Implementation detail, limits and the development-machine timings
@@ -973,8 +1002,9 @@ refusal of plan/medical prompts, and transcript clearing. No UI test by owner de
 **Scope.** A multi-turn chat in the app over the on-device Foundation Models, using the read-only
 capability tools and the REST envelopes. The athlete can ask follow-ups about the current week,
 the overview, a lift, a session or readiness. The model chooses which facts to fetch; the client
-never computes a metric. Suggested questions, a compact context budget and per-answer grounding are
-part of the work. The transcript is session-only by default: leaving the screen or force-quitting
+never computes a training metric (INT-14's labelled estimate block is model output shown beside the
+authoritative value, and no rule reads it). Suggested questions, a compact context budget and
+per-answer grounding are part of the work. The transcript is session-only by default: leaving the screen or force-quitting
 the app loses it.
 
 **Dependencies.** INT-4; a physical Apple Intelligence device; no backend change.
@@ -1118,7 +1148,9 @@ shown.
 registered capability through the existing Null/OpenAI-compatible provider, validate the JSON
 against the envelope facts with advisory number warnings, and record a run trace. Daily token
 budget, a ten-capability evaluation harness, MCP parity and Phase 1b selector retirement are done.
-Multi-tool orchestration is deferred beyond INT-5 by owner decision.
+Multi-tool orchestration was retired on 2026-12-05 at the owner's request; **INT-6b** delivered the
+adopted bounded version (up to two on-demand fetches through structured JSON). INT-5 itself remains
+one capability per call.
 
 **Scope.** `intelligence/model/` orchestration, `NarrativeProvider` with `NullProvider` and the
 existing OpenAI-compatible adapter, `IntelligenceClient` (`InProcessClient` / `MCPClient`), JSON
@@ -1149,11 +1181,13 @@ the repository with personal data.
 ### INT-6 — Conversational Training Intelligence (closed 2026-11-15)
 
 **Implementation status (2026-11-15): closed.** The Programme Intelligence Chat view posts up to 20
-session-only turns to `POST /api/intelligence/chat`; the server supplies a fresh six-capability fact
-dossier, with advisory number warnings, source capabilities, daily budget and no write. The
+session-only turns to `POST /api/intelligence/chat`; the server supplies a fresh seven-capability
+fact dossier, with advisory number warnings, source capabilities, daily budget and no write. The
 recent-ten-message window, 18k dossier cap, separate suggestions block and four-case multi-turn
-matrix are delivered. **Model tool calling is deferred/closed**: the provider stalled on it and the
-deterministic dossier covers the six core capabilities plus latest duration. Streaming is not planned. Chat tokens are
+matrix are delivered. **Model tool calling is deferred/closed**: the provider stalled on it.
+**INT-6b (2026-12-05)** added up to two on-demand fetches through structured JSON — not the
+tool-call protocol — so answers can reach one session's detail, a prescription's items, a readiness
+window or the full weekly review. Streaming is closed by decision (see INT-6b). Chat tokens are
 persisted in `run.llm_tokens` and count against the daily budget.
 
 **Status.** The iOS multi-turn surface is delivered as INT-4b (2026-11-15); the model choice INT-4c
@@ -1177,6 +1211,98 @@ is uploaded; the surface can be disabled.
 retention decision recorded.
 
 **Exclusions.** No memory across sessions, no proactive messages, no write.
+
+### INT-6b — One fetch per chat turn (server; delivered 2026-12-05)
+
+**Implementation status (2026-12-05): delivered.** The chat answer call may now return
+`{"fetch": {"capability": NAME, "payload": {...}}}` instead of an answer, and the server executes
+exactly one such request before asking again. This is structured JSON output, **not** model tool
+calling: the provider stalled on the tool-call protocol (INT-6), and a JSON object is a path the
+project already validates.
+
+**Why.** The dossier blocks are capped at 2,400 characters, so drill-down has no facts to answer
+from: one session's sets, a day's prescription items, a readiness window. Compaction proved the cap
+cannot be raised by prefetching — the seven envelopes total ~90k characters.
+
+**Scope.** `intelligence/model/chat.py`: a five-capability menu (`get_weekly_review`,
+`get_session_details`, `get_prescription`, `get_readiness_history`, `get_adherence_analysis`), a
+12-row session index so a
+session request can name a real id, request validation through the existing capability parsers, and
+the fetched block replacing its compacted twin so one capability never appears twice. No new
+endpoint, no client change: `tools` already lists the capabilities that produced facts.
+
+**Acceptance evidence.** A refused, invalid or failed request falls back to the dossier answer in
+the same turn; up to two fetches run, a repeat of the same capability and payload is not
+re-executed, and the menu is withdrawn at the cap; every call is charged to `run.llm_tokens` (the
+worst case is three calls); the session index carries ids but never enters the answer facts. Measured on the ODROID against the live
+database: an ordinary turn is one call; a drill-down is two calls, 20 tokens, and the fetched block
+present in the second prompt. Tests: `tests/test_intelligence_chat_fetch.py` (six cases) and a
+drill-down case in the chat eval matrix.
+
+**Live evidence (2026-12-05).** Against `deepseek-chat`: the model fetched 3 of 3 drill-down
+questions and none of 5 ordinary ones, but only after two prompt defects were found and fixed — the
+fetch was offered only in the user prompt while the system prompt said to abstain, and the compacted
+marker was narrated rather than acted on. A fetched block also needed its own budget: at the dossier
+2,400 characters the prescription fetch returned a count and no items.
+
+**Cost.** The menu and index add ~2.7k characters to every turn (~700 tokens) whether or not a
+fetch happens. An ordinary turn is ~6.7k tokens; a fetched turn 12–14k.
+
+**Chaining (2026-12-05).** The bound is two fetches, not one: a chain the model cannot avoid —
+find the session, then read the prescription it was measured against — needs both, and the worst
+case is three model calls (~21k tokens measured). A request for the same capability and payload is
+answered rather than re-executed; two fetches of the *same* capability with different payloads (two
+readiness windows) are kept side by side, each carrying the request that produced it. Verified
+against `deepseek-chat`: "was my session as hard as prescribed" fetched the session and the
+prescription (3 calls, 21k tokens, ~24 s); "compare readiness around my last deload" fetched the
+weekly review and readiness (3 calls, 21k tokens) and correctly abstained when no deload date was
+recorded.
+
+**Exclusions.** No chaining beyond two fetches, no write, no streaming, menu fixed at five
+capabilities.
+
+**Closed: streaming (2026-12-05).** Decided against, not deferred. The answer is a JSON envelope
+validated *after* it arrives: every digit is checked against the facts and malformed output is
+rejected. Streaming would display prose that has not been validated and cannot be retracted, which
+conflicts with the rule that the model never shows an unverified number. Revisiting it means
+changing the answer format and the validation boundary first, and nothing here asks for that.
+
+**Accepted limitations by design (2026-12-05).** These are not gaps awaiting work; they are the
+shape the phase chose, recorded so they are not reopened as if they were oversights.
+
+1. **No iteration beyond two fetches.** Each additional step is another full prompt (~6.7k tokens)
+   and a round trip, and two covers the chain that actually occurs: identify the session, then read
+   what it was measured against. A longer chain is a different design, not a missing feature.
+2. **No memory of fetched facts across turns.** The transcript is session-only and nothing is
+   stored, so every turn is rebuilt from the current snapshot. A follow-up fetches again rather
+   than reusing what the previous turn already read — re-fetching is the price of the no-store rule,
+   and it also keeps a stale block from outliving a data change.
+3. **No deterministic router.** The model decides whether a fetch is needed. A rule-based router
+   would have to anticipate the phrasing of every question, and the dossier answers the common ones
+   without it; the model's judgement is the routing policy.
+4. **Sequential round trips only.** Fetches are never issued in parallel: the second request usually
+   depends on what the first returned (the weekly review names the session, which is then read), and
+   the daily budget is charged per call.
+
+**Delivered 2026-12-05: the two cheap weekly-review query wins.** The analytics readiness state is
+memoised for one review scope and `metric_definition` is loaded once per series instead of once
+per day. The weekly review fell from 1,023 → 541 ms direct and 896 → 623 ms MCP HTTP p95.
+
+**Delivered 2026-12-05: the readiness per-day prefetch.** `compute_series` now reads the merged
+day rows, contexts, overrides and effective registry rows once for the whole series. A weekly
+review issues 79 queries instead of 119 (readiness rows 8 → 3 per build, context/override 6 → 1,
+registry 12 → 2). Wall time was unchanged (~548 ms direct, within noise of 547 ms), so this is a
+database-load reduction, not a latency win; no further readiness query work is planned.
+
+**Closed 2026-12-05: menu widening.** The fixed five-capability menu is the adopted scope, not a
+gap. No evidence of a failing question was recorded (chat turns are not traced), and widening
+speculatively was explicitly excluded. Reopening it needs a real question that the menu could not
+answer and a new decision; there is no backlog entry for it.
+
+**Follow-ups (open, not scheduled).**
+
+1. **Portfolio submodule pointer** waits for an explicit consolidation instruction, per the
+   standing rule.
 
 ### INT-7 — Siri, App Intents and Shortcuts (stable APIs only)
 
@@ -1214,8 +1340,8 @@ before the adoption pass.
 adoption is. Build it to §7.6: complete intent, parameter and entity-property metadata, `IndexedEntity`
 Spotlight indexing, snippet views that a `CardSnippet` can host, and `perform()` with no side effects.
 The preview requirements — `@AppIntent(.tool)`, a `Skills.skillsbundle` of `SKILL.md` files,
-`CardSnippet`, `SiriEvaluations` — are added in one pass once iOS 27.3 is installed on the owner's
-device: raise the deployment target to 27.3, or keep 27.0 and wrap the additions in
+`CardSnippet`, `SiriEvaluations` — were added in one pass once iOS 27.3 was installed on the
+owner's device: raise the deployment target to 27.3, or keep 27.0 and wrap the additions in
 `@available(iOS 27.3, *)`. No compile gate, feature flag or dual code path is built now. Adoption
 still re-runs the `ADR-INT-011` gate (terms, fee/quota, device spike).
 
@@ -1248,11 +1374,12 @@ Two literal phrases cover the fixed windows a phrase can match ("... over the la
 an App Shortcut phrase cannot carry a free-form number.
 
 **Closed 2026-11-15**, owner-confirmed on the physical iPhone (Release build at `0697889`): every
-read-only phrase routes to the app and answers, and the snippets render. Two items are recorded as
-deferred rather than passed in `StrengthApp/DEVICE-ACCEPTANCE.md`: **Spotlight** does not surface the
-donated exercises on the owner's device (accepted deferral), and the offline/unpaired dialog was not
-exercised. An arbitrary "last N weeks" phrase still needs an enum plus
-`AppShortcutParameterPresentation`, and a Spotlight tap still needs `URLRepresentableEntity`.
+read-only phrase routes to the app and answers, and the snippets render. Two items were not passed
+in `StrengthApp/DEVICE-ACCEPTANCE.md`: **Spotlight** did not surface the donated exercises on the
+owner's device — **closed 2026-12-05 as not pursued**; the index remains best-effort and no
+Spotlight tap support is planned (`URLRepresentableEntity` is not implemented). The offline/unpaired
+dialog was not exercised. An arbitrary "last N weeks" phrase still needs an enum plus
+`AppShortcutParameterPresentation`.
 
 ### INT-7b — Workout lifecycle surfaces: Action button, HomeKit scenes and Shortcuts (owner-requested 2026-11-15)
 
@@ -1438,48 +1565,143 @@ write. It was gated on the INT-3/INT-5 evaluation and owner approval because it 
 **Exclusions retained.** Structured proposals, approval flows and any write remain outside this
 workstream. `DEC-LLM-09` was withdrawn on 2026-11-17; any future write path needs a new decision.
 
-### INT-9 — Siri AI adoption pass (deferred; gated on iOS 27.3)
+### INT-9 — Siri AI adoption pass (implemented and device-accepted 2026-12-05)
 
-**Status.** Not scheduled. Starts only once iOS 27.3 is installed on the owner's device (about
-December 2026), after INT-7, and only with a new ADR that supersedes the `ADR-INT-011` amendment.
+**Status (amended 2026-12-05): implemented and device-accepted.** The 27.3 build, the read-only and
+write intent surfaces, the skills bundle, the Spotlight entity index and the `SiriEvaluations` suite are
+on `development`; the `siri-intelligence` branch was merged there and deleted on 2026-12-05, which the
+owner approved. The owner
+confirmed the manual and Siri-spoken acceptance matrix on 2026-12-05, and the automated read-only suite
+gates one canonical phrase per tool (6/6 on the physical iPhone). `ADR-INT-024` was accepted
+2026-12-04. INT-14 (Phase 0) is delivered, and its labelled estimate contract is what 9c consumes. The
+watchOS 27.3 target uplift was applied on 2026-12-05, which also lets the watch use the described
+`ExerciseEntity`; the watch keeps answering its own App Shortcut phrases (re-verified 2026-12-05). The
+client build, tests and device acceptance are detailed in
+[`StrengthApp/docs/SIRI-AI-27.3-PLAN.md`](https://github.com/georgesdib/StrengthApp/blob/development/docs/SIRI-AI-27.3-PLAN.md)
+and its [acceptance record](https://github.com/georgesdib/StrengthApp/blob/development/docs/acceptance/device/17-int-9-siri-ai.md).
 
-**Scope.** Turn the readiness INT-7 builds into the preview surface: `@AppIntent(.tool)` on the
-read-only intents (and optionally on the lifecycle intents), a `Skills.skillsbundle` of `SKILL.md`
-files, `CardSnippet` wrappers around the existing snippet views, and a `SiriEvaluations` suite beside
-the intent unit tests. Either raise the deployment target to 27.3 or wrap the additions in
-`@available(iOS 27.3, *)`.
+**Decision.** The owner's iPhone is the only Siri target, so its deployment target moved from 27.0 to
+27.3, and the watch target followed to 27.3 on 2026-12-05; the preview symbols
+are used directly, with no `@available` guards and no dual code path. The pass annotates the read-only intents in 9a and the write intents in 9b, adds Siri
+write intents for the confirmed write contracts (with finish gated as described below), ships a skills bundle,
+hosts snippets in `CardSnippet`, uses the 27.3 semantic Spotlight index, and adds a
+`SiriEvaluations` suite. Python remains the only authority
+for training numbers; Siri may quote the values in the intent result, never compute them — except
+9c's dedicated labelled estimate (`ADR-INT-026`), which is never applied.
 
-**Why deferred.** The API exists only in the 27.3 SDK, Apple states it may change, and it cannot ship
-to App Store builds before spring 2027. Building it earlier is the only real throwaway risk in this
-roadmap.
+**9a — read-only adoption.** Tool annotations on the five read-only intents **only**: no training
+mutation is discoverable by Siri in this phase, and start, open-finish and every write stay out until
+9b accepts them. Metadata completeness; skills; `CardSnippet`; `URLRepresentableEntity` and semantic
+Spotlight; evaluations. `perform()` stays side-effect-free for the read-only intents, except the
+9c estimate intent, which is allowed one model call. Existing Shortcuts keep working independently of
+the Siri tool surface.
 
-**Acceptance.** The same questions are answered through free-form Siri as through the shortcut phrases;
-the skills bundle validates at build time; the evaluation suite passes on a device; the deterministic
-path is unchanged; the app still builds and runs where the preview symbols are unavailable.
+**9b — write surface.** New intents for writes whose contracts are implemented and confirmed:
+start a workout, log/correct/remove a set, record readiness (only when every registry field is
+dictated; otherwise open the form), record a form rating, and accept/defer/dismiss a scheduled
+deload. Each calls the same REST route as the app, with the same authentication,
+idempotency, ownership and validation; no Siri-only path. Irreversible or ambiguous actions are read
+back and confirmed; the watch remains phone-committed for execution writes. Multi-field setup that
+cannot be expressed safely in one utterance (bulk import, profile editing) stays app-only; Siri opens
+the app instead of guessing. Constraints, suitability, e1RM overrides/withdrawals and declared breaks
+are web/CLI-only — no iOS route, no app surface — so they are not Siri candidates.
 
-**Security.** No skill file may state a load, e1RM, readiness verdict, gate or prescription; no onscreen
-entity donation; no fee-bearing call without an explicit owner decision.
+Two exceptions are gated:
+
+- **Finish.** The existing `FinishWorkoutShortcutIntent` does **not** complete a workout: it opens
+  the running workout so sRPE can be entered and Finish pressed. Keep that behaviour (relabel it as
+  an open-finish action if the intent identity allows) and add a separate `FinishWorkoutIntent`
+  that identifies the active workout, collects `session_rpe` 1–10 or an explicit
+  `not_recorded: true`; `productivity` only when the athlete offers it; `duration_min` only when the
+  athlete states it and the route supports it; `ended_at` and `pending_devices` are derived by the
+  app, not asked; an optional note only when the athlete dictates it, read back before the write. It
+  reads the proposed
+  completion back, asks for confirmation, calls
+  `POST /api/ios/v1/workouts/<id>/complete` and reports the authoritative result rather than
+  reconstructing completion state locally. Do not reuse the existing intent's identifier for
+  completion.
+- **Symptom.** Dropped on 2026-12-01 at the owner's request. The app has no iOS symptom capture, so
+  no authenticated iOS symptom route, client service, contract change or Siri symptom intent is
+  planned; `POST /api/state/symptom` stays the web/CLI surface, unchanged.
+
+**Write protocol (all intents).** No intent constructs a set identity from the conversation: it fetches
+the active workout and resolves the phrase to a server-issued `set_id`, asks when several sets match,
+reads the old and proposed values back, confirms a removal, and uses one idempotency key per logical
+operation. Readiness is validated against the effective registry (required-one-of groups,
+enabled/disabled metrics, scale and range, a stale schema, unknown versus missing fields) and opens the
+form when voice cannot safely collect a required value. Prescription settings and in-workout
+substitutions read the current effective values, present the result, confirm, submit through the
+existing route, and read the effective values back. The full protocol is in the client plan §6.
+
+The scheduled-deload intent uses the existing contract: `POST /api/ios/v1/prescriptions` with
+`scheduled_deload_decision: {event_id, decision: accept|defer|dismiss, expected_decision_id}`; the
+idempotency header is the operation identity. "Accept", "defer" and "dismiss" are attached to the
+plan request the intent makes; there is no standalone decision route. The current contract has **no
+defer date** (date-based postponement was retired). It must handle `409 confirmation_required`,
+`decision_changed`, `decision_already_final`, `idempotency_conflict` and `deload_event_changed`
+without inventing a state.
+
+**9b-2 — after the first cut (decided 2026-12-01).** Prescription settings and in-workout
+substitution, both already on the app's routes: `POST /api/ios/v1/prescriptions` with `settings`
+(minimum session and target minutes, session type, top-set intent, technique throttle), read back from
+`GET /api/ios/v1/plans/current`; and `POST /api/ios/v1/workouts/<id>/execution` with
+`change: substitution|addition`, read back against the frozen plan item. Constraints, suitability,
+e1RM overrides/withdrawals and declared breaks stay web/CLI-only and are not Siri candidates; each
+would need an iOS route and form first.
+
+**9c — Siri estimate intent (`ADR-INT-026`).** A dedicated `ModelEstimateIntent` answers an explicit
+estimate request by calling the app's configured model with the same facts, and returns the
+authoritative value plus a **freshly generated** labelled estimate. There is no cache or reuse: a
+prior chat/narration estimate is not looked up. It is the one read-only-facing intent allowed a model
+call; timeout, no key or offline returns authoritative-only. The spoken label is best-effort; the
+snippet and the app UI are the enforceable surfaces. The settled v1 parameter set is `e1rm_kg`
+(exercise required, date optional), `readiness.score` (date optional) and `load_kg` (exercise
+required, today only); every other estimate request opens the app. An unresolved exercise or field
+asks a follow-up; free-form estimate questions stay in the app UI.
+
+**Skills and numbers.** A `SKILL.md` is static guidance; it may not hardcode a load, e1RM, RIR, set
+count, readiness verdict, gate or prescription. Spoken answers may state those values when they come
+from the intent result. INT-14 (Phase 0, `ADR-INT-025`) is the labelled estimate channel: the model
+may compute any number, but only inside `estimates[]`, never applied, always shown beside the Python
+value with provenance. Siri consumes it through 9c's dedicated intent: fresh generation, no reuse or
+cache; timeout/no-key/offline returns authoritative-only; the spoken label is best-effort because
+Apple's model writes the final sentence, while the snippet and app UI are the enforceable surfaces.
+
+**Acceptance.** The same questions answer through free-form Siri as through the shortcut phrases;
+every implemented write intent round-trips against a device server with the app's own validation;
+the skills
+bundle validates at build time; `SiriEvaluations` pass on the device; Spotlight finds the entities and
+opens the app; the 9c intent returns the authoritative value plus a fresh labelled estimate; timeout,
+no key or offline returns authoritative-only and no cache is consulted; the deterministic path is
+unchanged; no paid or expanded path is called.
+
+**Why 27.3 was the gate.** The preview symbols exist only in the 27.3 SDK, Apple states the API may
+change, and the owner had to install 27.3 before any of it could run or be accepted. The paid or
+expanded path is out of scope and not planned; the free quota is the only path.
+
+**Security and privacy.** No onscreen entity donation and no cross-app actions in this pass; no MCP
+endpoint, token or tool catalogue is exposed to Siri; no skill may override determinism. Siri AI is
+an Apple-hosted surface, so the privacy note enumerates the envelopes and write parameters an intent
+may see. No intent carries a symptom or a clinical detail; a free-text note travels only when the
+athlete dictates one for a finish or a form rating, and it is read back. The bearer token and
+pairing credential stay in the app's API client and are never intent parameters. No new health data
+class is added beyond the existing read-only envelopes. The note is approved (2026-12-01); it lives
+in the client plan and ADR-INT-024, and at adoption it is also shown under Settings and in the client
+user guide before a write intent is enabled. The 9c estimate intent sends the same facts to the
+selected model under the existing model consent; the owner accepted OS Siri consent as sufficient,
+with no extra in-app disclosure for Siri.
 
 ### INT-10 — Local daily reminder nudge (owner-requested 2026-11-16)
 
-**Scope.** One user-configured time of day at which the app reminds the athlete about the day's
-training, in a short encouraging message that names one concrete fact from the read-only packages and
-prompts readiness entry. A tap opens the app — Today, or the readiness form when readiness is missing.
-The whole feature is client-side: no server call, endpoint, schema field, MCP tool, contract change,
-new dependency or training rule. When a model runs at all it is the on-device Foundation Models model.
+**Scope.** One user-configured time of day at which the app reminds the athlete about the day's training, in a short encouraging message that names one concrete fact from the read-only packages and prompts readiness entry. A tap opens the app — Today, or the readiness form when readiness is missing.
+The precompute and scheduling are client-side. The cue is one read-only field on
+`GET /api/ios/v1/today` (amended 2026-11-29, `ADR-INT-023`); it adds no write, new endpoint,
+dependency or training rule. When a model runs at all it is the on-device Foundation Models model.
 
-**Design.** The unit of work is *when the text is computed*: iOS freezes a local notification's content
-at scheduling time, so the app precomputes and schedules instead of waking at the configured time.
+**Design.** The unit of work is *when the text is computed*: iOS freezes a local notification's content at scheduling time, so the app precomputes and schedules instead of waking at the configured time.
 
-1. **Fact package.** Assembled in `StrengthCore` from data the app already holds: `TodayResponse`
-   (readiness known or not, score, active workout) plus the issued plan — session label, exercise
-   count, and the lead lift's sets, reps and load, named from the cached exercise catalogue. Nothing is
-   recomputed; the client owns no metric and fetches nothing extra for the reminder.
-2. **Message.** On-device generation through a dedicated two-field `@Generable` shape that reuses
-   the narrative path's availability handling, as a short title plus one body line rather than the
-   review shape. Numbers are allowed: a reminder is encouragement, not an explanation, so only the
-   length is enforced here and `NarrativeValidator`'s number-grounding check stays on the narrative
-   surfaces (owner decision 2026-11-16).
+1. **Fact package.** Assembled in `StrengthCore` from data the app already holds: `TodayResponse` (readiness known or not, score, active workout) plus the issued plan — session label, exercise count, and the lead lift's sets, reps and load, named from the cached exercise catalogue. Nothing is recomputed; the client owns no metric and fetches nothing extra for the reminder.
+2. **Message.** On-device generation through a dedicated two-field `@Generable` shape that reuses the narrative path's availability handling, as a short title plus one body line rather than the review shape. Numbers are allowed: a reminder is encouragement, not an explanation, so only the length is enforced here and `NarrativeValidator`'s number-grounding check stays on the narrative surfaces (owner decision 2026-11-16).
 3. **Template.** A deterministic, fact-derived message is a first-class outcome rather than a silent
    fallback: it ships when the model is unavailable, Apple Intelligence is off, validation fails or the
    device is ineligible. No cloud model is reachable from this path by construction.
@@ -1488,8 +1710,9 @@ at scheduling time, so the app precomputes and schedules instead of waking at th
    activation, readiness submission, workout end, configuration change and pairing change. A repeating
    trigger is not used because it would freeze one body forever.
 5. **Silence.** The nudge is suppressed for a day whose session is already recorded, and dropped at
-   workout end. Known residual gap: a session executed only on the watch and never observed by the
-   phone cannot suppress the same day; closing it would need remote push, which this phase excludes.
+   workout end. A session executed only on the watch and never observed by the phone cannot suppress
+   the same day; that is a design choice, not a defect — with remote push and a server-side scheduler
+   excluded, the phone has no local signal to act on (2026-12-01).
 6. **Time base.** `DateComponents` hour/minute, so a time-zone change or DST transition moves with the
    device instead of firing at a stale absolute instant.
 7. **Privacy.** The body is written for a Lock Screen: it may name a movement, a load or a readiness
@@ -1519,18 +1742,36 @@ contract.
 settings section, the shared authorisation helper and the tap routing are in place, with 18 automated
 tests passing and the iOS scheme building. **Closed 2026-11-18** by owner decision: the remaining
 physical-device acceptance (delivery timing, tap routing, Focus behaviour) was waived rather than run,
-and the nudge shipped in StrengthApp v2.0 on 2026-11-18. The watch-only suppression gap recorded
-above remains a documented limitation. iOS-only, with no backend change.
+and the nudge shipped in StrengthApp v2.0 on 2026-11-18. The watch-only suppression behaviour above is a
+recorded design choice, not a defect. The 2026-11-29 amendment adds one read-only server cue; no
+write or migration. **Amended 2026-12-01:** the owner reports the reminder has been delivering
+correctly in sustained use and closes the waived physical checks on that statement; the checklist was
+not individually re-run; the watch-only behaviour is a design choice (see item 5).
+
+**Amended 2026-11-29 — server-authored cue (`ADR-INT-023`).** The reminder and the Today
+"Nudge" passage now use one read-only `coaching` object on `GET /api/ios/v1/today`:
+`reason_code`, `title`, `body` and `valid_until`. The object is a projection of readiness,
+the issued plan's notes and attendance; it is not a new training rule. The server chooses it
+once (safety conditions first, then the session in progress, readiness, top set and
+volume/attendance), and the client renders it without re-ranking. It is both the model's source
+of truth and the deterministic fallback, so a failed or overlong model message ships the cue
+instead of the old generic template. A later reminder reuses a cue only while its exact wording
+stays true: `valid_until` is the cue's own day whenever it names today's plan or counts, and the
+end of a period only for a genuinely stable weekly statement. The precompute/schedule, silence, on-device model and tap-routing rules
+above remain unchanged. The earlier "no server call, endpoint, schema field" wording is
+superseded by this amendment; no write, migration, credential or per-cue log is added.
 
 ### INT-11 — Explain the System (local knowledge; accepted 2026-11-16)
 
 **Status.** Accepted 2026-11-16 (decision 18, ADR-INT-020); **implemented and closed 2026-11-16** with
-the limitations below. Hardening followed the audit: raw explain questions are no longer stored,
+the design consequences below. Hardening followed the audit: raw explain questions are no longer stored,
 rejected index files are purged, citations use repository namespaces, source blocks are marked
 untrusted, and index status reports every source including missing roots. Allowlist, chunker, incremental FTS5 index, knowledge CLI, retrieval, citation
 checking, explain/status endpoints, background startup indexing and web/iOS Explain tabs are in place.
-A 15-question evaluation is complete. Known limitations: programme-block answers include some
-archive/contract context; no direct outcome evidence is cited for the reactive trigger counts. The
+A 15-question evaluation is complete. Two retrieval boundaries are design consequences of a local,
+docs-only index rather than open work (recorded 2026-12-01): programme-block answers can include
+archive/contract material because the index covers the documentation corpus, and no direct outcome
+evidence is cited for the reactive trigger counts because the corpus holds rules, not outcomes. The
 owner closed the remaining device-acceptance and release-tag items on 2026-11-17 by decision: no
 separate physical-device run was made and no dedicated tag was cut. Explain shipped in the backend
 2.0.0 release and carried the iOS Explain tab in StrengthApp v2.0, both on 2026-11-18. No follow-up
@@ -1637,10 +1878,7 @@ stores no output as a training artifact, and adds no endpoint or schema field.
    exercise count, lead lift and load) and, when the server is reachable, the compact four-week
    overview projection that the intelligence layer already serves. Offline, the card is written from
    the local facts alone.
-2. **One generation, two fields.** `overview` and `encouragement` are produced together, so the card
-   costs one model call. Only length and emptiness are enforced; numbers are allowed, as INT-10
-   settled for the reminder, because this is encouragement over facts rather than a training
-   explanation.
+2. **One generation, two fields.** `overview` and `encouragement` are produced together, so the card costs one model call. Only length and emptiness are enforced; numbers are allowed, as INT-10 settled for the reminder, because this is encouragement over facts rather than a training explanation.
 3. **Model choice is the chat choice.** No separate picker and no silent fallback: DeepSeek selected
    without a key reports that; Apple Intelligence unavailable reports why. The footer under the card
    always names the model that wrote it.
@@ -1667,6 +1905,99 @@ displayed, never stored as a prescription, session or measurement.
 **Closed 2026-11-17** by owner decision: the physical-device acceptance was waived rather than run.
 The card shipped in StrengthApp v2.0 on 2026-11-18.
 
+### INT-14 — Labelled model estimates (Phase 0; ADR-INT-025 accepted 2026-11-29)
+
+**Status.** WP-A (server + web) and WP-B (iOS) implemented 2026-11-30 and merged to
+`development` the same day. The iOS client applies the same envelope and rules itself because
+`/api/intelligence/chat` and `narrate` are web-scoped and never reach the phone; that duplication is
+accepted. Owner decision 2026-11-30: the on-device validator is length-only and reports an ungrounded
+prose number beside the explanation instead of rejecting it. Device acceptance was owner-closed on
+2026-12-01 without a run; the record is
+[16-int-14-model-estimates.md](https://github.com/georgesdib/StrengthApp/blob/development/docs/acceptance/device/16-int-14-model-estimates.md). `ADR-INT-025` accepted 2026-11-29; this is the first implementable phase and the only
+one with no iOS 27.3 dependency. INT-9 consumes it through 9c (`ADR-INT-026`), a dedicated Siri
+intent that generates a fresh estimate; it does not gate the rest of Siri. **Closed 2026-12-01** at
+the owner's request; no further acceptance or work is planned.
+
+**Why.** The rule before INT-14 was that Python owns every number and the model may quote, never
+compute.
+The owner wants the model to produce its own numbers on the app surfaces, labelled and shown beside
+the Python value, never applied. This is a bounded relaxation: the model may compute, but no
+rule, load, prescription, readiness score, selection or deload may read the result.
+
+**Decision.** The model may return any number it computes, only inside a structured `estimates`
+channel that is labelled, displayed beside the authoritative Python value, and read by no rule. The
+authoritative field is never replaced, derived from, or adjusted by an estimate. V1 has no
+"use this estimate" action.
+
+**Contract.**
+
+The client implementation is
+[`StrengthApp/docs/MODEL-ESTIMATES.md`](https://github.com/georgesdib/StrengthApp/blob/development/docs/MODEL-ESTIMATES.md).
+
+- The model returns `estimates: [{field, label, value, unit, basis, model, generated_at,
+  limitations}]` beside the prose. A number in the prose must be present in the facts or in
+  `estimates`. On the server, an ungrounded prose number is **not** a hard failure: the answer is
+  returned with a prominent "unverified numbers" warning and that number is excluded from the
+  estimate block (owner decision 2026-11-30). The block contains only structured estimates. The
+  on-device path keeps its strict validator.
+- `field` is a **fixed allowlist** of authoritative paths; WP-A v1 uses `e1rm_kg`,
+  `readiness.score` and `load_kg`. A free-text label is used only when no authoritative path
+  exists. For an allowlisted field, the server resolves the authoritative value from the facts and
+  includes `authoritative: {value, unit}` in the entry; the UI renders that first and the estimate
+  beside it. If no authoritative match exists, the entry has no `authoritative` value.
+- Chat returns `{answer, suggestions, estimates}`. If the provider cannot produce the structured
+  form, the prose answer still renders and the estimate block is absent; a trailing-block or regex
+  extraction is not used.
+- Today summary (INT-13) gains the same labelled block; its existing model footer remains.
+- Every estimate is generated for the facts of that response. No estimate is cached, reused or
+  carried between surfaces; the Siri intent (9c) generates its own fresh estimate.
+- The UI renders an **estimates block**: the value, its label, the model and time, and "model
+  estimate — not used for your plan". Where an authoritative value exists, it is shown adjacent and
+  first; the estimate never replaces it.
+- No API field, rule, prescription, readiness score, selection or deload reads `estimates`.
+- No new table. Persist with the narrative/chat record only where that surface already stores text;
+  otherwise the estimates are transient.
+- A per-surface toggle is enabled by default (**opt-out**); turning it off leaves the authoritative
+  prose and values unchanged. On the web, one "Show model estimates" setting covers both narration
+  and chat, is stored in `localStorage`, and defaults to on; iOS has its own setting later.
+- A failed model call or an invalid estimate leaves the deterministic payload untouched.
+
+**Surfaces.** WP-A and WP-B start together once the contract is frozen; there is no gate between
+them, only separate acceptance.
+
+- **WP-A — server:** narration (`/api/intelligence/narrate`), chat
+  (`/api/intelligence/chat`), and the web rendering of both. DeepSeek is the first model.
+- **WP-B — client:** on-device chat, narrative and Today summary through Foundation Models, plus the
+  iOS rendering of server estimates in chat and narration. Today summary (INT-13) already permits
+  numbers; it gains the labelled block rather than a new validator rule.
+- **Siri (INT-9c, `ADR-INT-026`):** a dedicated intent generates a fresh estimate through the app's
+  model, with no reuse. The spoken label remains best-effort because Apple's model writes the final
+  sentence; the snippet and app UI are the enforceable surfaces.
+- **Reminder nudge:** excluded. It is encouragement, not analysis, and already allows numbers
+  without a labelled estimate block.
+
+**Eligible numbers.** Any number the model states, with no field allowlist (owner decision
+2026-11-29). Safety comes from the label and from never applying the value, not from hiding it. A
+different estimate is shown beside the authoritative value, not instead of it.
+
+**Acceptance.**
+
+- Server: narration and chat return `estimates`; a prose number absent from facts and estimates is
+  rejected; the authoritative fields are byte-identical; no rule or API field reads the estimates;
+  tests cover the validator, the block and the off switch.
+- Client: the generated shapes carry estimates; the validator accepts only facts plus estimates;
+  the block renders on chat, narrative and Today; both on-device and DeepSeek paths are covered;
+  physical-device acceptance for the on-device path.
+- No auto-apply, no new training decision, no migration. INT-9 can then read the same contract.
+
+**Risks.** Anchoring toward a confident estimate; a model estimate that conflicts with the
+prescription; Siri cannot guarantee the label; some providers may not return usable structured
+output. Mitigations: default-visible label, authoritative-first ordering, validator, evaluation
+cases, and the off switch.
+
+**Out of scope.** Auto-applying or accepting an estimate; an estimate-driven load, readiness or
+deload; a new training policy; a Siri-only estimate model; the paid/expanded path.
+
 ## 12. Dependencies and sequencing
 
 ```
@@ -1684,14 +2015,17 @@ INT-7b-1  closed (automation executor + Shortcuts)
 INT-7b-2  closed (HomeKit scenes, phone and watch)
 INT-7b-3  closed (Action button + watch Siri)
 INT-7c    closed (Shortcuts start/finish, phone and watch)
-INT-10    closed 2026-11-18 — local daily reminder nudge (iOS only; device acceptance waived;
-          shipped in StrengthApp v2.0)
+INT-10    closed 2026-11-18 — local daily reminder nudge (iOS only; shipped in StrengthApp v2.0)
 INT-11    closed 2026-11-16 — Explain the System, local docs/code retrieval; device/release items
           owner-closed 2026-11-17; shipped in backend 2.0.0 and StrengthApp v2.0
 INT-12    withdrawn 2026-11-24 — web search and RAG; owner declined the feature
 INT-13    closed 2026-11-17 — Today summary card (iOS only; owner-closed without a device run;
           shipped in StrengthApp v2.0)
-INT-9     deferred — starts only after iOS 27.3 lands
+INT-14    implemented 2026-11-30 — Phase 0; WP-A server/web and WP-B iOS
+INT-9c    accepted 2026-11-30 — Siri estimate intent; delivered with INT-9 (2026-12-05)
+INT-9     closed 2026-12-05 — Siri AI adoption on `development`; owner confirmed the manual and
+          Siri-spoken matrix, the read-only suite passes on the iPhone, and the watchOS 27.3 uplift
+          is applied, CI-verified and installed
 INT-4c    withdrawn 2026-11-24 — PCC will not be integrated
 ```
 
@@ -1699,20 +2033,27 @@ INT-4c    withdrawn 2026-11-24 — PCC will not be integrated
 - INT-4b (on-device chat) and INT-4d (DeepSeek chat) are delivered. INT-4e (plan-aware chat and
   suggestions) is delivered. INT-4c (PCC model choice) was withdrawn on 2026-11-24 because the owner
   will not integrate PCC; INT-5 delivered the server narrative track.
-  INT-6 is closed (2026-11-15): its iOS surface is INT-4b and its server/web chat uses the deterministic dossier; tool calling and streaming are deferred.
+  INT-6 is closed (2026-11-15): its iOS surface is INT-4b and its server/web chat uses the
+  deterministic dossier. INT-6b (2026-12-05) adds up to two on-demand fetches through structured
+  JSON; the tool-call protocol and streaming are not part of the surface.
 - INT-1b is a split of the original INT-1 scope, not a new capability; INT-2 does not depend on it,
   so either order is safe after INT-1.
 - INT-3 is the first user-visible feature and the first API change.
 - INT-4 (on device) and INT-5 (server) are independent; either can ship first.
 - INT-6 needs at least one working narrative path.
 - **Delivery complete 2026-11-15:** INT-7 → INT-7b-1 → INT-7b-2 → INT-7b-3 → INT-7c all closed and
-  owner-confirmed. INT-11 is closed with documented limitations; INT-9 remains gated on iOS 27.3, and
-  INT-4c is withdrawn.
+  owner-confirmed. INT-11 is closed, its two retrieval boundaries recorded as design consequences;
+  INT-14 is Phase 0 and can start now;
+  INT-9's plan was drafted 2026-11-29 (including 9c, the accepted Siri estimate intent) and its
+  adoption was owner-accepted and device-confirmed on 2026-12-05, including the watchOS 27.3 uplift;
+  it is on the client's `development` branch; INT-4c is withdrawn.
 - **Why this order.** INT-7 first: it is the smallest phase, it is what December's adoption annotates,
   and built to §7.6 it leaves nothing behind. 7b-1 next: the cheapest real channel proves the trigger,
   ordering, dedupe and failure isolation that the heavier channels reuse. 7b-2 then adds the HomeKit
   entitlement and picker on top of that executor. 7b-3 last: it is the only slice that needs repeated
-  physical-watch acceptance. INT-9 is the single pass that requires iOS 27.3.
+  physical-watch acceptance. INT-9's preview adoption requires iOS 27.3; SDK-independent preparation
+  may precede it. INT-14 is Phase 0
+  and runs before or beside it; INT-9 consumes its estimate contract.
 - **Throwaway at the 27.3 upgrade: none, if the order holds.** The intents gain one annotation, the
   entities already carry the metadata, the snippet views become `CardSnippet` hosts, and HomeKit,
   Shortcuts and the Action button are stable APIs with no preview equivalent. INT-7 puts the intents in
@@ -1726,10 +2067,7 @@ INT-4c    withdrawn 2026-11-24 — PCC will not be integrated
   recommendation for sequencing and risk, not a hard dependency, and 7b-3 can be deferred without
   blocking 7b-1/7b-2 (`ADR-INT-018`).
 - INT-8 is closed; it does not block or extend the remaining phases.
-- **INT-10 is independent of every other phase.** It needs nothing to land first, changes no server
-  code or contract, and reuses INT-4's on-device narrative plumbing and the INT-2 capability text the
-  client already fetches. It is the only phase whose output is consumed while the app is not in the
-  foreground, which is why its text is precomputed rather than produced on demand.
+- **INT-10 is independent of every other phase.** It needs nothing to land first, changes no server code or contract, and reuses INT-4's on-device narrative plumbing and the INT-2 capability text the client already fetches. It is the only phase whose output is consumed while the app is not in the foreground, which is why its text is precomputed rather than produced on demand.
 - **INT-11 is independent of training decisions.** It reuses the INT-5/INT-6 model client and chat
   shells, adds only a local read-only index and explanation surfaces, and changes no training rule,
   envelope or MCP contract. Web search and RAG were withdrawn with INT-12 on 2026-11-24; MCP stays
@@ -1763,10 +2101,14 @@ Decision 19 was withdrawn on 2026-11-24 with INT-12; it is retained only as the 
 | 14 | Siri AI readiness without adoption: INT-7 ships tool-ready metadata, Spotlight-indexable entities and snippet-ready views, with no preview symbol before the adoption pass | **accepted 2026-11-15**; makes the December adoption additive rather than a rewrite (§7.6) | `ADR-INT-011` (accepted, amended) |
 | 15 | Workout lifecycle surfaces: `StartWorkoutIntent` + a donated end intent for the watch Action button, user-selected HomeKit scenes on start and end (phone and watch), and user-selected Shortcuts on start and end (phone only) | **accepted 2026-11-15**; Pause/Resume excluded; exactly one device executes the scenes per session; the Shortcuts channel is best-effort and phone-only | `ADR-INT-018` (accepted) |
 | 16 | Shortcuts start/finish (INT-7c): the Shortcuts app can start the ready workout and open the finish surface on phone and watch; ending never finishes by itself | **accepted 2026-11-15** at the owner's request; it reuses decision 15's boundary and adds no new training path | `ADR-INT-018` (extended) |
-| 17 | Daily reminder nudge (INT-10): one user-set time, one local notification per day whose text is precomputed on device from the read-only packages, on-device model or deterministic template only, silent once the day is trained | **accepted 2026-11-16** at the owner's request; the §1.2 "notification intelligence" exclusion is narrowed to Live Activities, and remote push, background refresh and external models stay excluded | `ADR-INT-019` (accepted) |
+| 17 | Daily reminder nudge (INT-10): one user-set time, one local notification per day whose text is precomputed on device from the read-only packages and one server-authored coaching cue, on-device model or cue/template only, silent once the day is trained | **accepted 2026-11-16, amended 2026-11-29** at the owner's request; the §1.2 "notification intelligence" exclusion is narrowed to Live Activities, and remote push, background refresh and external models stay excluded | `ADR-INT-019` (accepted; amended by decision 21) |
 | 18 | Explain the System (INT-11): local incremental FTS5 index over an explicit docs/source/private allowlist, separate web and iOS tabs, best-effort path:line citations, no web or vector search | **accepted 2026-11-16** at the owner's request for personal use; named allowlist with regex, test source covered by the source allowlist with a separate test exclusion list, fixtures/snapshots/test data excluded, all non-secret private personal data permitted while secrets are excluded, index at server start, system-browser docs/GitHub links with copy fallback, minimal citation path/line/snippet sanity check, single-question only; substantive citation/retrieval/staleness risks accepted | `ADR-INT-020` (accepted; implemented and closed with limitations) |
 | 19 | Web search and RAG (INT-12): opt-in fixed-provider search with citations, and embeddings only if the INT-11 FTS baseline is insufficient | **withdrawn 2026-11-24** at the owner's request; not approved, not scheduled and no longer planned; MCP stays facts-only | `ADR-INT-021` (withdrawn) |
-| 20 | Today summary card (INT-13): two prose passages at the top of Today from the configured chat model, DeepSeek included | **accepted 2026-11-16** at the owner's request; amends INT-4d's "chat only" boundary for this surface, and plan data follows the existing chat consent toggle | `ADR-INT-022` (accepted) |
+| 20 | Today summary card (INT-13): two prose passages at the top of Today from the configured chat model, DeepSeek included | **accepted 2026-11-16** at the owner's request; amends INT-4d's "chat only" boundary for this surface, and plan data follows the existing chat consent toggle | `ADR-INT-022` (accepted; amended by decision 21) |
+| 21 | Daily coaching cue (INT-10/INT-13 amendment): one read-only server cue on Today for the reminder and the Today Nudge | **accepted 2026-11-29** at the owner's request; supersedes only the "no server call" and "client-only advice" clauses of decisions 17 and 20; no write, migration, external model or per-cue log | `ADR-INT-023` (accepted) |
+| 22 | Siri AI adoption (INT-9): raise the iPhone deployment to 27.3 (the watch followed to 27.3 on 2026-12-05 while keeping its own App Shortcut phrases), annotate the read-only intents in 9a and the write intents in 9b, add write intents for the confirmed contracts (the existing finish intent stays an open-finish action; a new finish intent collects sRPE; symptom logging dropped 2026-12-01), skills, `CardSnippet`, semantic Spotlight and `SiriEvaluations`; Python numbers are quoted, and INT-14's estimates are a separate labelled channel that is never applied; the paid path is out of scope | **accepted 2026-12-04 (`ADR-INT-024`)**; implemented and device-accepted 2026-12-05 | `ADR-INT-024` (accepted) |
+| 23 | Labelled model estimates (INT-14, Phase 0; WP-A and WP-B implemented 2026-11-30): any model-computed number is allowed only inside a structured `estimates[]` channel, displayed beside the Python value with model/time provenance and never applied; the server warns on an ungrounded prose number instead of rejecting it, and adds the resolved authoritative value for allowlisted fields; chat uses the JSON envelope, `field` is a fixed allowlist, Today gains the block; per-surface toggle is opt-out | **accepted 2026-11-29** at the owner's request; WP-A and WP-B start together | `ADR-INT-025` (accepted) |
+| 24 | Siri estimate intent (INT-9c): a dedicated `ModelEstimateIntent` calls the configured model for a **fresh** estimate, never reuses or caches one, returns the authoritative value plus the labelled estimate, and falls back to authoritative-only on timeout/no key/offline; the one read-only-facing model-call exception; OS Siri consent is sufficient; v1 covers e1RM, readiness and prescribed load, other requests open the app | **accepted 2026-11-30** at the owner's request; implemented with INT-9 after 27.3 | `ADR-INT-026` (accepted) |
 
 Both former open questions are answered (2026-11-15):
 

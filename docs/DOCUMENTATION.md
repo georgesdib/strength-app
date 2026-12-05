@@ -25,6 +25,11 @@ The portfolio repository (`georgesdib/strength-app`) is the canonical source of 
 
 Cross-repository documentation rendering lives in the portfolio repository. [`scripts/docs_pdf.py`](../scripts/docs_pdf.py) builds one PDF from the portfolio, backend and iOS documentation, grouping and labelling each repository; installation, usage and privacy rules are in [`DOCUMENTATION-PDF.md`](DOCUMENTATION-PDF.md). Component repositories must not keep a duplicate copy of this tool.
 
+The generated API reference follows the same rule: [`scripts/build-docs.sh`](../scripts/build-docs.sh)
+builds the server's Sphinx reference and the client's DocC reference together and serves them
+behind one landing page; the recipe, prerequisites and known pitfalls are in
+[`API-DOCS.md`](API-DOCS.md).
+
 Cross-repository backup tooling is portfolio-owned for the same reason: [`scripts/backup_app.py`](../scripts/backup_app.py) archives the portfolio, backend and iOS repositories together; scope, exclusions and restore steps are in [`BACKUP.md`](BACKUP.md). Components keep a pointer, not a copy.
 
 A component roadmap may remain local only when it is specifically the component's implementation-status authority and is coupled to that component's code, tests or tools. The backend `ROADMAP.md` is such an exception; it is not a second cross-repository roadmap. Portfolio documents must link to it rather than restating its active phase status.
@@ -36,12 +41,12 @@ A component roadmap may remain local only when it is specifically the component'
 3. iOS/watchOS implementation documentation, Swift architecture, Xcode instructions, Apple testing and device acceptance remain in the client repository.
 4. Do not copy shared documents between repositories or create parallel roadmaps/plans. Link to the canonical document; use a pointer only where a stable old path is needed by a manifest, viewer, script, test or historical external link.
 5. If implementation invalidates a shared plan, contract, acceptance criterion or cross-repository requirement, update the canonical portfolio document. Update component-specific docs when only local implementation changes.
-6. Cross-repository tasks review relevant portfolio plans/contracts before implementation and update all affected repositories' references. Shared-doc changes are committed in the portfolio branch; implementation changes are committed in their owning component branches.
+6. Cross-repository tasks review relevant portfolio plans/contracts before implementation and update all affected repositories' references. Shared-doc changes are committed in the portfolio repository on `development`; implementation changes are committed in their owning component repository on `development`.
 7. Keep active, completed, superseded, historical and unknown status explicit. Preserve phase numbers, dependencies, acceptance criteria, caveats and completion evidence. Never infer completion from source code or branch existence alone.
 8. A superseded document must name and link its replacement. A compatibility pointer must say it is not authoritative and must not repeat substantive content.
 9. Update links in Markdown, READMEs, agent prompts, manifests, tests, source comments, scripts and workflows when a path changes. Do not change application behavior or CI behavior merely to accommodate documentation.
 10. If a document is obsolete, historical or has uncertain ownership, leave it at its existing repository/path and preserve or clarify its status; do not move or delete it just to fit a new taxonomy. If a page mixes clearly current shared requirements with component-specific implementation or historical material, move only the clearly maintained shared portion and preserve the component-specific/history content at its existing location, with links as needed.
-11. Keep submodule boundaries and Git safety: inspect status, fetch before branch changes, use separate task branches, do not force-push, and do not update portfolio submodule pointers unless the task explicitly requires it.
+11. Keep submodule boundaries and Git safety: inspect status, fetch before pushing, commit directly on `development` (no feature or task branches), never force-push, and do not update portfolio submodule pointers unless the task explicitly requires it.
 12. Never publish private machine notes, credentials, health data, training exports, databases, generated artifacts or ignored local files.
 13. Never commit a shared plan or contract rewrite without checking what it dropped: run
     `scripts/check-doc-headings.sh` and account for every heading that disappears. Wholesale section

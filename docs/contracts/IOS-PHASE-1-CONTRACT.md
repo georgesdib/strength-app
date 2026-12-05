@@ -135,6 +135,12 @@ exists in the facade; Python services remain authoritative.
 | `GET /api/ios/v1/progress?weeks=&date=` | Exactly `progress_feature.dashboard`; `weeks` 1–52, default 8 |
 
 - No write routes in Phase 1. No prescription request, no readiness write, no set logging.
+- Additive 2026-11-29 (`ADR-INT-023`): `today` may also carry `coaching`, the one server-chosen
+  cue `{reason_code, title, body, valid_until}` for the Today "Nudge" passage and the daily
+  reminder. It is optional; absent means the client uses its existing fallback. The cue is
+  read-only and never changes a plan. `valid_until` is the last day the exact wording stays true
+  and the reminder's reuse boundary: a cue that names today's plan or counts is scoped to its own
+  day, and a later reminder falls back to generic wording rather than quoting it.
 - `today` reuses the existing readiness payload (which includes settings and presets); the client
   decodes the subset it shows. Reusing the payload avoids a second contract to maintain.
 - Invalid `limit`, `offset`, `weeks` or `date` → `400` with `fields`.
@@ -183,7 +189,7 @@ Output is plain text; no secrets beyond the freshly printed code.
 - **Pairing:** server base URL, pairing code (spaces ignored), optional device label, Pair button,
   inline error, progress state. Prefill `http://127.0.0.1:8000` in DEBUG only; Release starts
   empty with a placeholder so no wrong default reaches the device.
-- **Today:** server date, readiness status and score, readiness basis/overrides as returned, active
+- **Today:** server date, readiness status and score, readiness basis/override as returned, active
   workout summary or "no active workout"; pull to refresh.
 - **History:** paginated sessions from `/history`, load more, empty and error states.
 - **Settings:** server URL, device id and label, "Forget this device" (deletes the local token and

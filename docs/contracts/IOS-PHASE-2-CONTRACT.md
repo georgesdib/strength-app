@@ -2,6 +2,14 @@
 
 # iOS Phase 2 — Online Strength Workflow: implementation contract
 
+**Amendment, 2026-11-30 (additive, display only):** `GET /api/ios/v1/history/<id>` gains
+`exercise_heart_rates`, an array of `{exercise_id, avg_bpm, max_bpm, samples}` aggregated from
+the linked workout's heart-rate samples over each exercise's start-to-completion block (rest
+between its sets included). It is empty when no workout, samples or execution events exist; no
+value is interpolated. The phone shows it beside each exercise in the History detail outline;
+the web history detail reads the same field. It never feeds readiness, prescriptions or
+adherence.
+
 **Amendment, 2026-11-22 (additive, no owner approval required):** `GET /api/ios/v1/history/<id>`
 gains an optional `heart_rate` object, `{avg_bpm, max_bpm, activity_type, source}`, carrying
 Apple's own average and peak for the workout currently linked to the session, and `null` when no
@@ -225,10 +233,7 @@ content.
   technique-throttle, selection-apply, LLM or drop/deload *option* in the request; the server uses
   the existing auto scheduler and the existing safety decisions.
 
-> **Superseded by R7** ([`IOS-R7-CONTRACT.md`](https://github.com/georgesdib/strength-app/blob/main/docs/contracts/IOS-R7-CONTRACT.md) §4.1): an optional `settings`
-> object admits `session_type` and `minimum_session`, and the route returns `202` with a polled
-> request instead of a `200` with the plan. The auto scheduler and the safety decisions still
-> apply.
+> **Superseded by R7** ([`IOS-R7-CONTRACT.md`](https://github.com/georgesdib/strength-app/blob/main/docs/contracts/IOS-R7-CONTRACT.md) §4.1/§4.1a): current issuance uses persisted, event-scoped scheduled-deload accept/defer/dismiss decisions and an independent `drop` confirmation. The boolean `deload` confirmation described in this historical Phase 2 contract is no longer accepted; R7 also adds settings and returns `202` with a polled request.
 
 - Readiness gate: if the readiness status is `ready`, proceed. If it is `insufficient` or
   `unknown` and `readiness_ack` is false, return `409 readiness_required` with
@@ -261,7 +266,7 @@ content.
  "session_type": "squat",
  "expires_at": "2026-11-07T18:00:00+00:00",
  "plan": { "items": [], "notes": {}, "issues": [], "…": "existing prescription JSON" },
- "readiness": { "status": "ready", "score": 0.82, "basis": "…", "overrides": {}, "context_flags": [] },
+ "readiness": { "status": "ready", "score": 0.82, "basis": "…", "override": null, "context_flags": [] },
  "warnings": []}
 ```
 
@@ -446,7 +451,7 @@ capabilities distinguish the phase:
 - The client sends only non-empty fields, using the existing 1–5 and measurement scales; it never
   sends 0 for missing, never invents a score, and never writes a future/historical day.
 - The server validates with `readiness_utils.validate`, records manual values with manual-over-
-  import precedence, and returns the existing readiness payload including score, basis, overrides
+  import precedence, and returns the existing readiness payload including score, basis, override
   and settings. The client displays the server result; warnings and an unknown/insufficient status
   remain visible.
 - A prescription may be requested only with a score-ready day or an explicit `readiness_ack` as

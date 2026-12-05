@@ -45,12 +45,16 @@ Python remains authoritative for training decisions and server behavior; the por
 
 ## Non-negotiable rules
 
+- All code must have docstrings, DocC, or the equivalent documentation for
+  its programming language.
 - Python remains authoritative for readiness, prescriptions, loads, sets, and
   training decisions.
 - The iOS client may display, capture, cache, and replay data, but must not
   define training policy or compute training decisions.
 - Never commit or transmit `data/`, `private/`, credentials, API keys, pairing
-  tokens, personal health data, or real training exports.
+  tokens, personal health data, or real training exports. Local read-only inspection of the
+  owner's own data is allowed when the owner requests diagnosis; do not modify it in place or
+  copy it off the machine.
 - Never run destructive database, Git, filesystem, or deployment commands without
   explicit approval.
 - Do not expose the server publicly; it is intended for the trusted home network.
@@ -136,6 +140,11 @@ submodules.
 - Before pushing, fetch and rebase onto the branch tip (`git pull --rebase`); never
   force-push. Several sessions work the same branches concurrently, so a push that
   succeeds locally can still be rejected by the remote.
+- The owner's standing preference is that local and origin name the same branch: keep
+  the portfolio and both submodules on `development`, not detached and not on a side
+  branch such as `siri-intelligence`. Merge side-branch work into `development`, check
+  `development` out everywhere, and sync each repository with its remote before
+  reporting a task complete.
 
 
 ## Shared documentation change management
@@ -146,4 +155,4 @@ submodules.
 - When implementation invalidates a shared requirement or contract, update its portfolio canonical document and all component links. For a purely local implementation change, update only the owning component documentation.
 - Preserve active/completed/superseded/historical/unknown status, phase numbering, dependencies, acceptance evidence and caveats. Never claim completion without evidence.
 - Keep backend `ROADMAP.md` as the backend live implementation-status authority because its docs viewer and consistency tests consume it; portfolio plans link to it without duplicating its status.
-- Shared docs are committed only on an explicit task branch; fetch and inspect remotes first, never force-push, and do not change submodule pointers unless explicitly required.
+- Shared docs are committed directly on `development`; fetch and inspect remotes first, never force-push, and do not change submodule pointers unless explicitly required.

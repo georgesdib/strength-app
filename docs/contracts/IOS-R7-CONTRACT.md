@@ -29,7 +29,7 @@ contract as follows.
 - `GET /api/ios/v1/today` gains an additive `programme_header`; the top-level `date` is
   unchanged. The header is `{trained_week, dup?, deload, competition?}`: `trained_week` is
   null without a block anchor; `dup` is present only with undulation enabled and an anchor;
-  `deload` carries `{calendar_week, status, trigger, reason}`; `competition` carries
+  `deload` carries `{calendar_week, status, trigger, reason, event_id, decision}`; `competition` carries
   `{date, days_until, window}` and omits `days_until` for a past date. The web
   `/api/overview` dashboard carries the same block.
 - `plan_revision` is plan identity only and never changes after start; the execution watermark
@@ -51,6 +51,23 @@ contract as follows.
   insertion with different content is rejected.
 - Execution prefill may be null. The client keeps a null load null and never falls back to the
   original exercise's prescribed load; the athlete enters the unknown load as actual data.
+
+## 2026-11-28 amendment — postpone a scheduled deload
+
+> **Superseded by the amendment below and by §4.1a.** The date-picker postponement and its
+> `POST /api/ios/v1/deload/postpone` route are retired: a scheduled deload now uses persisted
+> accept/defer/dismiss decisions. Migration-0085 `scheduled_deload_postponement` rows remain
+> historical schedule re-anchors and are still read when the effective anchor is derived.
+
+## 2026-11-28 amendment — persistent scheduled-deload decisions
+
+Scheduled deloads have explicit, event-scoped **Accept**, **Defer** and **Dismiss** decisions.
+Defer skips the deload for the prescription issued with that decision and asks again at the next
+eligible prescription issuance; it is not a time-based snooze. Dismiss closes only that scheduled
+block. Accepted decisions apply to the scheduled event. Reactive deloads remain automatic and
+override scheduled decisions. The backend persists the decision and freezes it into the async
+request snapshot; programme status and nudges reflect the decision without sharing their own
+suppression state with prescription policy.
 
 **Why R7 exists.** Phase 2 issues a prescription by calling `build_prescription` synchronously
 inside the request handler ([server.py](https://github.com/georgesdib/strength-training-app/blob/development/strength_coach/web/server.py) `_ios_prescription`).
@@ -131,6 +148,7 @@ CREATE TABLE ios_issued_plan_new (
     finished_at             TEXT,                   -- terminal: ready or error
     error_code              TEXT,                   -- e.g. resolver_build_failed
     error_message           TEXT,                   -- owner-safe copy; no paths or traces
+    error_details_json      TEXT,                   -- structured recovery facts; NULL when none (0090)
     request_expires_at      TEXT NOT NULL,          -- created_at + plan_request_ttl_seconds
     plan_expires_at         TEXT,                   -- ready_at + issued_plan_ttl_seconds; NULL until ready
                                                     -- status='skipped' = never built (superseded or
@@ -155,6 +173,7 @@ Config additions in `config/ios.v1.yaml` (committed, no secrets):
 
 ```yaml
 plan_request_ttl_seconds: 900    # queued/building lifetime; 60-3600
+issued_plan_ttl_seconds: 14400   # ready-plan lifetime; 60-86400
 ```
 
 **Two lifetimes, two columns, deliberately separate.** The Phase 2 table had one `expires_at`,
@@ -164,16 +183,16 @@ time:
 | deadline | column | set when | value | what it bounds |
 |---|---|---|---|---|
 | build deadline | `request_expires_at` | at insert | `created_at + plan_request_ttl_seconds` (15 min) | how long a request may sit `queued` or `building` before it is a failure |
-| startable deadline | `plan_expires_at` | at publish | `ready_at + issued_plan_ttl_seconds` (60 min, the existing Phase 2 value) | how long a **ready** preview may be started |
+| startable deadline | `plan_expires_at` | at publish | `ready_at + issued_plan_ttl_seconds` (default 14 400 s = 4 h, §14 decision 1) | how long a **ready** preview may be started |
 
-The clock does not stop when the build finishes: publishing a plan starts a fresh 60 minutes.
+The clock does not stop when the build finishes: publishing a plan starts a fresh 4 hours.
 Expiry is checked against whichever deadline applies to the current status, so a plan built in
-40 s and left alone expires 60 minutes after it became ready — not 15 minutes after it was
+40 s and left alone expires 4 hours after it became ready — not 15 minutes after it was
 requested.
 
 Worked example: Request workout at 09:00 → `request_expires_at` 09:15 → plan ready 09:00:45 →
-`plan_expires_at` 10:00:45. Reopening the app at 09:40 shows the plan and Start works. Reopening at
-10:10 shows no plan and Today returns to "Request workout".
+`plan_expires_at` 13:00:45. Reopening the app at 09:40 shows the plan and Start works. Reopening at
+13:10 shows no plan and Today returns to "Request workout".
 
 ### 3.1 Legacy data mapping — what the rebuild does to existing rows
 
@@ -236,7 +255,12 @@ Body (closed schema; unknown fields rejected):
 
 ```json
 {"readiness_ack": false,
- "confirmations": {"deload": true, "drop": true},
+ "confirmations": {"drop": true},
+ "scheduled_deload_decision": {
+   "event_id": "scheduled:2026-01-01:2026-02-05",
+   "decision": "defer",
+   "expected_decision_id": null
+ },
  "settings": {"session_type": "auto", "minimum_session": false}}
 ```
 
@@ -249,9 +273,22 @@ Body (closed schema; unknown fields rejected):
   value is a `400 validation_failed` naming the field; it is ignored when
   `minimum_session` is false. The default and allowed set come from configuration
   ([`minimum-session.v1.yaml`](https://github.com/georgesdib/strength-training-app/blob/development/config/minimum-session.v1.yaml)).
-- The server keeps every existing gate before writing the row: authentication, mutation switch,
-  readiness score/acknowledgement, reactive deload, scheduled deload/drop confirmation. A gate
-  failure returns the same 409s as today and creates nothing.
+- `confirmations` contains only the independent `drop` boolean. Scheduled deload uses the explicit
+  decision object, never the legacy boolean.
+- If an event has no decision, or its prior decision was deferred, and no reactive trigger is
+  active, the server returns
+  `409 confirmation_required` with `details.scheduled_deload` including the stable event id,
+  latest decision id, reason and window. A required volume-drop confirmation is independently
+  returned as `details.drop`; the client chooses each outcome separately.
+- `accept` applies the deload from the prescription issued with that decision on, for the rest of
+  that scheduled deload week. A new scheduled block has a new event id and asks again.
+- A reactive trigger proceeds automatically without waiting for scheduled confirmation and
+  overrides the scheduled decision for that prescription.
+- The decision object is accepted only for the current event and expected decision id. The
+  `Idempotency-Key` is also the decision operation id. Decision persistence and plan-request
+  enqueueing share one transaction; failed gates create neither a decision nor a plan.
+- The server keeps the readiness score/acknowledgement gate. Reactive deloads remain automatic and
+  do not need confirmation.
 - Validation coupling is preserved and transported unchanged: an accessories-only minimum session
   without an explicit session type is the existing 400, with `fields` naming the problem.
 
@@ -279,6 +316,36 @@ Response `202 Accepted`:
 > `ready`, §3.1), and a `202` starts the poll. Receipts expire within 30 days, so this is a
 > transition, not a permanent dual protocol.
 
+### 4.1a Scheduled-deload decision lifecycle
+
+The stable `event_id` identifies the effective schedule anchor and seven-day scheduled window.
+`decision` is `accept`, `defer` or `dismiss`; `expected_decision_id` is null for the first choice
+and otherwise names the latest persisted choice. The decision is stored in the same request
+transaction as the issued plan. Accepted applies the scheduled deload; deferred leaves the
+prescription unchanged and records the issuance that consumed the deferral; the next distinct
+eligible issuance presents the event again. Dismissed is final for that event, and a later
+scheduled block has an independent event id. A retry with the same idempotency key/body replays the
+same queued plan and cannot add another choice.
+
+Re-presentation is decided by issuance identity, never by elapsed time: the persisted
+`reconsider_after_issuance_id` names the issuance the deferral already answered, so every other
+issuance asks again. `programme_header.deload` describes state rather than a request and reports a
+deferral in force as `status: none` with `decision: deferred`; it is not an actionable suggestion
+until the next issuance. Header, nudge and issuance share one rule, so they cannot disagree.
+The additive `evaluation: {status, failures}` object reports the reactive deload evaluation
+itself (`active`, `not_activated`, `failed` or `disabled`), so a failed safety check is
+distinguishable from a clean "none"; `failures` is non-empty only when `status` is `failed`.
+
+An unresolved deferral is retired once the schedule produces a newer block, including when that
+block was skipped without a prescription request; the decision row is preserved as history and is
+never presented again.
+
+The async worker uses the frozen event and decision in `build_inputs_json`; it does not re-read a
+new scheduled choice while building. It still evaluates reactive triggers and applies a reactive
+deload automatically, regardless of the frozen scheduled state. The old date-based postponement
+route is retired. Existing migration-0085 postponement rows remain historical schedule re-anchors;
+they are not used for new deferrals.
+
 ### 4.2 `GET /api/ios/v1/plans/current` — recovery and polling read
 
 Returns the device's live row (not consumed, not superseded), whatever its status. This is the R2
@@ -298,10 +365,17 @@ override it.
  "plan": null, "readiness": null, "warnings": [], "error": null}
 ```
 
-- `status: ready` fills `plan`, `readiness` (status/score/basis/overrides/context flags) and
+- `status: ready` fills `plan`, `readiness` (status/score/basis/override/context flags) and
   `warnings`; the shape is the Phase 2 issue response, so the client's existing preview decoding is
-  reused.
-- `status: error` fills `error: {code, message}`.
+  reused. A plan is only published when it is executable at build time. If a constraint recorded
+  later makes it non-executable, its `issues` carry `CONSTRAINT_VETO:<exercise_id>:<reason>`: the
+  client names the blocked lifts and does not offer Start. The optional `executable` flag is not the
+  permission signal, and its absence is not permission either.
+- `status: error` fills `error: {code, message}`. `constraint_veto` means a stored constraint
+  forbids the session the athlete asked for, so no plan is published (§4.4); `resolver_build_failed`
+  and `stale_date` are the other build outcomes. `no_session_available` also carries the
+  `reasons` and `suggestions` persisted with the row (0090); both fields are optional, and a
+  client that predates them still reads the code and message.
 - No live row → `{"status": "none"}` with 200. Not a 404: "nothing pending" is a normal state.
   This is also what a plan past `plan_expires_at` returns: expiry removes a plan from the live set
   without deleting the row, so an hour-old workout is gone from the app but still auditable.
@@ -320,6 +394,10 @@ longer points at a prescription stored at issue:
 - Require `status = 'ready'`; `queued`/`building` → `409 plan_not_ready` with
   `details: {status, retry_after_ms}`. `error` → `410 plan_failed`. Expired/superseded/consumed
   keep their Phase 2 codes.
+- A constraint is re-evaluated as of the plan's `for_date` at start. A constraint recorded after
+  the plan was issued that now forbids part of it returns `409 plan_not_executable` with
+  `details: {issues, exercise_ids}`; the frozen plan keeps its identity and is never rewritten
+  (`DEC-STATE-04`). This is drift only — an unexecutable session is never published.
 - In **one** transaction: persist the normal `prescription`/`prescription_item` rows from the
   stored `plan_json` via `prescription_persistence.store_plan`, call `workout.start` with that
   `prescription_id` and the stored readiness, then set `consumed_at`, `workout_id` and
@@ -396,7 +474,11 @@ Other rules:
 
 - A build exception sets `status='error'` with an owner-safe code and message and
   `finished_at=now`; no stack trace, path or token is stored. `ResolverBuildError` maps to
-  `error_code='resolver_build_failed'` with the existing stage/message.
+  `error_code='resolver_build_failed'` with the existing stage/message; a session a stored
+  constraint refuses maps to `error_code='constraint_veto'`, raised before publish so no plan
+  reaches the device. A `NoSessionAvailable` failure additionally stores the per-session `reasons`
+  and `suggestions` in `error_details_json` (0090) so a later poll can offer recovery; the column is
+  nullable and ignored when unreadable.
 - The loop body is wrapped so an unexpected exception terminalises that row and the dispatcher
   survives. If the thread ever dies anyway, the next `POST` **or** `plans/current` read restarts it
   under the lock (`is_alive()` check), because the queue is the table and no request lives in the
@@ -472,14 +554,14 @@ Reconciliation, on every launch and every foreground activation:
   detection still applies. R7 adds no second timer and no second recovery path.
 - Because `elapsed_seconds` is server-computed, closing the app for two minutes and reopening shows
   the true age of the request; a plan that became ready while the app was closed is simply `ready`.
-- The plan deadline keeps working while the app is away. `plan_expires_at` is 60 minutes after the
+- The plan deadline keeps working while the app is away. `plan_expires_at` is 4 hours after the
   plan became ready, so:
   - returning 20 minutes later → the plan is there and Start works;
-  - returning 59 minutes later → still there;
-  - returning **an hour later** → the plan has expired: `plans/current` reports `none`, Today
+  - returning 3 hours later → still there;
+  - returning **four hours later** → the plan has expired: `plans/current` reports `none`, Today
     falls back to "request workout", and the Start action is unavailable. The row is not deleted —
     `plan_json` is retained until pruning and the row is auditable — but it can no longer start a
-    workout, because a prescription an hour old may describe a session the owner no longer wants,
+    workout, because a prescription hours old may describe a session the owner no longer wants,
     a readiness state that has changed, or sets already done on the web.
   - The client never offers Start on an expired plan; it refreshes and asks for a new one.
 
@@ -524,7 +606,10 @@ Reconciliation, on every launch and every foreground activation:
 
 - **Today:** "Request workout" opens a settings sheet (session type picker defaulting to Auto;
   main-lift structure defaulting to Server decides; minimum-session toggle and optional target
-  minutes). The sheet shows the server's current readiness/confirmation warnings.
+  minutes). The server's confirmation form has independent scheduled-deload and volume-drop
+  controls. Scheduled deload offers **Accept**, **Defer one prescription** and **Dismiss for this
+  block**, with the difference explained. The client retries an ambiguous request with the exact
+  original decision body and idempotency key.
 - **Generating card:** status, elapsed counter from the server, "you can leave this screen", the
   active settings, and a client-side "Stop waiting" that stops polling without claiming the request
   was cancelled.
@@ -542,13 +627,20 @@ Server (`tests/test_ios_plan_requests.py`, temporary SQLite, live-server fixture
 - Settings: default when omitted; explicit session type reaches `build_prescription`; minimum
   session maps to `MOD-MIN-001`; accessories-only without a type returns the existing 400; unknown
   fields rejected.
-- Gates unchanged: readiness 409, scheduled deload/drop 409, reactive deload warning.
+- Gates: readiness 409; scheduled decision and volume-drop confirmation are independent; reactive
+  deload remains automatic.
+- Scheduled-decision lifecycle: accept applies; defer is consumed by the current issuance and is
+  reconsidered on the next distinct issuance; dismiss suppresses the same event; a new block is
+  independent; duplicate idempotency replay adds no decision.
 - Worker publishes `ready` with the exact plan; `plans/current` returns it; status transitions are
   one-way.
 - Supersession during a build discards the stale result (guarded update affects no row); superseding
   a `queued` row works.
 - CPU slot: a second request while one builds stays `queued` and later builds; no 409 to the client.
 - Start requires `ready`; `queued` → 409 `plan_not_ready`; `error` → 410 `plan_failed`.
+- A session a stored constraint forbids is refused at build time (`error.code = constraint_veto`,
+  no published plan), and Start re-evaluates constraints as of `for_date`: a constraint recorded
+  after issue is `409 plan_not_executable` with `details`, leaving the frozen plan unchanged.
 - Start writes prescription rows exactly once and links them; a retried start does not duplicate.
 - **Legacy start:** a migrated Phase 2 row with `prescription_id` set starts without persisting a
   second prescription, and the workout links to the original `prescription_id`.
@@ -592,7 +684,7 @@ Migration `0056` (`tests/test_migration_0056.py`, building a database at the `00
 - Expiry is deadline-specific: a `queued`/`building` row past `request_expires_at` fails the
   request; a `ready` row past `plan_expires_at` reports `none` and `409 plan_expired` on Start.
   Publishing sets `plan_expires_at = ready_at + issued_plan_ttl_seconds`, so a 90 s build yields a
-  full 60 minutes of startable time, not 58.5 minutes.
+  full 4 hours of startable time, measured from publish rather than from the request.
 - No token, code, path or stack trace in any stored row, response or log; no plan content in logs.
 
 **Acceptance scope.** Simulator and unit coverage close R7 (§14 decision 4). The build timing is
@@ -605,6 +697,8 @@ Client (unit):
   `ready` and renders.
 - Settings round-trip; a settings change issues a new key; superseded id is never reused.
 - 409 `plan_not_ready` on Start is handled without losing the ready card.
+- A plan whose `issues` carry `CONSTRAINT_VETO:` disables Start and names the blocked lifts; an
+  absent `executable` flag does not enable it.
 - **Foreground reconciliation is authoritative:**
   - a **lost `POST` response** (request created, response never received) resolves to the
     generating card on the next foreground, then to the **Workout ready** card when the poll
@@ -641,7 +735,11 @@ Client (unit):
 9. **Authoritative recovery:** after a lost `202`, a supersession or an expiry, launch and
    foreground show exactly what `plans/current` reports; no cached Today or retained preview
    overrides it; an active workout still takes precedence and its timer is unaffected.
-10. Default suite, docs tests and `ruff` pass; existing Phase 2 behaviour for readiness, sets, form,
+10. A due scheduled deload offers Accept, Defer and Dismiss; deferral applies to one issued
+   prescription and is reconsidered on the next eligible issuance; dismissal is scoped to the same
+   event. The volume-drop answer is independent, reactive deloads remain automatic, and declared
+   breaks still reset the scheduled cadence.
+11. Default suite, docs tests and `ruff` pass; existing Phase 2 behaviour for readiness, sets, form,
     completion and abandon is unchanged.
 
 **Implementation status (2026-11-08).** Server criteria 1–3 and 5–10 are covered by
@@ -779,12 +877,22 @@ behaviour.
 
 | area | spec | implemented | why |
 |---|---|---|---|
-| storage | status, settings, two deadlines | adds `build_inputs_json` | The client's deload/drop confirmations and readiness acknowledgement must be frozen at request time; the build runs seconds later in another thread. |
+| storage | status, settings, two deadlines | adds `build_inputs_json` | The scheduled event decision, independent drop confirmation and readiness acknowledgement must be frozen at request time; the build runs seconds later in another thread. |
 | pre-flight | "name the count and a sample id" | a CHECK/FK failure that `db.migrate` surfaces as `MigrationError` | SQLite cannot raise a custom message with a row count from a migration; the invariant is enforced and the rebuild rolls back, which is the property that matters. |
 | startup sweep | reset `building` to `queued` | same | Nothing is published before the guarded publish, so a retry is safe. |
 | settings validation | accessory coupling returns 400 at request time | accessory sessions surface as a build error (`error_code = resolver_build_failed`) | The coupling lives inside `build_prescription`, which also decides whether the resolver is enabled; pre-validating it here would duplicate a rule. |
 | worker tests | `tests/test_ios_plan_requests.py` | `tests/test_ios_workflow.py` | They share the live-server fixture and the same concerns; a second file would duplicate the fixture. |
 | acceptance | simulator pass | built, unit-tested (71) and exercised live against a throwaway server | The live UI flow passed; the resolver was off, so its timing is still the ODROID benchmark rather than a measurement on this host. |
+
+**Additive 2026-12-05.** The issued plan may carry `injury_modified` when an **active injury**
+caused the resolver to omit a slot with no eligible candidate, or `modified_session` for any other
+empty-pool omission. Both notes carry `applied`, the omitted slots with their per-slot `cause`,
+`reason` and counted exclusions, and the omitted required patterns; the plan stays startable and the
+client must show what was omitted and why. When no main lift is eligible, the request ends with
+`409 no_session_available` carrying `reasons` and `suggestions` in the body and in `details`; this
+is not retryable. The asynchronous request stores the same `reasons` and `suggestions` and returns
+them inside the plan-state `error` object, so `GET /api/ios/v1/plans/current` and `/today` do not
+lose the recovery facts after the worker exits. These fields are additive and optional.
 
 Client surface added: `PlanSettings`, `PlanRequestAck`, `PlansStateResponse`, `PlanProgress`;
 `IOSAPIClient.planState`; `AppModel` polling with the 1/2/5/10 s schedule, foreground

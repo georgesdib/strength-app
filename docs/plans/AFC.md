@@ -102,13 +102,13 @@ Out of scope, permanently or until a separate approved decision:
 | AFC scope | AFC composes existing services and adds no second calculation of a metric another module owns |
 | Naming | Target-based attendance is never labelled "adherence"; it is "training frequency vs target" |
 | Q1 | Nudge state reuses the append-only `maintenance_review` pattern; observation lifecycle justifies its own small table |
-| Q2 | Per-workout observations render on the end screen, longitudinal observations in Progress, and at most one nudge on Today expressed as a review category |
+| Q2 | Per-workout observations render on the end screen, longitudinal observations in Progress, and the review nudges on Today, each expressed as a review category (amended 2026-11-29: the surface lists every unsuppressed candidate, `DEC-AFC-11`) |
 | Q3 | `summary.completion` is removed; `adherence` becomes the single metric source; `comparison` is retained only as the pre-materialisation display contract and is never a metric source |
 | Q4 | The "stagnation" observation is deferred; it is re-asked when AFC-3's second cut is scoped, and its definition must be written before any number is generated |
 | Q5 | AFC-3 first cut: repeated RIR deviation, repeated incomplete work, VBT residual deviation. "Improving performance at stable effort" and stagnation are deferred |
 | Q6 | No global observation gate; each family inherits its existing owner (VBT uses the residual gates; adherence uses the analytics display guard) |
 | Q7 | CLI parity for the read-only observation report; no CLI for nudge rendering |
-| Q8 | Snooze 14 days, permanent dismissal per `nudge_key` and window, at most one nudge per surface per day |
+| Q8 | Snooze 14 days, permanent dismissal per `nudge_key` and window, at most one card per key per day (amended 2026-11-29: independent candidates may coexist, `DEC-AFC-11`) |
 | Q9 | A declared break may be annotated beside attendance as a footnote; the percentage and denominator are unchanged |
 | AFC-2i | The AFC-2 report is one cross-platform contract: the web end screen and the native iOS client render the same `workout.summary()` payload, and neither derives a metric, ratio, gate, comparability verdict or observation locally (`DEC-AFC-03`) |
 
@@ -388,21 +388,26 @@ Rules:
 
 ### AFC-4 — web UI coaching and nudges
 
-**Status: implemented 2026-11-13** (`DEC-AFC-05`). Today promotes at most one AFC-3 observation
-as a review category with the gate, sample size, evidence id and its limitations; dismiss and
-14-day snooze are append-only `maintenance_review` rows. Progress carries the programme-KPI
-panel (target-based attendance, volume patterns, summed adherence, observation count) and the
-AFC-3 observations. No notification channel, no new metric and no prescription effect.
+**Status: implemented 2026-11-13** (`DEC-AFC-05`). Today lists the unsuppressed AFC-3
+observations as review categories, each with the gate, sample size, evidence id and its
+limitations; dismiss and 14-day snooze are append-only `maintenance_review` rows. Programme
+context (a scheduled deload, an active competition peak/taper window) is promoted ahead of the
+observations. Candidates are suppressed independently (`DEC-AFC-11`, 2026-11-29): a dismissed or
+snoozed deload does not hide an active competition window, and every remaining candidate is
+shown rather than only the first. Progress carries the programme-KPI panel (target-based
+attendance, volume patterns, summed adherence, observation count) and the AFC-3 observations.
+No notification channel, no new metric and no prescription effect.
 
 Scope: extend existing hosts only. No new tab.
 
 - Progress carries the programme-level panel and longitudinal observations;
 - the end screen carries the per-workout report;
-- Today carries at most one nudge, expressed as a review category rather than a competing list;
+- Today carries the unsuppressed review nudges, each expressed as a review category with its own
+  evidence, rather than a ranked feed;
 - one shared nudge component with expandable trigger and evidence;
 - suppression uses the `maintenance_review` pattern: snooze 14 days, with the expiry date
   inclusive (1 March → hidden through 15 March, returns 16 March), permanent dismissal per key
-  and window, at most one nudge per surface per day.
+  and window, at most one card per key per day.
 
 ### AFC-5 — evidence-gated prescription adaptation (separate)
 

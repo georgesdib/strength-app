@@ -11,6 +11,7 @@ from __future__ import annotations
 import contextlib
 import importlib.util
 import io
+import json
 import sys
 import tempfile
 import unittest
@@ -188,6 +189,162 @@ class DocsPdfTests(unittest.TestCase):
         self.assertIn("StrengthApp/docs/README.md", output)
         self.assertIn("Documents are grouped by the repository that owns them", output)
 
+    def write_python_api(self) -> None:
+        """Create a minimal Sphinx reference below the server fixture."""
+        base = self.root / "strength-training-app" / "dist" / "python-api" / "generated"
+        base.mkdir(parents=True, exist_ok=True)
+        (base / "alpha.html").write_text(
+            '<!doctype html><html><head><title>alpha</title></head><body>'
+            '<div class="body" role="main">'
+            '<h1>alpha module<a class="headerlink" href="#alpha" title="Permalink">¶</a></h1>'
+            "<p>Alpha docs.</p>"
+            '<p><a href="beta.html#value">Beta</a></p>'
+            '<div class="section" id="functions"><dl><dt><code>alpha()</code></dt></dl></div>'
+            "</div>"
+            '<div class="sphinxsidebar">navigation</div>'
+            "</body></html>",
+            encoding="utf-8",
+        )
+        (base / "beta.html").write_text(
+            '<!doctype html><html><head><title>beta</title></head><body>'
+            '<div class="body" role="main"><h1>beta module</h1><p>Beta docs.</p></div>'
+            "</body></html>",
+            encoding="utf-8",
+        )
+
+    def write_swift_api(self) -> None:
+        """Create a minimal DocC RenderNode tree below the iOS fixture."""
+        base = self.root / "dist" / "swift-api" / "data" / "documentation"
+        module_dir = base / "strengthcore"
+        module_dir.mkdir(parents=True, exist_ok=True)
+        module = {
+            "identifier": {"url": "doc://StrengthCore/documentation/StrengthCore"},
+            "metadata": {
+                "title": "StrengthCore",
+                "role": "collection",
+                "modules": [{"name": "StrengthCore"}],
+            },
+            "topicSections": [
+                {
+                    "title": "Classes",
+                    "identifiers": ["doc://StrengthCore/documentation/StrengthCore/IOSAPIClient"],
+                }
+            ],
+            "references": {
+                "doc://StrengthCore/documentation/StrengthCore/IOSAPIClient": {
+                    "title": "IOSAPIClient",
+                    "abstract": [{"type": "text", "text": "Pairing and requests."}],
+                }
+            },
+        }
+        (base / "StrengthCore.json").write_text(json.dumps(module), encoding="utf-8")
+
+        article = {
+            "identifier": {"url": "doc://StrengthCore/documentation/StrengthCore/StrengthCore"},
+            "metadata": {
+                "title": "StrengthCore",
+                "role": "collectionGroup",
+                "modules": [{"name": "StrengthCore"}],
+            },
+            "abstract": [{"type": "text", "text": "Shared client contracts."}],
+            "primaryContentSections": [
+                {
+                    "kind": "content",
+                    "content": [
+                        {
+                            "kind": "paragraph",
+                            "inlineContent": [
+                                {"type": "text", "text": "The server remains authoritative."}
+                            ],
+                        }
+                    ],
+                }
+            ],
+        }
+        (module_dir / "strengthcore.json").write_text(json.dumps(article), encoding="utf-8")
+
+        symbol = {
+            "identifier": {
+                "url": "doc://StrengthCore/documentation/StrengthCore/IOSAPIClient"
+            },
+            "metadata": {
+                "title": "IOSAPIClient",
+                "role": "symbol",
+                "modules": [{"name": "StrengthCore"}],
+            },
+            "primaryContentSections": [
+                {
+                    "kind": "declarations",
+                    "declarations": [
+                        {"languages": ["swift"], "tokens": [{"text": "class IOSAPIClient"}]}
+                    ],
+                }
+            ],
+        }
+        (module_dir / "iosapiclient.json").write_text(json.dumps(symbol), encoding="utf-8")
+
+    def test_python_api_pages_drop_navigation_and_link_between_pages(self) -> None:
+        self.write_python_api()
+
+        pages = docs_pdf.collect_python_api(self.root)
+
+        self.assertEqual([page.title for page in pages], ["alpha module", "beta module"])
+        alpha = pages[0]
+        self.assertNotIn("navigation", alpha.body_html)
+        self.assertNotIn("Permalink", alpha.body_html)
+        self.assertIn('id="python-api-alpha-functions"', alpha.body_html)
+        self.assertIn('href="#python-api-beta-value"', alpha.body_html)
+        self.assertEqual(alpha.repo_key, "server")
+        self.assertEqual(alpha.source, "strength-training-app/dist/python-api/generated/alpha.html")
+
+    def test_swift_api_pages_render_catalogs_and_skip_symbols_by_default(self) -> None:
+        self.write_swift_api()
+
+        pages = docs_pdf.collect_swift_api(self.root)
+
+        self.assertEqual(len(pages), 2)
+        article = next(page for page in pages if "authoritative" in page.body_html)
+        self.assertIn("Shared client contracts.", article.body_html)
+        self.assertEqual(article.repo_key, "ios")
+        module = next(page for page in pages if "Classes" in page.body_html)
+        self.assertIn("IOSAPIClient", module.body_html)
+        self.assertIn("Pairing and requests.", module.body_html)
+
+        with_symbols = docs_pdf.collect_swift_api(self.root, include_symbols=True)
+        self.assertEqual(len(with_symbols), 3)
+        self.assertEqual(len({page.key for page in with_symbols}), 3)
+        symbol = next(page for page in with_symbols if page.title == "IOSAPIClient")
+        self.assertIn("class IOSAPIClient", symbol.body_html)
+
+    def test_api_pages_follow_the_selected_repositories(self) -> None:
+        self.write_python_api()
+        self.write_swift_api()
+        repos = docs_pdf.default_repos(self.root)
+
+        server_only = docs_pdf.collect_api_pages(root=self.root, repos=[repos[1]])
+        ios_only = docs_pdf.collect_api_pages(root=self.root, repos=[repos[2]])
+
+        self.assertEqual({page.repo_key for page in server_only}, {"server"})
+        self.assertEqual({page.repo_key for page in ios_only}, {"ios"})
+
+    def test_build_html_adds_api_reference_sections_and_contents(self) -> None:
+        self.write_python_api()
+        self.write_swift_api()
+        original = docs_pdf._markdown_to_html
+        docs_pdf._markdown_to_html = lambda text: "<h1>Document</h1>"
+        self.addCleanup(setattr, docs_pdf, "_markdown_to_html", original)
+
+        documents = self.collect()
+        api_pages = docs_pdf.collect_api_pages(root=self.root)
+        output = docs_pdf.build_html(documents, api_pages=api_pages)
+
+        self.assertEqual(output.count('class="doc api-page'), len(api_pages))
+        self.assertIn("Python API reference", output)
+        self.assertIn("Swift API reference (StrengthCore)", output)
+        self.assertIn('class="toc-api toc-group-server"', output)
+        self.assertIn('id="api-python-api-alpha"', output)
+        self.assertIn("4 API pages", output)
+
     def test_help_explains_how_to_run_and_lists_all_repositories(self) -> None:
         output = io.StringIO()
         with contextlib.redirect_stdout(output), self.assertRaises(SystemExit) as raised:
@@ -202,6 +359,8 @@ class DocsPdfTests(unittest.TestCase):
             "StrengthApp",
             "--repo",
             "--no-private",
+            "--no-api-reference",
+            "--api-symbols",
             "--list",
             "requirements-docs.txt",
         ):
@@ -217,7 +376,7 @@ class DocsPdfTests(unittest.TestCase):
         self.assertIn("== Portfolio (strength-app)", text)
         self.assertIn("== Server (strength-training-app)", text)
         self.assertIn("== iOS client (StrengthApp)", text)
-        self.assertIn("19 documents across 3 repositories", text)
+        self.assertIn("19 documents and 0 API pages across 3 repositories", text)
 
     def test_missing_repository_is_reported_as_an_error(self) -> None:
         empty = self.root / "empty"
