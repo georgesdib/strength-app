@@ -148,6 +148,7 @@ CREATE TABLE ios_issued_plan_new (
     finished_at             TEXT,                   -- terminal: ready or error
     error_code              TEXT,                   -- e.g. resolver_build_failed
     error_message           TEXT,                   -- owner-safe copy; no paths or traces
+    error_details_json      TEXT,                   -- structured recovery facts; NULL when none (0090)
     request_expires_at      TEXT NOT NULL,          -- created_at + plan_request_ttl_seconds
     plan_expires_at         TEXT,                   -- ready_at + issued_plan_ttl_seconds; NULL until ready
                                                     -- status='skipped' = never built (superseded or
@@ -473,7 +474,9 @@ Other rules:
   `finished_at=now`; no stack trace, path or token is stored. `ResolverBuildError` maps to
   `error_code='resolver_build_failed'` with the existing stage/message; a session a stored
   constraint refuses maps to `error_code='constraint_veto'`, raised before publish so no plan
-  reaches the device.
+  reaches the device. A `NoSessionAvailable` failure additionally stores the per-session `reasons`
+  and `suggestions` in `error_details_json` (0090) so a later poll can offer recovery; the column is
+  nullable and ignored when unreadable.
 - The loop body is wrapped so an unexpected exception terminalises that row and the dispatcher
   survives. If the thread ever dies anyway, the next `POST` **or** `plans/current` read restarts it
   under the lock (`is_alive()` check), because the queue is the table and no request lives in the
@@ -879,12 +882,15 @@ behaviour.
 | worker tests | `tests/test_ios_plan_requests.py` | `tests/test_ios_workflow.py` | They share the live-server fixture and the same concerns; a second file would duplicate the fixture. |
 | acceptance | simulator pass | built, unit-tested (71) and exercised live against a throwaway server | The live UI flow passed; the resolver was off, so its timing is still the ODROID benchmark rather than a measurement on this host. |
 
-**Additive 2026-12-05.** The issued plan may carry `injury_modified`
-(`applied`, the omitted slots and the omitted required patterns) when the resolver had to omit a
-slot with no eligible candidate; the plan stays startable and the client must show what was
-omitted. When no main lift is eligible, the request ends with `409 no_session_available` carrying
-`reasons` and `suggestions` in the body and in `details`; this is not retryable. Both fields are
-additive and optional.
+**Additive 2026-12-05.** The issued plan may carry `injury_modified` when an **active injury**
+caused the resolver to omit a slot with no eligible candidate, or `modified_session` for any other
+empty-pool omission. Both notes carry `applied`, the omitted slots with their per-slot `cause`,
+`reason` and counted exclusions, and the omitted required patterns; the plan stays startable and the
+client must show what was omitted and why. When no main lift is eligible, the request ends with
+`409 no_session_available` carrying `reasons` and `suggestions` in the body and in `details`; this
+is not retryable. The asynchronous request stores the same `reasons` and `suggestions` and returns
+them inside the plan-state `error` object, so `GET /api/ios/v1/plans/current` and `/today` do not
+lose the recovery facts after the worker exits. These fields are additive and optional.
 
 Client surface added: `PlanSettings`, `PlanRequestAck`, `PlansStateResponse`, `PlanProgress`;
 `IOSAPIClient.planState`; `AppModel` polling with the 1/2/5/10 s schedule, foreground
