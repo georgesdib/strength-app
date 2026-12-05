@@ -50,7 +50,7 @@ Each module converts against **its own** symbol graph. A shared graph directory 
 into every archive, and `docc merge` then rejects the set with
 `Error: Input archives contain overlapping data`.
 
-Three details keep the builder correct:
+Four details keep the builder correct:
 
 - **Symbol graphs need a compiling build.** An up-to-date `DerivedData` compiles nothing and emits
   nothing, which leaves the later steps with no input; when a graph is missing the script clears
@@ -59,8 +59,12 @@ Three details keep the builder correct:
   writes `baseUrl = "/"` into every page, the browser then asks the server root for `/js/…` and
   `/data/…`, and the page renders empty.
 - **DocC's own root `index.html` is replaced.** It is generated with `baseUrl = "/"` and is not
-  usable under a subdirectory, so the script writes a small redirect to `documentation/index.html`
-  and the portfolio landing page links there directly.
+  usable under a subdirectory, so the script writes a small redirect instead.
+- **Link to `/swift-api/documentation/`, never `…/documentation/index.html`.** DocC's router strips
+  the base path and reads the rest as a topic path, so `index.html` becomes a topic name and the
+  page fetches `data/documentation/index.html.json`. The server answers that with its own 404
+  (`code 404, message File not found`) and DocC renders "The page you're looking for can't be
+  found." The directory URL resolves to the documentation root.
 
 ## Component sources
 

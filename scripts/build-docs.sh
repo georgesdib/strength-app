@@ -141,8 +141,8 @@ cat >"$DIST/swift-api/index.html" <<'HTML'
 <!doctype html>
 <html lang="en">
 <head><meta charset="utf-8"><title>StrengthApp Swift API</title>
-<meta http-equiv="refresh" content="0; url=documentation/index.html"></head>
-<body><p><a href="documentation/index.html">StrengthApp Swift API</a></p></body>
+<meta http-equiv="refresh" content="0; url=documentation/"></head>
+<body><p><a href="documentation/">StrengthApp Swift API</a></p></body>
 </html>
 HTML
 
@@ -167,7 +167,7 @@ cat >"$DIST/index.html" <<'HTML'
 <p class="lede">Generated reference for the Python server and the Swift client.</p>
 <ul>
   <li><a href="python-api/index.html">Python API reference</a> &mdash; <code>strength_coach</code> and <code>tools</code>, generated from docstrings with Sphinx.</li>
-  <li><a href="swift-api/documentation/index.html">Swift API reference</a> &mdash; StrengthCore, StrengthIntents and StrengthIntelligence, generated with DocC.</li>
+  <li><a href="swift-api/documentation/">Swift API reference</a> &mdash; StrengthCore, StrengthIntents and StrengthIntelligence, generated with DocC.</li>
 </ul>
 <p>Guides and architecture notes live in <a href="https://github.com/georgesdib/strength-app/tree/main/docs">the repository docs</a>.</p>
 </body>
