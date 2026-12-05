@@ -879,6 +879,13 @@ behaviour.
 | worker tests | `tests/test_ios_plan_requests.py` | `tests/test_ios_workflow.py` | They share the live-server fixture and the same concerns; a second file would duplicate the fixture. |
 | acceptance | simulator pass | built, unit-tested (71) and exercised live against a throwaway server | The live UI flow passed; the resolver was off, so its timing is still the ODROID benchmark rather than a measurement on this host. |
 
+**Additive 2026-12-05.** The issued plan may carry `injury_modified`
+(`applied`, the omitted slots and the omitted required patterns) when the resolver had to omit a
+slot with no eligible candidate; the plan stays startable and the client must show what was
+omitted. When no main lift is eligible, the request ends with `409 no_session_available` carrying
+`reasons` and `suggestions` in the body and in `details`; this is not retryable. Both fields are
+additive and optional.
+
 Client surface added: `PlanSettings`, `PlanRequestAck`, `PlansStateResponse`, `PlanProgress`;
 `IOSAPIClient.planState`; `AppModel` polling with the 1/2/5/10 s schedule, foreground
 reconciliation and the `generating` state; a Today settings sheet, generating card and Stop
