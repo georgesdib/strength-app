@@ -1270,10 +1270,7 @@ changing the answer format and the validation boundary first, and nothing here a
    linear (90 days = 732). Cutting them needs a window prefetch inside `readiness_score` with the
    same bit-exactness tests `compute_series` has. Not started; only worth it if the first turn
    after a data change still feels slow.
-4. **Record live provider experiments.** The 2026-12-05 checks spent ~140k tokens outside the web
-   route, so `run.llm_tokens` and the daily cap never saw them. Future experiments go through the
-   server or are recorded.
-5. **Portfolio submodule pointer** waits for an explicit consolidation instruction, per the
+4. **Portfolio submodule pointer** waits for an explicit consolidation instruction, per the
    standing rule.
 
 ### INT-7 — Siri, App Intents and Shortcuts (stable APIs only)
