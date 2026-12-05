@@ -874,9 +874,9 @@ dropped on 2026-12-01 at the owner's request, so no symptom route or intent is i
    enforceable surface.
 5. **Free quota only.** The paid or expanded Apple Intelligence path is deferred, not rejected. No
    fee-bearing call or purchase is made without a new owner decision.
-6. **Watch is out of scope.** watchOS 27.3 does not receive the Siri SDK, so there is no watch Siri
-   surface: the watch keeps its current stable intents at target 27.0, and snippets stay on the phone.
-   No watch intent is annotated, evaluated or accepted for Siri.
+6. **Watch keeps its own phrases.** The watch answers its own App Shortcut phrases at target 27.3;
+   `@AppIntent(.tool)` is unavailable on watchOS, so no watch intent is annotated, evaluated or
+   accepted as a Siri tool, and snippets stay on the phone.
 7. **Exclusions.** No onscreen entity donation, no cross-app actions, no MCP endpoint or tool
    catalogue exposed to Siri, and no EU availability claim. A privacy note enumerates the envelopes
    and write parameters Siri may see; no intent carries a symptom, a free-text note or a clinical
@@ -925,9 +925,9 @@ The set-identification, readiness-registry and settings/substitution confirmatio
 normative, and INT-14's labelled estimates are the only permitted model-computed numbers, never applied.
 The SDK-independent prework (skills bundle, validator, write-contract tests) may merge to
 `development` once its own CI is green; preview code, the target/SDK change, device acceptance and
-adoption stay gated. **Amended 2026-12-02 (watch):** watchOS 27.3 does not receive the Siri SDK;
-watch Siri is out of scope, the watch target stays at 27.0 and no watch intent is annotated or
-accepted for Siri.
+adoption stay gated. **Amended 2026-12-05 (watch):** the watch target is 27.3. The watch keeps answering its own App
+Shortcut phrases, and no watch intent is annotated or accepted as a Siri tool because that trait is
+unavailable on watchOS.
 
 ## ADR-INT-025 — Labelled model estimates on app surfaces
 
@@ -1086,7 +1086,7 @@ All of these were answered by the shipped work; none is open.
    own gated plan.
 9. **Siri AI adoption (INT-9):** `ADR-INT-024` was accepted 2026-12-04; the pass is implemented and
    device-accepted on the client's `development` branch (owner-confirmed 2026-12-05), including the
-   watchOS 27.3 target uplift, which adds no watch Siri surface. The Siri
+   watchOS 27.3 target uplift. The Siri
    estimate intent (9c) is accepted in `ADR-INT-026`. The readiness work is already delivered under
    ADR-INT-011's amendment.
 
