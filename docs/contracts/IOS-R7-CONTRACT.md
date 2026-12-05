@@ -373,7 +373,9 @@ override it.
   permission signal, and its absence is not permission either.
 - `status: error` fills `error: {code, message}`. `constraint_veto` means a stored constraint
   forbids the session the athlete asked for, so no plan is published (§4.4); `resolver_build_failed`
-  and `stale_date` are the other build outcomes.
+  and `stale_date` are the other build outcomes. `no_session_available` also carries the
+  `reasons` and `suggestions` persisted with the row (0090); both fields are optional, and a
+  client that predates them still reads the code and message.
 - No live row → `{"status": "none"}` with 200. Not a 404: "nothing pending" is a normal state.
   This is also what a plan past `plan_expires_at` returns: expiry removes a plan from the live set
   without deleting the row, so an hour-old workout is gone from the app but still auditable.
