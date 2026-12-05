@@ -1941,8 +1941,9 @@ INT-4c    withdrawn 2026-11-24 — PCC will not be integrated
 - **Delivery complete 2026-11-15:** INT-7 → INT-7b-1 → INT-7b-2 → INT-7b-3 → INT-7c all closed and
   owner-confirmed. INT-11 is closed, its two retrieval boundaries recorded as design consequences;
   INT-14 is Phase 0 and can start now;
-  INT-9's plan is drafted 2026-11-29 (including 9c, the accepted Siri estimate intent); SDK-independent
-  preparation may precede iOS 27.3, while implementation and adoption remain gated; INT-4c is withdrawn.
+  INT-9's plan was drafted 2026-11-29 (including 9c, the accepted Siri estimate intent) and its
+  adoption was owner-accepted and device-confirmed on 2026-12-05; it is on the client's
+  `development` branch, with only the watchOS 27.3 uplift open; INT-4c is withdrawn.
 - **Why this order.** INT-7 first: it is the smallest phase, it is what December's adoption annotates,
   and built to §7.6 it leaves nothing behind. 7b-1 next: the cheapest real channel proves the trigger,
   ordering, dedupe and failure isolation that the heavier channels reuse. 7b-2 then adds the HomeKit
