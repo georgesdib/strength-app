@@ -1245,8 +1245,13 @@ fetch happens. An ordinary turn is ~6.7k tokens; a fetched turn 12–14k.
 
 **Chaining (2026-12-05).** The bound is two fetches, not one: a chain the model cannot avoid —
 find the session, then read the prescription it was measured against — needs both, and the worst
-case is three model calls (~20k tokens). A request for the same capability and payload is answered
-rather than re-executed.
+case is three model calls (~21k tokens measured). A request for the same capability and payload is
+answered rather than re-executed; two fetches of the *same* capability with different payloads (two
+readiness windows) are kept side by side, each carrying the request that produced it. Verified
+against `deepseek-chat`: "was my session as hard as prescribed" fetched the session and the
+prescription (3 calls, 21k tokens, ~24 s); "compare readiness around my last deload" fetched the
+weekly review and readiness (3 calls, 21k tokens) and correctly abstained when no deload date was
+recorded.
 
 **Exclusions.** No chaining beyond two fetches, no write, no streaming, menu fixed at five
 capabilities.
