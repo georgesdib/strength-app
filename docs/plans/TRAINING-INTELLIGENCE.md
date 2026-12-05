@@ -1476,7 +1476,8 @@ confirmed the manual and Siri-spoken acceptance matrix on 2026-12-05, and the au
 gates one canonical phrase per tool (6/6 on the physical iPhone). `ADR-INT-024` was accepted
 2026-12-04. INT-14 (Phase 0) is delivered, and its labelled estimate contract is what 9c consumes. The
 watchOS 27.3 target uplift was applied on 2026-12-05, which also lets the watch use the described
-`ExerciseEntity`; the watch still has no Siri surface. The
+`ExerciseEntity`; the watch keeps its own App Shortcut phrases but has no Siri AI tool surface
+(re-verified 2026-12-05). The
 client build, tests and device acceptance are detailed in
 [`StrengthApp/docs/SIRI-AI-27.3-PLAN.md`](https://github.com/georgesdib/StrengthApp/blob/development/docs/SIRI-AI-27.3-PLAN.md)
 and its [acceptance record](https://github.com/georgesdib/StrengthApp/blob/development/docs/acceptance/device/17-int-9-siri-ai.md).
