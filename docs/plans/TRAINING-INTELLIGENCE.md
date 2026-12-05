@@ -1233,12 +1233,36 @@ database: an ordinary turn is one call; a drill-down is two calls, 20 tokens, an
 present in the second prompt. Tests: `tests/test_intelligence_chat_fetch.py` (six cases) and a
 drill-down case in the chat eval matrix.
 
+**Live evidence (2026-12-05).** Against `deepseek-chat`: the model fetched 3 of 3 drill-down
+questions and none of 5 ordinary ones, but only after two prompt defects were found and fixed — the
+fetch was offered only in the user prompt while the system prompt said to abstain, and the compacted
+marker was narrated rather than acted on. A fetched block also needed its own budget: at the dossier
+2,400 characters the prescription fetch returned a count and no items.
+
 **Cost.** The menu and index add ~2.7k characters to every turn (~700 tokens) whether or not a
-fetch happens.
+fetch happens. An ordinary turn is ~6.7k tokens; a fetched turn 12–14k.
 
 **Exclusions.** No chaining beyond one fetch, no write, no streaming, menu fixed at five
-capabilities. Widening the menu further, and measuring whether real questions over-fetch, remain
-open.
+capabilities.
+
+**Follow-ups (open, not scheduled).**
+
+1. **Menu widening — from evidence only.** Each addition is one table entry plus a case (~1 hour).
+   Add a capability when a real question returns "could not answer" for something that capability
+   would have covered; do not widen speculatively.
+2. **Two cheap query wins in the weekly review** — memoise the analytics `is_ready` pair (16
+   queries) and load `metric_definition` once instead of per day (7). ~12 % of a 0.55 s review,
+   ~1 hour, unblocked. `INT-5/6` refresh measurement: `8fb8eab` batched the readiness baseline
+   and is complete; nothing is actively rewriting that code.
+3. **Readiness per-day reads** — the remaining 66 queries in a weekly review are ~8 per day and
+   linear (90 days = 732). Cutting them needs a window prefetch inside `readiness_score` with the
+   same bit-exactness tests `compute_series` has. Not started; only worth it if the first turn
+   after a data change still feels slow.
+4. **Record live provider experiments.** The 2026-12-05 checks spent ~140k tokens outside the web
+   route, so `run.llm_tokens` and the daily cap never saw them. Future experiments go through the
+   server or are recorded.
+5. **Portfolio submodule pointer** waits for an explicit consolidation instruction, per the
+   standing rule.
 
 ### INT-7 — Siri, App Intents and Shortcuts (stable APIs only)
 
