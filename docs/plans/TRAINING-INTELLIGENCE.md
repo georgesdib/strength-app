@@ -335,7 +335,8 @@ Rules:
   strength-trend migration behind a readiness check) is implemented 2026-11-14 with parity and
   ODROID measurements recorded. **Milestone C** (weekly spinal exposures plus deload, outcomes and
   monitoring migration, with full-dataset parity and measured improvements) is also implemented.
-  Snapshots remain optional and deferred; the INT integration review is a follow-up. **C-1** is
+  Snapshots are closed as not needed (2026-12-05); reopen only with a measured report above its
+  target whose remaining cost is assembly rather than aggregate reads. **C-1** is
   complete: a systemd one-shot maintenance service and timer reconcile the derived build after a
   web-service restart, on boot, and every 15 minutes, replacing manual `analytics build` use.
 
@@ -1674,8 +1675,8 @@ no key or offline returns authoritative-only and no cache is consulted; the dete
 unchanged; no paid or expanded path is called.
 
 **Why 27.3 was the gate.** The preview symbols exist only in the 27.3 SDK, Apple states the API may
-change, and the owner had to install 27.3 before any of it could run or be accepted. The paid
-expanded path is deferred; the free quota is the only path in scope.
+change, and the owner had to install 27.3 before any of it could run or be accepted. The paid or
+expanded path is out of scope and not planned; the free quota is the only path.
 
 **Security and privacy.** No onscreen entity donation and no cross-app actions in this pass; no MCP
 endpoint, token or tool catalogue is exposed to Siri; no skill may override determinism. Siri AI is
@@ -2104,7 +2105,7 @@ Decision 19 was withdrawn on 2026-11-24 with INT-12; it is retained only as the 
 | 19 | Web search and RAG (INT-12): opt-in fixed-provider search with citations, and embeddings only if the INT-11 FTS baseline is insufficient | **withdrawn 2026-11-24** at the owner's request; not approved, not scheduled and no longer planned; MCP stays facts-only | `ADR-INT-021` (withdrawn) |
 | 20 | Today summary card (INT-13): two prose passages at the top of Today from the configured chat model, DeepSeek included | **accepted 2026-11-16** at the owner's request; amends INT-4d's "chat only" boundary for this surface, and plan data follows the existing chat consent toggle | `ADR-INT-022` (accepted; amended by decision 21) |
 | 21 | Daily coaching cue (INT-10/INT-13 amendment): one read-only server cue on Today for the reminder and the Today Nudge | **accepted 2026-11-29** at the owner's request; supersedes only the "no server call" and "client-only advice" clauses of decisions 17 and 20; no write, migration, external model or per-cue log | `ADR-INT-023` (accepted) |
-| 22 | Siri AI adoption (INT-9): raise the iPhone deployment to 27.3 (the watch followed to 27.3 on 2026-12-05 while keeping its own App Shortcut phrases), annotate the read-only intents in 9a and the write intents in 9b, add write intents for the confirmed contracts (the existing finish intent stays an open-finish action; a new finish intent collects sRPE; symptom logging dropped 2026-12-01), skills, `CardSnippet`, semantic Spotlight and `SiriEvaluations`; Python numbers are quoted, and INT-14's estimates are a separate labelled channel that is never applied; the paid path is deferred | **accepted 2026-12-04 (`ADR-INT-024`)**; implemented and device-accepted 2026-12-05 | `ADR-INT-024` (accepted) |
+| 22 | Siri AI adoption (INT-9): raise the iPhone deployment to 27.3 (the watch followed to 27.3 on 2026-12-05 while keeping its own App Shortcut phrases), annotate the read-only intents in 9a and the write intents in 9b, add write intents for the confirmed contracts (the existing finish intent stays an open-finish action; a new finish intent collects sRPE; symptom logging dropped 2026-12-01), skills, `CardSnippet`, semantic Spotlight and `SiriEvaluations`; Python numbers are quoted, and INT-14's estimates are a separate labelled channel that is never applied; the paid path is out of scope | **accepted 2026-12-04 (`ADR-INT-024`)**; implemented and device-accepted 2026-12-05 | `ADR-INT-024` (accepted) |
 | 23 | Labelled model estimates (INT-14, Phase 0; WP-A and WP-B implemented 2026-11-30): any model-computed number is allowed only inside a structured `estimates[]` channel, displayed beside the Python value with model/time provenance and never applied; the server warns on an ungrounded prose number instead of rejecting it, and adds the resolved authoritative value for allowlisted fields; chat uses the JSON envelope, `field` is a fixed allowlist, Today gains the block; per-surface toggle is opt-out | **accepted 2026-11-29** at the owner's request; WP-A and WP-B start together | `ADR-INT-025` (accepted) |
 | 24 | Siri estimate intent (INT-9c): a dedicated `ModelEstimateIntent` calls the configured model for a **fresh** estimate, never reuses or caches one, returns the authoritative value plus the labelled estimate, and falls back to authoritative-only on timeout/no key/offline; the one read-only-facing model-call exception; OS Siri consent is sufficient; v1 covers e1RM, readiness and prescribed load, other requests open the app | **accepted 2026-11-30** at the owner's request; implemented with INT-9 after 27.3 | `ADR-INT-026` (accepted) |
 

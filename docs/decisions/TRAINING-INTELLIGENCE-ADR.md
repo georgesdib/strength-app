@@ -329,6 +329,13 @@ session-details follow-up without further work. `get_session_details` remains `v
 is planned. No latency, metric, evidence or API change follows. Reopening it needs a new owner
 decision, not a revived follow-up.
 
+**Amendment 2026-12-05 — the cache option is closed.** No in-process intelligence cache was
+adopted. The proposed trigger was met, but profiling found the cost in host speed and specific
+capability work, and the owner accepted the T-1 latency budget instead. This is a closed
+optimisation decision, not a deferred work item; reopen only with a fresh measurement that a cache
+would address, and then under a new decision. Every call still reads the current database inside one
+read-only transaction.
+
 ## ADR-INT-011 — Stable App Intents now; Siri AI Developer Preview excluded
 
 **Context.** iOS 27.3 beta introduces a Siri AI Developer Preview (custom actions and content,
@@ -874,8 +881,9 @@ dropped on 2026-12-01 at the owner's request, so no symptom route or intent is i
    Siri, `ADR-INT-026` defines a dedicated estimate intent that calls the model afresh; its spoken
    label is best-effort because Apple's model writes the final sentence, and the app UI is the
    enforceable surface.
-5. **Free quota only.** The paid or expanded Apple Intelligence path is deferred, not rejected. No
-   fee-bearing call or purchase is made without a new owner decision.
+5. **Free quota only.** The paid or expanded Apple Intelligence path is out of scope and not planned
+   (amended 2026-12-05; it was earlier recorded as deferred). No fee-bearing call or purchase is
+   made without a new owner decision.
 6. **Watch keeps its own phrases.** The watch answers its own App Shortcut phrases at target 27.3;
    `@AppIntent(.tool)` is unavailable on watchOS, so no watch intent is annotated, evaluated or
    accepted as a Siri tool, and snippets stay on the phone.
