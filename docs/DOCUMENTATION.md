@@ -25,6 +25,11 @@ The portfolio repository (`georgesdib/strength-app`) is the canonical source of 
 
 Cross-repository documentation rendering lives in the portfolio repository. [`scripts/docs_pdf.py`](../scripts/docs_pdf.py) builds one PDF from the portfolio, backend and iOS documentation, grouping and labelling each repository; installation, usage and privacy rules are in [`DOCUMENTATION-PDF.md`](DOCUMENTATION-PDF.md). Component repositories must not keep a duplicate copy of this tool.
 
+The generated API reference follows the same rule: [`scripts/build-docs.sh`](../scripts/build-docs.sh)
+builds the server's Sphinx reference and the client's DocC reference together and serves them
+behind one landing page; the recipe, prerequisites and known pitfalls are in
+[`API-DOCS.md`](API-DOCS.md).
+
 Cross-repository backup tooling is portfolio-owned for the same reason: [`scripts/backup_app.py`](../scripts/backup_app.py) archives the portfolio, backend and iOS repositories together; scope, exclusions and restore steps are in [`BACKUP.md`](BACKUP.md). Components keep a pointer, not a copy.
 
 A component roadmap may remain local only when it is specifically the component's implementation-status authority and is coupled to that component's code, tests or tools. The backend `ROADMAP.md` is such an exception; it is not a second cross-repository roadmap. Portfolio documents must link to it rather than restating its active phase status.

@@ -35,6 +35,7 @@ The portfolio repository is the canonical home for shared project documentation 
 
 - [Combined documentation PDF](DOCUMENTATION-PDF.md) — build one repository-labelled PDF from the portfolio, backend and iOS documentation.
 - [`scripts/docs_pdf.py`](../scripts/docs_pdf.py) — canonical cross-repository PDF builder; supports `--list`, repository filters, private-note inclusion and a configurable output path.
+- [Generated API reference](API-DOCS.md) — one browsable site built from the Python docstrings (Sphinx) and the Swift DocC catalogs (DocC), assembled by [`scripts/build-docs.sh`](../scripts/build-docs.sh).
 
 ## Project tooling
 
