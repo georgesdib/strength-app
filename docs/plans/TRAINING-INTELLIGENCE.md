@@ -1245,6 +1245,12 @@ fetch happens. An ordinary turn is ~6.7k tokens; a fetched turn 12–14k.
 **Exclusions.** No chaining beyond one fetch, no write, no streaming, menu fixed at five
 capabilities.
 
+**Closed: streaming (2026-12-05).** Decided against, not deferred. The answer is a JSON envelope
+validated *after* it arrives: every digit is checked against the facts and malformed output is
+rejected. Streaming would display prose that has not been validated and cannot be retracted, which
+conflicts with the rule that the model never shows an unverified number. Revisiting it means
+changing the answer format and the validation boundary first, and nothing here asks for that.
+
 **Follow-ups (open, not scheduled).**
 
 1. **Menu widening — from evidence only.** Each addition is one table entry plus a case (~1 hour).
