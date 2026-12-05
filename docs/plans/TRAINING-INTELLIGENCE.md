@@ -1287,16 +1287,18 @@ shape the phase chose, recorded so they are not reopened as if they were oversig
 memoised for one review scope and `metric_definition` is loaded once per series instead of once
 per day. The weekly review fell from 1,023 → 541 ms direct and 896 → 623 ms MCP HTTP p95.
 
+**Delivered 2026-12-05: the readiness per-day prefetch.** `compute_series` now reads the merged
+day rows, contexts, overrides and effective registry rows once for the whole series. A weekly
+review issues 79 queries instead of 119 (readiness rows 8 → 3 per build, context/override 6 → 1,
+registry 12 → 2). Wall time was unchanged (~548 ms direct, within noise of 547 ms), so this is a
+database-load reduction, not a latency win; no further readiness query work is planned.
+
 **Follow-ups (open, not scheduled).**
 
 1. **Menu widening — from evidence only.** Each addition is one table entry plus a case (~1 hour).
    Add a capability when a real question returns "could not answer" for something that capability
    would have covered; do not widen speculatively.
-2. **Readiness per-day reads** — the remaining 66 queries in a weekly review are ~8 per day and
-   linear (90 days = 732). Cutting them needs a window prefetch inside `readiness_score` with the
-   same bit-exactness tests `compute_series` has. Not started; only worth it if the first turn
-   after a data change still feels slow.
-3. **Portfolio submodule pointer** waits for an explicit consolidation instruction, per the
+2. **Portfolio submodule pointer** waits for an explicit consolidation instruction, per the
    standing rule.
 
 ### INT-7 — Siri, App Intents and Shortcuts (stable APIs only)
