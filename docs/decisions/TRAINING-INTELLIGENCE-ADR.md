@@ -827,17 +827,18 @@ consent story remain in force.
 **Context.** INT-7 delivered stable App Intents with complete metadata, `IndexedEntity` Spotlight
 donations, reusable snippet views and side-effect-free `perform()`. ADR-INT-011 excluded the 27.3 Siri
 AI Developer Preview and made adoption additive after the OS ships. The owner's iPhone is the only
-Siri target (the watch app keeps its stable intents at 27.0), so backward compatibility is not a
-requirement. The preview adds tool intents, app
+Siri target (the watch app keeps its own intents, at target 27.3 since 2026-12-05), so backward
+compatibility is not a requirement. The preview adds tool intents, app
 skills, a semantic Spotlight index and `SiriEvaluations`, and the owner wants the full surface,
 including the workout writes and scheduled-deload choice that already exist. Symptom logging was
 dropped on 2026-12-01 at the owner's request, so no symptom route or intent is in scope.
 
 **Decision.**
 
-1. **Raise the iPhone deployment target to 27.3**; the watch stays at 27.0 because watchOS 27.3 does
-   not receive the Siri SDK. No `@available(iOS 27.3, *)` guards and no dual code path: the preview
-   symbols are used directly. The iPhone app no longer installs on older iOS versions.
+1. **Raise the iPhone deployment target to 27.3**; the watch followed to 27.3 on 2026-12-05, which
+   enables the described entity metadata there. No `@available(iOS 27.3, *)` guards and no dual code
+   path: the preview symbols are used directly. The iPhone app no longer installs on older iOS
+   versions.
 2. **Adopt the Siri surface in two steps.** 9a annotates the five **read-only** intents only and adds
    the `Skills.skillsbundle`, `CardSnippet` hosts, the 27.3 semantic Spotlight index with
    `URLRepresentableEntity` tap-through and a `SiriEvaluations` suite. No training mutation is
@@ -896,7 +897,7 @@ estimates into the authoritative fields: it would make the displayed number ambi
 applied silently. (6) Exposing MCP to Siri: Siri has no MCP client and the capability layer is
 reached through the app's intents.
 
-**Consequences.** The iPhone must run 27.3 (the watch stays at 27.0); the CI toolchain moves to
+**Consequences.** The iPhone and the watch must run 27.3; the CI toolchain moves to
 Xcode 27.3. The pass
 is one commit with no feature flag, because the deployment target already excludes older OS versions.
 Apple's preview API may change; if it does, the pass is revised before acceptance, and the throwaway
