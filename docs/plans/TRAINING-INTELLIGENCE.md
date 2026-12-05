@@ -1147,7 +1147,9 @@ shown.
 registered capability through the existing Null/OpenAI-compatible provider, validate the JSON
 against the envelope facts with advisory number warnings, and record a run trace. Daily token
 budget, a ten-capability evaluation harness, MCP parity and Phase 1b selector retirement are done.
-Multi-tool orchestration is deferred beyond INT-5 by owner decision.
+Multi-tool orchestration was deferred beyond INT-5 by owner decision; **INT-6b** later delivered a
+bounded version (up to two on-demand fetches through structured JSON). INT-5 itself remains one
+capability per call.
 
 **Scope.** `intelligence/model/` orchestration, `NarrativeProvider` with `NullProvider` and the
 existing OpenAI-compatible adapter, `IntelligenceClient` (`InProcessClient` / `MCPClient`), JSON
@@ -1178,11 +1180,13 @@ the repository with personal data.
 ### INT-6 — Conversational Training Intelligence (closed 2026-11-15)
 
 **Implementation status (2026-11-15): closed.** The Programme Intelligence Chat view posts up to 20
-session-only turns to `POST /api/intelligence/chat`; the server supplies a fresh six-capability fact
-dossier, with advisory number warnings, source capabilities, daily budget and no write. The
+session-only turns to `POST /api/intelligence/chat`; the server supplies a fresh seven-capability
+fact dossier, with advisory number warnings, source capabilities, daily budget and no write. The
 recent-ten-message window, 18k dossier cap, separate suggestions block and four-case multi-turn
-matrix are delivered. **Model tool calling is deferred/closed**: the provider stalled on it and the
-deterministic dossier covers the six core capabilities plus latest duration. Streaming is not planned. Chat tokens are
+matrix are delivered. **Model tool calling is deferred/closed**: the provider stalled on it.
+**INT-6b (2026-12-05)** added up to two on-demand fetches through structured JSON — not the
+tool-call protocol — so answers can reach one session's detail, a prescription's items, a readiness
+window or the full weekly review. Streaming is closed by decision (see INT-6b). Chat tokens are
 persisted in `run.llm_tokens` and count against the daily budget.
 
 **Status.** The iOS multi-turn surface is delivered as INT-4b (2026-11-15); the model choice INT-4c
@@ -2006,7 +2010,9 @@ INT-4c    withdrawn 2026-11-24 — PCC will not be integrated
 - INT-4b (on-device chat) and INT-4d (DeepSeek chat) are delivered. INT-4e (plan-aware chat and
   suggestions) is delivered. INT-4c (PCC model choice) was withdrawn on 2026-11-24 because the owner
   will not integrate PCC; INT-5 delivered the server narrative track.
-  INT-6 is closed (2026-11-15): its iOS surface is INT-4b and its server/web chat uses the deterministic dossier; tool calling and streaming are deferred.
+  INT-6 is closed (2026-11-15): its iOS surface is INT-4b and its server/web chat uses the
+  deterministic dossier. INT-6b (2026-12-05) adds up to two on-demand fetches through structured
+  JSON; the tool-call protocol and streaming are not part of the surface.
 - INT-1b is a split of the original INT-1 scope, not a new capability; INT-2 does not depend on it,
   so either order is safe after INT-1.
 - INT-3 is the first user-visible feature and the first API change.
