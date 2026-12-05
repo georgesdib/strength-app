@@ -1374,11 +1374,12 @@ Two literal phrases cover the fixed windows a phrase can match ("... over the la
 an App Shortcut phrase cannot carry a free-form number.
 
 **Closed 2026-11-15**, owner-confirmed on the physical iPhone (Release build at `0697889`): every
-read-only phrase routes to the app and answers, and the snippets render. Two items are recorded as
-deferred rather than passed in `StrengthApp/DEVICE-ACCEPTANCE.md`: **Spotlight** does not surface the
-donated exercises on the owner's device (accepted deferral), and the offline/unpaired dialog was not
-exercised. An arbitrary "last N weeks" phrase still needs an enum plus
-`AppShortcutParameterPresentation`, and a Spotlight tap still needs `URLRepresentableEntity`.
+read-only phrase routes to the app and answers, and the snippets render. Two items were not passed
+in `StrengthApp/DEVICE-ACCEPTANCE.md`: **Spotlight** did not surface the donated exercises on the
+owner's device — **closed 2026-12-05 as not pursued**; the index remains best-effort and no
+Spotlight tap support is planned (`URLRepresentableEntity` is not implemented). The offline/unpaired
+dialog was not exercised. An arbitrary "last N weeks" phrase still needs an enum plus
+`AppShortcutParameterPresentation`.
 
 ### INT-7b — Workout lifecycle surfaces: Action button, HomeKit scenes and Shortcuts (owner-requested 2026-11-15)
 
