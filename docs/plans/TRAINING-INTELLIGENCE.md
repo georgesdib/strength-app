@@ -1227,8 +1227,9 @@ the fetched block replacing its compacted twin so one capability never appears t
 endpoint, no client change: `tools` already lists the capabilities that produced facts.
 
 **Acceptance evidence.** A refused, invalid or failed request falls back to the dossier answer in
-the same turn; at most one fetch runs; both calls are charged to `run.llm_tokens`; the session
-index carries ids but never enters the answer facts. Measured on the ODROID against the live
+the same turn; up to two fetches run, a repeat of the same capability and payload is not
+re-executed, and the menu is withdrawn at the cap; every call is charged to `run.llm_tokens` (the
+worst case is three calls); the session index carries ids but never enters the answer facts. Measured on the ODROID against the live
 database: an ordinary turn is one call; a drill-down is two calls, 20 tokens, and the fetched block
 present in the second prompt. Tests: `tests/test_intelligence_chat_fetch.py` (six cases) and a
 drill-down case in the chat eval matrix.
@@ -1242,7 +1243,12 @@ marker was narrated rather than acted on. A fetched block also needed its own bu
 **Cost.** The menu and index add ~2.7k characters to every turn (~700 tokens) whether or not a
 fetch happens. An ordinary turn is ~6.7k tokens; a fetched turn 12–14k.
 
-**Exclusions.** No chaining beyond one fetch, no write, no streaming, menu fixed at five
+**Chaining (2026-12-05).** The bound is two fetches, not one: a chain the model cannot avoid —
+find the session, then read the prescription it was measured against — needs both, and the worst
+case is three model calls (~20k tokens). A request for the same capability and payload is answered
+rather than re-executed.
+
+**Exclusions.** No chaining beyond two fetches, no write, no streaming, menu fixed at five
 capabilities.
 
 **Closed: streaming (2026-12-05).** Decided against, not deferred. The answer is a JSON envelope
