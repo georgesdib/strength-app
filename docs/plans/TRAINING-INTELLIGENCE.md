@@ -881,7 +881,8 @@ are registered and exposed over MCP: the INT-1 tools plus `get_exercise_progress
 `get_readiness_history`, `get_adherence_analysis`, `get_prescription`, `get_vbt_analysis`,
 `get_programme_block_summary` and `compare_training_periods`. Every value comes from its owning
 service; the only arithmetic added is the difference between two owner outputs in
-`compare_training_periods`. Evidence arrays remain empty where owners do not emit evidence.
+`compare_training_periods`. Every aggregate capability emits owner-sourced evidence items as of
+2026-12-05; policy-only facts (deload, programme header) carry no item.
 `get_weekly_review_data` is not a separate capability: the weekly review package is INT-3, which
 composes these (closed 2026-11-15). MCP tool schemas spell date bounds `start`/`end` (`from` is a Python keyword); the
 capability API keeps `from`/`to`. Implementation detail, limits and the development-machine timings
