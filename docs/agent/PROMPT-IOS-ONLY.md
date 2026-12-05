@@ -53,11 +53,13 @@ xcodebuild test \
   -project StrengthApp.xcodeproj \
   -scheme StrengthApp \
   -destination 'platform=iOS Simulator,id=<simulator-id>' \
+  -derivedDataPath .build/DerivedData \
   -only-testing:StrengthAppTests/RELEVANT_TEST_CLASS \
   2>&1 | tail -100
 ```
 
-See StrengthApp/docs/AGENT-WORKFLOWS.md and AGENT-LIVE-TESTS.md for the
+Reuse the single shared derived-data path `.build/DerivedData` (StrengthApp/scripts/derived-data.sh);
+do not invent per-task paths. See StrengthApp/docs/AGENT-WORKFLOWS.md and AGENT-LIVE-TESTS.md for the
 DEVELOPER_DIR, pseudo-terminal and disposable-server setup.
 
 ## Shared documentation architecture (required)
