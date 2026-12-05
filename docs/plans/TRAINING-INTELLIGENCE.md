@@ -1475,7 +1475,8 @@ owner approved. The owner
 confirmed the manual and Siri-spoken acceptance matrix on 2026-12-05, and the automated read-only suite
 gates one canonical phrase per tool (6/6 on the physical iPhone). `ADR-INT-024` was accepted
 2026-12-04. INT-14 (Phase 0) is delivered, and its labelled estimate contract is what 9c consumes. The
-separate watchOS 27.3 target uplift remains open; the watch stays on 27.0 and has no Siri surface. The
+watchOS 27.3 target uplift was applied on 2026-12-05, which also lets the watch use the described
+`ExerciseEntity`; the watch still has no Siri surface. The
 client build, tests and device acceptance are detailed in
 [`StrengthApp/docs/SIRI-AI-27.3-PLAN.md`](https://github.com/georgesdib/StrengthApp/blob/development/docs/SIRI-AI-27.3-PLAN.md)
 and its [acceptance record](https://github.com/georgesdib/StrengthApp/blob/development/docs/acceptance/device/17-int-9-siri-ai.md).
@@ -1943,8 +1944,8 @@ INT-4c    withdrawn 2026-11-24 — PCC will not be integrated
   owner-confirmed. INT-11 is closed, its two retrieval boundaries recorded as design consequences;
   INT-14 is Phase 0 and can start now;
   INT-9's plan was drafted 2026-11-29 (including 9c, the accepted Siri estimate intent) and its
-  adoption was owner-accepted and device-confirmed on 2026-12-05; it is on the client's
-  `development` branch, with only the watchOS 27.3 uplift open; INT-4c is withdrawn.
+  adoption was owner-accepted and device-confirmed on 2026-12-05, including the watchOS 27.3 uplift;
+  it is on the client's `development` branch; INT-4c is withdrawn.
 - **Why this order.** INT-7 first: it is the smallest phase, it is what December's adoption annotates,
   and built to §7.6 it leaves nothing behind. 7b-1 next: the cheapest real channel proves the trigger,
   ordering, dedupe and failure isolation that the heavier channels reuse. 7b-2 then adds the HomeKit
