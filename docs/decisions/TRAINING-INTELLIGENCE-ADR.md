@@ -9,8 +9,9 @@ by decision 16 for the Shortcuts start/finish pair), and ADR-INT-017 is accepted
 (INT-10, the local daily reminder nudge) is accepted 2026-11-16 and amended 2026-11-29 by
 ADR-INT-023 (server-authored daily coaching cue), as are ADR-INT-020 (INT-11, Explain the System) and
 ADR-INT-022 (INT-13, the Today summary card, also amended by ADR-INT-023); ADR-INT-021 (INT-12, web
-search and RAG) was **withdrawn on 2026-11-24** at the owner's request. The one open item is INT-9's
-adoption pass, which needs a new ADR once iOS 27.3 lands.
+search and RAG) was **withdrawn on 2026-11-24** at the owner's request. INT-9's adoption pass was
+accepted as ADR-INT-024 on 2026-12-04, and the client work is implemented and device-accepted on
+`development` (2026-12-05); its watchOS 27.3 target uplift remains open.
 **Canonical location:** this file, in the portfolio repository. It records decisions that span the
 backend, the iOS client and the MCP surface. Backend-only decisions remain in
 [`docs/DECISIONS.md`](https://github.com/georgesdib/strength-training-app/blob/development/docs/DECISIONS.md)
@@ -1083,8 +1084,9 @@ All of these were answered by the shipped work; none is open.
    overview and INT-5.
 8. **Constrained proposer (`DEC-LLM-09`):** deferred/unscheduled, as ADR-INT-013 records; it needs its
    own gated plan.
-9. **Siri AI adoption (INT-9):** plan drafted 2026-11-29 and `ADR-INT-024` proposed; adoption still
-   needs the 27.3 install and the owner's acceptance. The Siri
+9. **Siri AI adoption (INT-9):** `ADR-INT-024` was accepted 2026-12-04; the pass is implemented and
+   device-accepted on the client's `development` branch (owner-confirmed 2026-12-05), with the
+   watchOS 27.3 target uplift still open. The Siri
    estimate intent (9c) is accepted in `ADR-INT-026`. The readiness work is already delivered under
    ADR-INT-011's amendment.
 

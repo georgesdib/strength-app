@@ -1468,13 +1468,16 @@ workstream. `DEC-LLM-09` was withdrawn on 2026-11-17; any future write path need
 
 ### INT-9 — Siri AI adoption pass (plan drafted 2026-11-29; gated on iOS 27.3)
 
-**Status.** SDK-independent preparation may proceed before 27.3 on the matching client
-`siri-intelligence` branch. 27.3-specific implementation and adoption have not started; they require
-Xcode 27.3, iOS 27.3 on the owner's iPhone (the watch is not a Siri target), and acceptance of
-`ADR-INT-024`. INT-14 (Phase 0) is delivered, and its labelled estimate
-contract is what 9c consumes. The matching StrengthApp branch carries the client plan; no preview code
-merges to `development`/`main` until the gate (documentation does). The client build, tests and device acceptance are detailed in
-[`StrengthApp/docs/SIRI-AI-27.3-PLAN.md`](https://github.com/georgesdib/StrengthApp/blob/development/docs/SIRI-AI-27.3-PLAN.md).
+**Status (amended 2026-12-05): implemented and device-accepted.** The 27.3 build, the read-only and
+write intent surfaces, the skills bundle, the Spotlight entity index and the `SiriEvaluations` suite are
+on `development`; the `siri-intelligence` branch was merged there and deleted on 2026-12-05. The owner
+confirmed the manual and Siri-spoken acceptance matrix on 2026-12-05, and the automated read-only suite
+gates one canonical phrase per tool (6/6 on the physical iPhone). `ADR-INT-024` was accepted
+2026-12-04. INT-14 (Phase 0) is delivered, and its labelled estimate contract is what 9c consumes. The
+separate watchOS 27.3 target uplift remains open; the watch stays on 27.0 and has no Siri surface. The
+client build, tests and device acceptance are detailed in
+[`StrengthApp/docs/SIRI-AI-27.3-PLAN.md`](https://github.com/georgesdib/StrengthApp/blob/development/docs/SIRI-AI-27.3-PLAN.md)
+and its [acceptance record](https://github.com/georgesdib/StrengthApp/blob/development/docs/acceptance/device/17-int-9-siri-ai.md).
 
 **Decision.** The owner's iPhone is the only Siri target, so its deployment target moves from 27.0 to
 27.3 while the watch stays at 27.0 (watchOS 27.3 does not receive the Siri SDK); the preview symbols
@@ -1919,8 +1922,9 @@ INT-13    closed 2026-11-17 — Today summary card (iOS only; owner-closed witho
           shipped in StrengthApp v2.0)
 INT-14    implemented 2026-11-30 — Phase 0; WP-A server/web and WP-B iOS
 INT-9c    accepted 2026-11-30 — Siri estimate intent; gated with INT-9
-INT-9     plan drafted 2026-11-29 — SDK-independent preparation may proceed on `siri-intelligence`;
-          27.3-specific implementation and adoption remain gated on iOS 27.3 and the adoption gate
+INT-9     implemented and device-accepted 2026-12-05 — Siri AI adoption on `development`; owner
+          confirmed the manual and Siri-spoken matrix and the read-only suite passes on the iPhone;
+          the watchOS 27.3 target uplift remains open (client-side)
 INT-4c    withdrawn 2026-11-24 — PCC will not be integrated
 ```
 
