@@ -74,6 +74,10 @@ Four details keep the builder correct:
 - Client: [`README.md`](https://github.com/georgesdib/StrengthApp/blob/development/README.md) owns the
   DocC catalog descriptions, under `StrengthCore/Sources/{StrengthCore,StrengthIntents,StrengthIntelligence}/*.docc`.
 
+The rendered pages are also bundled into the combined documentation PDF
+([`DOCUMENTATION-PDF.md`](DOCUMENTATION-PDF.md)): Sphinx module pages as HTML, and the DocC catalog
+articles and topic lists rendered from the site's JSON.
+
 Docstrings and DocC comments are the source of truth; regenerate the reference after changing
 either. Component build procedures stay in the component repository — this page documents only the
 combined build.

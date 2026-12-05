@@ -14,6 +14,14 @@ by repository in the PDF: each repository gets a full-page divider, its own
 contents group, a source badge and a running page header. Links between bundled
 documents become internal PDF links.
 
+When the generated reference sites exist (build them with
+'scripts/build-docs.sh'), the bundle also carries their pages: the Sphinx module
+pages from 'strength-training-app/dist/python-api/' and the DocC catalog
+articles and topic lists from 'dist/swift-api/'. DocC's HTML is a JavaScript
+shell, so those pages are rendered from the RenderNode JSON the site serves
+rather than from the served HTML. Skip them with '--no-api-reference', or add
+every DocC symbol page with '--api-symbols'.
+
 Run from the portfolio repository root:
 
     python3 scripts/docs_pdf.py                  # write the default PDF
@@ -38,6 +46,7 @@ from __future__ import annotations
 
 import argparse
 import html
+import json
 import re
 import sys
 from dataclasses import dataclass
@@ -145,6 +154,316 @@ class Document:
     def display_path(self) -> str:
         """Return the repository-labelled path shown in the PDF and contents list."""
         return f"{self.repo.path.name}/{self.relative}"
+
+
+@dataclass(frozen=True)
+class ApiPage:
+    """One page of a generated API reference, ready to embed in the bundle.
+
+    Sphinx pages arrive as HTML; DocC pages are rendered from the RenderNode
+    JSON that the static site serves, because DocC's HTML is a JavaScript shell
+    with no content in it.
+    """
+
+    key: str
+    title: str
+    repo_key: str
+    group: str
+    source: str
+    body_html: str
+
+    @property
+    def section_id(self) -> str:
+        """Return the HTML id used for the page's PDF anchor."""
+        return f"api-{self.key}"
+
+
+SPHINX_MAIN_RE = re.compile(r'<div class="body" role="main">')
+DIV_TAG_RE = re.compile(r"<div\b|</div\s*>", re.IGNORECASE)
+HEADERLINK_RE = re.compile(r'<a class="headerlink"[^>]*>.*?</a>', re.DOTALL)
+HTML_TAG_RE = re.compile(r"<[^>]+>")
+ID_RE = re.compile(r'\bid="([^"]+)"')
+HREF_RE = re.compile(r'href="([^"]+)"')
+
+PYTHON_API_RELATIVE = Path("strength-training-app") / "dist" / "python-api"
+SWIFT_API_RELATIVE = Path("dist") / "swift-api"
+SWIFT_MODULES = ("StrengthCore", "StrengthIntents", "StrengthIntelligence")
+
+
+def _slug(text: str) -> str:
+    """Return a lowercase, hyphen-separated slug for *text*."""
+    return re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")
+
+
+def _text_of(fragment: str) -> str:
+    """Return the plain text of an HTML fragment, whitespace-normalised."""
+    return " ".join(html.unescape(HTML_TAG_RE.sub(" ", fragment)).split())
+
+
+def _inner_div(page: str, pattern: re.Pattern[str]) -> str:
+    """Return the contents of the div matched by *pattern*, balancing nested divs."""
+    match = pattern.search(page)
+    if match is None:
+        return ""
+    start = match.end()
+    depth = 1
+    for tag in DIV_TAG_RE.finditer(page, start):
+        depth += -1 if tag.group(0).startswith("</") else 1
+        if depth == 0:
+            return page[start : tag.start()]
+    return page[start:]
+
+
+def _rewrite_page_links(body: str, key: str, pages: dict[str, str]) -> str:
+    """Point links between generated pages at their PDF anchors."""
+    def replace(match: re.Match[str]) -> str:
+        target = match.group(1)
+        if target.startswith("#"):
+            return f'href="#{key}-{target[1:]}"'
+        if target.startswith("//") or SCHEME_RE.match(target):
+            return match.group(0)
+        page, _, fragment = target.partition("#")
+        destination = pages.get(page.rpartition("/")[2])
+        if destination is None:
+            return match.group(0)
+        anchor = f"-{fragment}" if fragment else ""
+        return f'href="#{destination}{anchor}"'
+
+    return HREF_RE.sub(replace, body)
+
+
+def _prefix_ids(body: str, key: str) -> str:
+    """Prefix every HTML id so ids stay unique across the bundle."""
+    return ID_RE.sub(lambda match: f'id="{key}-{match.group(1)}"', body)
+
+
+def collect_python_api(root: Path = ROOT) -> list[ApiPage]:
+    """Return the Sphinx module pages from the generated Python reference.
+
+    Each page under 'generated/' becomes one bundle page; the Sphinx navigation,
+    search box and permalink markers are dropped, and links between module pages
+    become internal PDF links.
+    """
+    generated = Path(root) / PYTHON_API_RELATIVE / "generated"
+    if not generated.is_dir():
+        return []
+    files = sorted(generated.glob("*.html"))
+    keys = {path.name: f"python-api-{_slug(path.stem)}" for path in files}
+    pages: list[ApiPage] = []
+    for path in files:
+        page_html = path.read_text(encoding="utf-8", errors="replace")
+        body = _inner_div(page_html, SPHINX_MAIN_RE)
+        if not body.strip():
+            continue
+        key = keys[path.name]
+        body = HEADERLINK_RE.sub("", body)
+        heading = re.search(r"<h1[^>]*>(.*?)</h1>", body, re.DOTALL)
+        title = _text_of(heading.group(1)) if heading else path.stem
+        body = re.sub(r"<h1\b[^>]*>.*?</h1>", "", body, count=1, flags=re.DOTALL)
+        body = _rewrite_page_links(body, key, keys)
+        body = _prefix_ids(body, key)
+        pages.append(
+            ApiPage(
+                key=key,
+                title=title or path.stem,
+                repo_key="server",
+                group="Python API reference",
+                source=path.relative_to(Path(root)).as_posix(),
+                body_html=body,
+            )
+        )
+    return pages
+
+
+def _docc_inline(nodes, references: dict, links: dict[str, str]) -> str:
+    """Render DocC inline content as HTML."""
+    parts: list[str] = []
+    for node in nodes or []:
+        kind = node.get("type")
+        if kind == "text":
+            parts.append(html.escape(node.get("text", "")))
+        elif kind == "codeVoice":
+            parts.append(f'<code>{html.escape(node.get("code", ""))}</code>')
+        elif kind in ("emphasis", "strong"):
+            tag = "em" if kind == "emphasis" else "strong"
+            inner = _docc_inline(node.get("inlineContent"), references, links)
+            parts.append(f"<{tag}>{inner}</{tag}>")
+        elif kind == "reference":
+            identifier = node.get("identifier", "")
+            entry = references.get(identifier, {})
+            label = entry.get("title") or node.get("title") or identifier
+            target = links.get(identifier)
+            escaped = html.escape(label)
+            parts.append(f'<a href="#{target}">{escaped}</a>' if target else escaped)
+        elif kind == "link":
+            label = node.get("title") or node.get("destination", "")
+            parts.append(f'<span class="ref">{html.escape(label)}</span>')
+    return "".join(parts)
+
+
+def _docc_blocks(blocks, references: dict, links: dict[str, str]) -> str:
+    """Render DocC content blocks as HTML."""
+    parts: list[str] = []
+    for block in blocks or []:
+        kind = block.get("kind")
+        if kind == "paragraph":
+            parts.append(
+                f"<p>{_docc_inline(block.get('inlineContent'), references, links)}</p>"
+            )
+        elif kind == "heading":
+            level = min(6, max(2, int(block.get("level", 2))))
+            parts.append(f"<h{level}>{html.escape(block.get('text', ''))}</h{level}>")
+        elif kind == "codeListing":
+            code = "\n".join(block.get("code", []))
+            parts.append(f"<pre><code>{html.escape(code)}</code></pre>")
+        elif kind in ("unorderedList", "orderedList"):
+            tag = "ul" if kind == "unorderedList" else "ol"
+            items = "".join(
+                f"<li>{_docc_blocks(item.get('content'), references, links)}</li>"
+                for item in block.get("items", [])
+            )
+            parts.append(f"<{tag}>{items}</{tag}>")
+        elif kind == "aside":
+            parts.append(
+                f"<blockquote>{_docc_blocks(block.get('content'), references, links)}</blockquote>"
+            )
+        elif kind == "termList":
+            terms = "".join(
+                f"<dt>{_docc_inline(item.get('term', {}).get('inlineContent'), references, links)}</dt>"
+                f"<dd>{_docc_blocks(item.get('definition', {}).get('content'), references, links)}</dd>"
+                for item in block.get("items", [])
+            )
+            parts.append(f"<dl>{terms}</dl>")
+    return "".join(parts)
+
+
+def _docc_topics(data: dict, references: dict, links: dict[str, str]) -> str:
+    """Render a DocC page's topic sections as grouped symbol lists."""
+    parts: list[str] = []
+    for section in data.get("topicSections", []):
+        entries = []
+        for identifier in section.get("identifiers", []):
+            entry = references.get(identifier, {})
+            name = html.escape(entry.get("title") or identifier.rpartition("/")[2])
+            abstract = _docc_inline(entry.get("abstract"), references, links)
+            target = links.get(identifier)
+            label = f'<a href="#{target}"><code>{name}</code></a>' if target else f"<code>{name}</code>"
+            entries.append(f"<li>{label}{' &mdash; ' + abstract if abstract else ''}</li>")
+        if entries:
+            parts.append(
+                f"<h3>{html.escape(section.get('title', 'Topics'))}</h3>"
+                f'<ul class="api-symbols">{"".join(entries)}</ul>'
+            )
+    return "".join(parts)
+
+
+def _docc_page_body(data: dict, references: dict, links: dict[str, str]) -> str:
+    """Render one DocC RenderNode as HTML."""
+    parts: list[str] = []
+    abstract = _docc_inline(data.get("abstract"), references, links)
+    if abstract:
+        parts.append(f'<p class="abstract">{abstract}</p>')
+    for section in data.get("primaryContentSections", []):
+        kind = section.get("kind")
+        if kind == "declarations":
+            for declaration in section.get("declarations", []):
+                signature = "".join(token.get("text", "") for token in declaration.get("tokens", []))
+                parts.append(f'<pre><code>{html.escape(signature)}</code></pre>')
+        elif kind == "content":
+            parts.append(_docc_blocks(section.get("content"), references, links))
+        elif kind == "parameters":
+            rows = "".join(
+                f"<dt>{html.escape(parameter.get('name', ''))}</dt>"
+                f"<dd>{_docc_blocks(parameter.get('content'), references, links)}</dd>"
+                for parameter in section.get("parameters", [])
+            )
+            parts.append(f"<h3>Parameters</h3><dl>{rows}</dl>")
+    parts.append(_docc_topics(data, references, links))
+    return "".join(parts)
+
+
+def collect_swift_api(root: Path = ROOT, include_symbols: bool = False) -> list[ApiPage]:
+    """Return the DocC pages from the generated Swift reference.
+
+    The curated catalog articles and each module's topic list are always
+    included. Symbol pages are opt-in ('include_symbols') because the package
+    has thousands of them and they would dominate the printed bundle.
+    """
+    data_dir = Path(root) / SWIFT_API_RELATIVE / "data" / "documentation"
+    if not data_dir.is_dir():
+        return []
+
+    nodes: list[tuple[Path, dict]] = []
+    for module in SWIFT_MODULES:
+        module_file = data_dir / f"{module}.json"
+        if not module_file.is_file():
+            continue
+        nodes.append((module_file, json.loads(module_file.read_text(encoding="utf-8"))))
+        for page_file in sorted((data_dir / module.lower()).glob("*.json")):
+            data = json.loads(page_file.read_text(encoding="utf-8"))
+            if data.get("metadata", {}).get("role") == "symbol" and not include_symbols:
+                continue
+            nodes.append((page_file, data))
+
+    def module_of(data: dict, path: Path) -> str:
+        """Return the module name for a DocC page."""
+        modules = data.get("metadata", {}).get("modules") or []
+        if modules:
+            return str(modules[0].get("name", ""))
+        return "StrengthCore" if path.parent == data_dir else path.parent.name
+
+    links: dict[str, str] = {}
+    keys: list[str] = []
+    for path, data in nodes:
+        raw_identifier = data.get("identifier")
+        identifier = (
+            raw_identifier.get("url", "")
+            if isinstance(raw_identifier, dict)
+            else str(raw_identifier or "")
+        )
+        title = data.get("metadata", {}).get("title") or path.stem
+        base = f"docc-{_slug(module_of(data, path))}-{_slug(identifier.rpartition('/')[2] or title)}"
+        key = base
+        counter = 2
+        while key in keys:
+            key = f"{base}-{counter}"
+            counter += 1
+        keys.append(key)
+        if identifier:
+            links[identifier] = key
+
+    pages: list[ApiPage] = []
+    for (path, data), key in zip(nodes, keys):
+        pages.append(
+            ApiPage(
+                key=key,
+                title=data.get("metadata", {}).get("title") or path.stem,
+                repo_key="ios",
+                group=f"Swift API reference ({module_of(data, path)})",
+                source=path.relative_to(Path(root)).as_posix(),
+                body_html=_docc_page_body(data, data.get("references", {}), links),
+            )
+        )
+    return pages
+
+
+def collect_api_pages(
+    root: Path = ROOT,
+    repos: tuple[Repo, ...] | list[Repo] | None = None,
+    include_swift_symbols: bool = False,
+) -> list[ApiPage]:
+    """Return every generated API page for the selected repositories.
+
+    Pages are returned only for repositories whose generated site exists below
+    *root*; build them with 'scripts/build-docs.sh' first.
+    """
+    selected = {repo.key for repo in (repos if repos is not None else default_repos(root))}
+    pages: list[ApiPage] = []
+    if "server" in selected:
+        pages.extend(collect_python_api(root))
+    if "ios" in selected:
+        pages.extend(collect_swift_api(root, include_symbols=include_swift_symbols))
+    return pages
 
 
 def _plain_title(text: str) -> str:
@@ -384,17 +703,25 @@ def _repo_divider(repo: Repo, index: int, total: int, count: int) -> str:
     """
 
 
-def build_html(documents: list[Document], title: str = DEFAULT_TITLE) -> str:
+def build_html(
+    documents: list[Document],
+    title: str = DEFAULT_TITLE,
+    api_pages: tuple[ApiPage, ...] | list[ApiPage] = (),
+) -> str:
     """Build one self-contained HTML document, ready for WeasyPrint.
 
     Documents are grouped by repository. Each group gets a divider page, a
     contents heading and a source badge so the three repositories are visually
-    distinct in the rendered PDF.
+    distinct in the rendered PDF. Generated API reference pages follow their
+    repository's Markdown documents, each with its own contents group.
     """
     grouped: dict[str, list[Document]] = {}
     for document in documents:
         grouped.setdefault(document.repo.key, []).append(document)
     repo_order = [docs[0].repo for docs in grouped.values()]
+    api_by_repo: dict[str, list[ApiPage]] = {}
+    for page in api_pages:
+        api_by_repo.setdefault(page.repo_key, []).append(page)
 
     toc_groups: list[str] = []
     for repo in repo_order:
@@ -406,11 +733,26 @@ def build_html(documents: list[Document], title: str = DEFAULT_TITLE) -> str:
             f'<span class="toc-path">{html.escape(document.display_path)}</span></a></li>'
             for document in docs
         )
+        api_entries = "".join(
+            f'<li><a href="#{page.section_id}">'
+            f'<span class="toc-title">{html.escape(page.title)}</span>'
+            f'<span class="toc-path">{html.escape(page.source)}</span></a></li>'
+            for page in api_by_repo.get(repo.key, [])
+        )
+        api_block = ""
+        if api_entries:
+            api_block = (
+                f'<div class="toc-api toc-group-{key}">'
+                f'<h4 class="toc-api-title">API reference'
+                f'<span class="toc-count">{len(api_by_repo[repo.key])} '
+                f'{_plural(len(api_by_repo[repo.key]), "page")}</span></h4>'
+                f'<ol class="toc-list toc-api-list">{api_entries}</ol></div>'
+            )
         toc_groups.append(
             f'<div class="toc-group toc-group-{key}">'
             f'<h3 class="toc-repo"><a href="#repo-{key}">{html.escape(repo.label)}</a>'
             f'<span class="toc-count">{len(docs)} {_plural(len(docs), "document")}</span></h3>'
-            f'<ol class="toc-list">{entries}</ol></div>'
+            f'<ol class="toc-list">{entries}</ol>{api_block}</div>'
         )
 
     sections: list[str] = []
@@ -431,6 +773,24 @@ def build_html(documents: list[Document], title: str = DEFAULT_TITLE) -> str:
                 f'<span class="source-path">{html.escape(document.display_path)}</span>'
                 f"</div>{body}</section>"
             )
+        api = api_by_repo.get(repo.key, [])
+        if api:
+            sections.append(
+                f'<section class="api-divider repo-{key}" id="api-group-{key}">'
+                f'<h1>{html.escape(api[0].group)}</h1>'
+                f'<p>Generated reference bundled from {len(api)} '
+                f'{_plural(len(api), "page")} of the rendered documentation site.</p>'
+                f"</section>"
+            )
+            for page in api:
+                sections.append(
+                    f'<section class="doc api-page repo-{key}" id="{page.section_id}">'
+                    f'<div class="source">'
+                    f'<span class="source-repo">{html.escape(page.group)}</span>'
+                    f'<span class="source-path">{html.escape(page.source)}</span>'
+                    f'</div><h1 class="api-title">{html.escape(page.title)}</h1>'
+                    f"{page.body_html}</section>"
+                )
 
     badges = "".join(
         f'<span class="cover-repo repo-{_repo_css_class(repo.key)}">'
@@ -439,6 +799,9 @@ def build_html(documents: list[Document], title: str = DEFAULT_TITLE) -> str:
         f"</span>"
         for repo in repo_order
     )
+    api_note = (
+        f" and {len(api_pages)} {_plural(len(api_pages), 'API page')}" if api_pages else ""
+    )
     cover = f"""
     <section class="cover">
       <div class="cover-kicker">Documentation bundle</div>
@@ -446,9 +809,9 @@ def build_html(documents: list[Document], title: str = DEFAULT_TITLE) -> str:
       <p class="cover-copy">One searchable PDF drawn from the portfolio, Python server and iOS
       client repositories. Each repository has its own divider, contents group and page header.</p>
       <div class="cover-repos">{badges}</div>
-      <p class="cover-meta">{len(documents)} {_plural(len(documents), 'document')} across
-      {len(repo_order)} {_plural(len(repo_order), 'repository', 'repositories')} · generated
-      {date.today().isoformat()}</p>
+      <p class="cover-meta">{len(documents)} {_plural(len(documents), 'document')}{api_note}
+      across {len(repo_order)} {_plural(len(repo_order), 'repository', 'repositories')} ·
+      generated {date.today().isoformat()}</p>
     </section>
     """
     contents = f"""
@@ -601,6 +964,34 @@ body {
 .repo-divider.repo-ios .repo-name { color: #b45309; }
 .repo-description { max-width: 125mm; font-size: 11pt; color: #374151; }
 .repo-meta { margin-top: 35mm; font-size: 9pt; color: #6b7280; }
+.api-divider {
+  break-before: page;
+  padding: 12mm 0 6mm;
+  border-bottom: 1.5pt solid #123047;
+  margin-bottom: 6mm;
+}
+.api-divider.repo-server { border-bottom-color: #1f6f43; }
+.api-divider.repo-ios { border-bottom-color: #b45309; }
+.api-divider h1 { font-size: 18pt; margin: 0 0 2mm; bookmark-level: 1; }
+.api-divider p { color: #4b5563; margin: 0; }
+.toc-api { margin-top: 4mm; }
+.toc-api-title {
+  margin: 0 0 2mm;
+  font-size: 10pt;
+  color: #374151;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  bookmark-level: 3;
+}
+.toc-api-list li { padding: 1.4mm 0; }
+.api-page h1.api-title { font-size: 15pt; margin: 0 0 3mm; }
+.api-page .abstract { font-style: italic; color: #374151; }
+.api-page pre { font-size: 7.2pt; }
+.api-page .api-symbols { font-size: 8pt; padding-left: 5mm; }
+.api-page .api-symbols li { margin: 0.4mm 0; }
+.api-page dl { margin: 2mm 0 3mm; }
+.api-page dt { font-family: "DejaVu Sans Mono", monospace; font-size: 8pt; }
+.api-page dd { margin: 0 0 1.5mm 5mm; }
 section.doc { break-before: page; }
 section.doc h1 { string-set: doctitle content(); }
 section.doc.repo-server h1 { color: #1f6f43; }
@@ -668,6 +1059,7 @@ def render_pdf(
     output: Path = DEFAULT_OUTPUT,
     title: str = DEFAULT_TITLE,
     base_url: Path | None = None,
+    api_pages: tuple[ApiPage, ...] | list[ApiPage] = (),
 ) -> int:
     """Render the bundle and return its page count.
 
@@ -690,17 +1082,22 @@ def render_pdf(
     if base_url is None:
         base_url = documents[0].workspace if documents else ROOT
     document = HTML(
-        string=build_html(documents, title), base_url=str(Path(base_url).resolve())
+        string=build_html(documents, title, api_pages), base_url=str(Path(base_url).resolve())
     ).render()
     document.write_pdf(str(output))
     return len(document.pages)
 
 
-def _print_list(documents: list[Document]) -> None:
+def _print_list(
+    documents: list[Document], api_pages: tuple[ApiPage, ...] | list[ApiPage] = ()
+) -> None:
     """Print the document list grouped by repository, for --list."""
     grouped: dict[str, list[Document]] = {}
     for document in documents:
         grouped.setdefault(document.repo.key, []).append(document)
+    api_by_repo: dict[str, list[ApiPage]] = {}
+    for page in api_pages:
+        api_by_repo.setdefault(page.repo_key, []).append(page)
 
     for docs in grouped.values():
         repo = docs[0].repo
@@ -710,8 +1107,11 @@ def _print_list(documents: list[Document]) -> None:
         )
         for document in docs:
             print(f"  {document.relative}\t{document.title}")
+        for page in api_by_repo.get(repo.key, []):
+            print(f"  {page.source}\t[{page.group}] {page.title}")
     print(
-        f"{len(documents)} {_plural(len(documents), 'document')} across "
+        f"{len(documents)} {_plural(len(documents), 'document')} and "
+        f"{len(api_pages)} {_plural(len(api_pages), 'API page')} across "
         f"{len(grouped)} {_plural(len(grouped), 'repository', 'repositories')}"
     )
 
@@ -726,6 +1126,10 @@ EPILOG = """examples (run from the portfolio repository root):
       Include only the server and iOS repositories (portfolio is omitted).
   python3 scripts/docs_pdf.py --no-private
       Exclude local private/docs notes from the bundle.
+  python3 scripts/docs_pdf.py --no-api-reference
+      Leave out the generated Python and Swift API reference pages.
+  python3 scripts/docs_pdf.py --api-symbols
+      Also bundle every DocC symbol page, not just the catalog articles.
   python3 scripts/docs_pdf.py -o build/strength-app-docs.pdf --title "Strength App docs"
       Choose the output path and the cover/PDF title.
   python3 scripts/docs_pdf.py --include strength-training-app/private/docs/notes.md
@@ -797,6 +1201,16 @@ def main(argv: list[str] | None = None) -> int:
         help="exclude local private/docs notes",
     )
     parser.add_argument(
+        "--no-api-reference",
+        action="store_true",
+        help="omit the generated Python and Swift API reference pages",
+    )
+    parser.add_argument(
+        "--api-symbols",
+        action="store_true",
+        help="include every DocC symbol page, not just the catalog articles",
+    )
+    parser.add_argument(
         "--list",
         action="store_true",
         help="print the repository-grouped document list and exit",
@@ -817,20 +1231,32 @@ def main(argv: list[str] | None = None) -> int:
             include=args.include,
             include_private=not args.no_private,
         )
+        api_pages = (
+            []
+            if args.no_api_reference
+            else collect_api_pages(
+                root=root, repos=selected, include_swift_symbols=args.api_symbols
+            )
+        )
         if args.list:
-            _print_list(documents)
+            _print_list(documents, api_pages)
             return 0
         if not documents:
             raise RuntimeError("no Markdown documents found for the selected repositories")
-        pages = render_pdf(documents, output, args.title, base_url=root)
+        pages = render_pdf(
+            documents, output, args.title, base_url=root, api_pages=api_pages
+        )
     except (FileNotFoundError, RuntimeError, ValueError) as exc:
         print(exc, file=sys.stderr)
         return 1
 
     repo_count = len({document.repo.key for document in documents})
+    api_note = (
+        f", {len(api_pages)} {_plural(len(api_pages), 'API page')}" if api_pages else ""
+    )
     print(
         f"wrote {Path(output).resolve()} "
-        f"({len(documents)} documents across {repo_count} "
+        f"({len(documents)} documents{api_note} across {repo_count} "
         f"{_plural(repo_count, 'repository', 'repositories')}, {pages} pages)"
     )
     return 0
