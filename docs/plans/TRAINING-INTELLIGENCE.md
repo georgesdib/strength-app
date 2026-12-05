@@ -39,8 +39,8 @@ unchanged. No write, migration, external model or per-cue log is added.
 
 Amended 2026-11-29: INT-9's implementation plan was drafted in §INT-9 and
 [`StrengthApp/docs/SIRI-AI-27.3-PLAN.md`](https://github.com/georgesdib/StrengthApp/blob/development/docs/SIRI-AI-27.3-PLAN.md),
-with `ADR-INT-024` proposed. Preview symbols, SDK/deployment-target changes and adoption remain
-gated on iOS 27.3 and the ADR gate.
+with `ADR-INT-024` proposed (accepted 2026-12-04; adopted 2026-12-05). Preview symbols,
+SDK/deployment-target changes and adoption were gated on iOS 27.3 and the ADR gate.
 
 Amended 2026-12-01: SDK-independent preparation may proceed branch-only on `siri-intelligence`,
 including static Skills content and validation, fixtures and tests that use no 27.3 symbols. This is
@@ -68,7 +68,7 @@ Apple Intelligence/PCC items in `docs/plans/IOS-CLIENT-PLAN.md` §5. This plan i
 plan for training intelligence. See §16.
 **Owner:** the athlete. Decisions 1–18 are accepted; decision 19 (INT-12) was withdrawn on 2026-11-24.
 The plan is delivered and further work needs a new decision (INT-14's estimate ADR `ADR-INT-025`,
-accepted 2026-11-29, and INT-9's adoption ADR `ADR-INT-024`, proposed 2026-11-29, or a new
+accepted 2026-11-29, and INT-9's adoption ADR `ADR-INT-024`, accepted 2026-12-04, or a new
 proposal under §16.5).
 **Roadmap:** phases INT-1 to INT-13, section 12. Backend implementation status stays in
 [`ROADMAP.md`](https://github.com/georgesdib/strength-training-app/blob/development/ROADMAP.md);
@@ -1565,7 +1565,7 @@ write. It was gated on the INT-3/INT-5 evaluation and owner approval because it 
 **Exclusions retained.** Structured proposals, approval flows and any write remain outside this
 workstream. `DEC-LLM-09` was withdrawn on 2026-11-17; any future write path needs a new decision.
 
-### INT-9 — Siri AI adoption pass (plan drafted 2026-11-29; gated on iOS 27.3)
+### INT-9 — Siri AI adoption pass (implemented and device-accepted 2026-12-05)
 
 **Status (amended 2026-12-05): implemented and device-accepted.** The 27.3 build, the read-only and
 write intent surfaces, the skills bundle, the Spotlight entity index and the `SiriEvaluations` suite are
@@ -2022,7 +2022,7 @@ INT-12    withdrawn 2026-11-24 — web search and RAG; owner declined the featur
 INT-13    closed 2026-11-17 — Today summary card (iOS only; owner-closed without a device run;
           shipped in StrengthApp v2.0)
 INT-14    implemented 2026-11-30 — Phase 0; WP-A server/web and WP-B iOS
-INT-9c    accepted 2026-11-30 — Siri estimate intent; gated with INT-9
+INT-9c    accepted 2026-11-30 — Siri estimate intent; delivered with INT-9 (2026-12-05)
 INT-9     closed 2026-12-05 — Siri AI adoption on `development`; owner confirmed the manual and
           Siri-spoken matrix, the read-only suite passes on the iPhone, and the watchOS 27.3 uplift
           is applied, CI-verified and installed

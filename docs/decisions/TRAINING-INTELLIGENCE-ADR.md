@@ -1,6 +1,6 @@
 # TRAINING INTELLIGENCE — ARCHITECTURE DECISION RECORDS
 
-**Status:** every record is accepted, deferred, withdrawn or superseded as of 2026-11-29. ADR-INT-001
+**Status:** every record is accepted, deferred, withdrawn or superseded as of 2026-12-05. ADR-INT-001
 to ADR-INT-021 are implemented, retained, deferred or withdrawn as recorded: ADR-INT-015 (INT-4c) and
 ADR-INT-021 (INT-12) were withdrawn on 2026-11-24, and ADR-INT-016 is accepted as recorded.
 ADR-INT-011 and ADR-INT-018 are accepted (ADR-INT-011 amended with the refreshed Siri AI preview facts
@@ -916,8 +916,9 @@ device-ownership tests; the existing session, readiness and set contracts remain
 client build/acceptance plan is
 [`StrengthApp/docs/SIRI-AI-27.3-PLAN.md`](https://github.com/georgesdib/StrengthApp/blob/development/docs/SIRI-AI-27.3-PLAN.md).
 
-**Status.** **Proposed 2026-11-29.** Accepted only at adoption, after
-iOS 27.3 is installed on the owner's device and the owner confirms the result.
+**Status.** **Proposed 2026-11-29; accepted 2026-12-04.** The adoption gate was met: iOS 27.3
+was installed on the owner's device, the client pass was implemented and device-accepted on
+2026-12-05 (watchOS 27.3 uplift included), and it is merged to the client's `development` branch.
 It supersedes the "adoption later" amendment of ADR-INT-011; ADR-INT-011's stable-intent decisions
 remain the foundation. **Amended 2026-12-01:** symptom logging was dropped at the owner's request.
 No authenticated iOS symptom route, client service, contract change or symptom intent is planned.
@@ -1055,8 +1056,7 @@ plain intent. No new table, migration or training rule. The app UI remains the o
 dual-number surface.
 
 **Status.** **Accepted 2026-11-30** at the owner's request; the
-v1 parameter set was settled the same day. Implementation is gated with INT-9 on iOS 27.3 and
-`ADR-INT-024`.
+v1 parameter set was settled the same day. Implemented with INT-9 and device-accepted 2026-12-05.
 
 ## Rejected architectural alternatives (summary)
 
