@@ -1283,20 +1283,20 @@ shape the phase chose, recorded so they are not reopened as if they were oversig
    depends on what the first returned (the weekly review names the session, which is then read), and
    the daily budget is charged per call.
 
+**Delivered 2026-12-05: the two cheap weekly-review query wins.** The analytics readiness state is
+memoised for one review scope and `metric_definition` is loaded once per series instead of once
+per day. The weekly review fell from 1,023 → 541 ms direct and 896 → 623 ms MCP HTTP p95.
+
 **Follow-ups (open, not scheduled).**
 
 1. **Menu widening — from evidence only.** Each addition is one table entry plus a case (~1 hour).
    Add a capability when a real question returns "could not answer" for something that capability
    would have covered; do not widen speculatively.
-2. **Two cheap query wins in the weekly review** — memoise the analytics `is_ready` pair (16
-   queries) and load `metric_definition` once instead of per day (7). ~12 % of a 0.55 s review,
-   ~1 hour, unblocked. `INT-5/6` refresh measurement: `8fb8eab` batched the readiness baseline
-   and is complete; nothing is actively rewriting that code.
-3. **Readiness per-day reads** — the remaining 66 queries in a weekly review are ~8 per day and
+2. **Readiness per-day reads** — the remaining 66 queries in a weekly review are ~8 per day and
    linear (90 days = 732). Cutting them needs a window prefetch inside `readiness_score` with the
    same bit-exactness tests `compute_series` has. Not started; only worth it if the first turn
    after a data change still feels slow.
-4. **Portfolio submodule pointer** waits for an explicit consolidation instruction, per the
+3. **Portfolio submodule pointer** waits for an explicit consolidation instruction, per the
    standing rule.
 
 ### INT-7 — Siri, App Intents and Shortcuts (stable APIs only)
