@@ -1470,7 +1470,8 @@ workstream. `DEC-LLM-09` was withdrawn on 2026-11-17; any future write path need
 
 **Status (amended 2026-12-05): implemented and device-accepted.** The 27.3 build, the read-only and
 write intent surfaces, the skills bundle, the Spotlight entity index and the `SiriEvaluations` suite are
-on `development`; the `siri-intelligence` branch was merged there and deleted on 2026-12-05. The owner
+on `development`; the `siri-intelligence` branch was merged there and deleted on 2026-12-05, which the
+owner approved. The owner
 confirmed the manual and Siri-spoken acceptance matrix on 2026-12-05, and the automated read-only suite
 gates one canonical phrase per tool (6/6 on the physical iPhone). `ADR-INT-024` was accepted
 2026-12-04. INT-14 (Phase 0) is delivered, and its labelled estimate contract is what 9c consumes. The
