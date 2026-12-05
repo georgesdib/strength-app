@@ -420,9 +420,9 @@ supersedes the forward-planning content listed in its §16.2 — the analyst/exp
 shared context/evidence layer and its `agents/context.py` path, the MCP Iteration-2 candidate, phases
 1–3, and the Apple Intelligence/PCC bullets. The superseded documents are **retained, not deleted**, as
 historical and requirements records for the items that remain in force (§16.3): `DEC-LLM-01` to
-`DEC-LLM-06`, the §8.1 outbound-data inventory, the §9 evaluation gates, the Phase 1b selector
-retirement, and the constrained proposer (`DEC-LLM-09`), which is **deferred/unscheduled** rather than
-dropped.
+`DEC-LLM-06`, the §8.1 outbound-data inventory, the §9 evaluation gates, and the Phase 1b selector
+retirement. The constrained proposer (`DEC-LLM-09`) is retained only as a withdrawal record: it was
+**withdrawn on 2026-11-17** and is not deferred or scheduled.
 
 **Alternatives considered.**
 
@@ -435,9 +435,10 @@ dropped.
   approval gates; mixing it into a read-only plan would weaken both boundaries.
 
 **Consequences.** One plan, one phase list, one status source for intelligence. Any new LLM or
-Apple-platform proposal amends this plan and adds an ADR. The proposer is explicitly unscheduled, so
-it cannot be started by momentum. The supersession is recorded in the backend Superseded table for
-`DEC-LLM-12` and `DEC-LLM-13` (item 7), and as a status banner in the LLM plan itself.
+Apple-platform proposal amends this plan and adds an ADR. The proposer is withdrawn, so restarting it
+requires a new decision and a new gated plan rather than momentum. The supersession is recorded in the
+backend Superseded table for `DEC-LLM-12` and `DEC-LLM-13` (item 7), and as a status banner in the
+LLM plan itself.
 
 **Status.** **Accepted 2026-11-15** (decision 13); in force with this plan. The constrained proposer
 was withdrawn on 2026-11-17, so the open question is resolved.
@@ -1083,8 +1084,8 @@ All of these were answered by the shipped work; none is open.
 6. **Server-side narration:** delivered at INT-5, alongside on-device narration.
 7. **INT-8:** closed 2026-11-15 with no scope; read-only explanation is covered by the weekly review,
    overview and INT-5.
-8. **Constrained proposer (`DEC-LLM-09`):** deferred/unscheduled, as ADR-INT-013 records; it needs its
-   own gated plan.
+8. **Constrained proposer (`DEC-LLM-09`):** **withdrawn 2026-11-17**, as ADR-INT-013 and the plan's
+   §16.3 record; any future write path needs a new decision and its own gated plan.
 9. **Siri AI adoption (INT-9):** `ADR-INT-024` was accepted 2026-12-04; the pass is implemented and
    device-accepted on the client's `development` branch (owner-confirmed 2026-12-05), including the
    watchOS 27.3 target uplift. The Siri
