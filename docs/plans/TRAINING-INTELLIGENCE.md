@@ -1924,9 +1924,9 @@ INT-13    closed 2026-11-17 — Today summary card (iOS only; owner-closed witho
           shipped in StrengthApp v2.0)
 INT-14    implemented 2026-11-30 — Phase 0; WP-A server/web and WP-B iOS
 INT-9c    accepted 2026-11-30 — Siri estimate intent; gated with INT-9
-INT-9     implemented and device-accepted 2026-12-05 — Siri AI adoption on `development`; owner
-          confirmed the manual and Siri-spoken matrix and the read-only suite passes on the iPhone;
-          the watchOS 27.3 target uplift remains open (client-side)
+INT-9     closed 2026-12-05 — Siri AI adoption on `development`; owner confirmed the manual and
+          Siri-spoken matrix, the read-only suite passes on the iPhone, and the watchOS 27.3 uplift
+          is applied, CI-verified and installed
 INT-4c    withdrawn 2026-11-24 — PCC will not be integrated
 ```
 
