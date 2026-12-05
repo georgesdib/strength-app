@@ -50,6 +50,18 @@ Each module converts against **its own** symbol graph. A shared graph directory 
 into every archive, and `docc merge` then rejects the set with
 `Error: Input archives contain overlapping data`.
 
+Three details keep the builder correct:
+
+- **Symbol graphs need a compiling build.** An up-to-date `DerivedData` compiles nothing and emits
+  nothing, which leaves the later steps with no input; when a graph is missing the script clears
+  the doc build's `DerivedData` and rebuilds that module once.
+- **`--hosting-base-path` needs its leading slash.** With `swift-api` instead of `/swift-api` DocC
+  writes `baseUrl = "/"` into every page, the browser then asks the server root for `/js/…` and
+  `/data/…`, and the page renders empty.
+- **DocC's own root `index.html` is replaced.** It is generated with `baseUrl = "/"` and is not
+  usable under a subdirectory, so the script writes a small redirect to `documentation/index.html`
+  and the portfolio landing page links there directly.
+
 ## Component sources
 
 - Server: [`docs/PYTHON-API.md`](https://github.com/georgesdib/strength-training-app/blob/development/docs/PYTHON-API.md)
@@ -65,5 +77,6 @@ combined build.
 ## Verification
 
 Built 2026-12-05 with Xcode 27.3 (27C5035i) and Sphinx 8.2.3: 268 Python pages, 3,045 StrengthCore,
-181 StrengthIntents and 3,395 StrengthIntelligence pages, no unresolved symbol references, and all
-site routes returning HTTP 200 from `python3 -m http.server`.
+181 StrengthIntents and 3,395 StrengthIntelligence pages, no unresolved symbol references, and every
+route returning HTTP 200 from `python3 -m http.server` — including the JavaScript bundle, the
+stylesheet and the per-module `data/documentation/*.json` payload the DocC pages render from.

@@ -87,21 +87,32 @@ rm -rf "$BUILD/symbols" "$BUILD/archives"
 mkdir -p "$BUILD/symbols/all" "$BUILD/archives"
 
 cd "$CORE"
+build_target() {
+  xcodebuild build -quiet \
+    -scheme "$1" \
+    -destination 'generic/platform=iOS' \
+    -derivedDataPath "$BUILD/dd" \
+    -clonedSourcePackagesDirPath "$BUILD/spm" \
+    -packageCachePath "$BUILD/pkgcache" \
+    OTHER_SWIFT_FLAGS="\$(inherited) -emit-symbol-graph -emit-symbol-graph-dir $BUILD/symbols/all" \
+    CODE_SIGNING_ALLOWED=NO
+}
+
 for target in StrengthCore StrengthIntents StrengthIntelligence; do
-  run_step "symbol graph: $target" \
-    xcodebuild build -quiet \
-      -scheme "$target" \
-      -destination 'generic/platform=iOS' \
-      -derivedDataPath "$BUILD/dd" \
-      -clonedSourcePackagesDirPath "$BUILD/spm" \
-      -packageCachePath "$BUILD/pkgcache" \
-      OTHER_SWIFT_FLAGS="\$(inherited) -emit-symbol-graph -emit-symbol-graph-dir $BUILD/symbols/all" \
-      CODE_SIGNING_ALLOWED=NO
+  graph="$BUILD/symbols/all/$target.symbols.json"
+  rm -f "$graph"
+  run_step "symbol graph: $target" build_target "$target"
+  if [[ ! -f "$graph" ]]; then
+    # An up-to-date build compiles nothing, so nothing was emitted. A clean tree
+    # forces the compiler to write this module's symbol graph again.
+    printf '==> symbol graph: %s (clean rebuild)\n' "$target"
+    rm -rf "$BUILD/dd"
+    run_step "symbol graph: $target (clean)" build_target "$target"
+  fi
+  [[ -f "$graph" ]] || die "no symbol graph for $target in $BUILD/symbols/all"
 
   mkdir -p "$BUILD/symbols/$target"
-  [[ -f "$BUILD/symbols/all/$target.symbols.json" ]] ||
-    die "no symbol graph for $target in $BUILD/symbols/all"
-  cp "$BUILD/symbols/all/$target.symbols.json" "$BUILD/symbols/$target/"
+  cp "$graph" "$BUILD/symbols/$target/"
 
   run_step "DocC archive: $target" \
     xcrun docc convert "Sources/$target/$target.docc" \
@@ -118,9 +129,22 @@ run_step "merge archives" \
     --synthesized-landing-page-name "StrengthApp Swift API"
 
 rm -rf "$DIST/swift-api"
+# The base path needs its leading slash: without it DocC emits baseUrl="/" on every
+# page, the browser then requests /js/... from the server root and renders nothing.
 run_step "Swift static site" \
   xcrun docc process-archive transform-for-static-hosting "$BUILD/archives/StrengthApp.doccarchive" \
-    --output-path "$DIST/swift-api" --hosting-base-path swift-api
+    --output-path "$DIST/swift-api" --hosting-base-path /swift-api
+
+# DocC's own root index.html keeps baseUrl="/" and would render blank under /swift-api;
+# replace it with a redirect into the documentation root.
+cat >"$DIST/swift-api/index.html" <<'HTML'
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>StrengthApp Swift API</title>
+<meta http-equiv="refresh" content="0; url=documentation/index.html"></head>
+<body><p><a href="documentation/index.html">StrengthApp Swift API</a></p></body>
+</html>
+HTML
 
 # --- landing page -----------------------------------------------------------
 cat >"$DIST/index.html" <<'HTML'
@@ -143,7 +167,7 @@ cat >"$DIST/index.html" <<'HTML'
 <p class="lede">Generated reference for the Python server and the Swift client.</p>
 <ul>
   <li><a href="python-api/index.html">Python API reference</a> &mdash; <code>strength_coach</code> and <code>tools</code>, generated from docstrings with Sphinx.</li>
-  <li><a href="swift-api/index.html">Swift API reference</a> &mdash; StrengthCore, StrengthIntents and StrengthIntelligence, generated with DocC.</li>
+  <li><a href="swift-api/documentation/index.html">Swift API reference</a> &mdash; StrengthCore, StrengthIntents and StrengthIntelligence, generated with DocC.</li>
 </ul>
 <p>Guides and architecture notes live in <a href="https://github.com/georgesdib/strength-app/tree/main/docs">the repository docs</a>.</p>
 </body>
