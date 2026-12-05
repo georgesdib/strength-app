@@ -1293,12 +1293,14 @@ review issues 79 queries instead of 119 (readiness rows 8 → 3 per build, conte
 registry 12 → 2). Wall time was unchanged (~548 ms direct, within noise of 547 ms), so this is a
 database-load reduction, not a latency win; no further readiness query work is planned.
 
+**Closed 2026-12-05: menu widening.** The fixed five-capability menu is the adopted scope, not a
+gap. No evidence of a failing question was recorded (chat turns are not traced), and widening
+speculatively was explicitly excluded. Reopening it needs a real question that the menu could not
+answer and a new decision; there is no backlog entry for it.
+
 **Follow-ups (open, not scheduled).**
 
-1. **Menu widening — from evidence only.** Each addition is one table entry plus a case (~1 hour).
-   Add a capability when a real question returns "could not answer" for something that capability
-   would have covered; do not widen speculatively.
-2. **Portfolio submodule pointer** waits for an explicit consolidation instruction, per the
+1. **Portfolio submodule pointer** waits for an explicit consolidation instruction, per the
    standing rule.
 
 ### INT-7 — Siri, App Intents and Shortcuts (stable APIs only)
