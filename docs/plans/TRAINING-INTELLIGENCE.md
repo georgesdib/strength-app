@@ -1207,6 +1207,37 @@ retention decision recorded.
 
 **Exclusions.** No memory across sessions, no proactive messages, no write.
 
+### INT-6b — One fetch per chat turn (server; delivered 2026-12-05)
+
+**Implementation status (2026-12-05): delivered.** The chat answer call may now return
+`{"fetch": {"capability": NAME, "payload": {...}}}` instead of an answer, and the server executes
+exactly one such request before asking again. This is structured JSON output, **not** model tool
+calling: the provider stalled on the tool-call protocol (INT-6), and a JSON object is a path the
+project already validates.
+
+**Why.** The dossier blocks are capped at 2,400 characters, so drill-down has no facts to answer
+from: one session's sets, a day's prescription items, a readiness window. Compaction proved the cap
+cannot be raised by prefetching — the seven envelopes total ~90k characters.
+
+**Scope.** `intelligence/model/chat.py`: a four-capability menu (`get_session_details`,
+`get_prescription`, `get_readiness_history`, `get_adherence_analysis`), a 12-row session index so a
+session request can name a real id, request validation through the existing capability parsers, and
+the fetched block replacing its compacted twin so one capability never appears twice. No new
+endpoint, no client change: `tools` already lists the capabilities that produced facts.
+
+**Acceptance evidence.** A refused, invalid or failed request falls back to the dossier answer in
+the same turn; at most one fetch runs; both calls are charged to `run.llm_tokens`; the session
+index carries ids but never enters the answer facts. Measured on the ODROID against the live
+database: an ordinary turn is one call; a drill-down is two calls, 20 tokens, and the fetched block
+present in the second prompt. Tests: `tests/test_intelligence_chat_fetch.py` (six cases) and a
+drill-down case in the chat eval matrix.
+
+**Cost.** The menu and index add ~2.7k characters to every turn (~700 tokens) whether or not a
+fetch happens.
+
+**Exclusions.** No chaining beyond one fetch, no write, no streaming, menu fixed at four
+capabilities. Widening the menu, and measuring whether real questions over-fetch, remain open.
+
 ### INT-7 — Siri, App Intents and Shortcuts (stable APIs only)
 
 **Scope.** Three read-only intents (`TrainingOverviewIntent`, `ExerciseProgressionIntent`,
