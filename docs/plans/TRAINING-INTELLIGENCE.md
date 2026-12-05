@@ -1266,6 +1266,23 @@ rejected. Streaming would display prose that has not been validated and cannot b
 conflicts with the rule that the model never shows an unverified number. Revisiting it means
 changing the answer format and the validation boundary first, and nothing here asks for that.
 
+**Accepted limitations by design (2026-12-05).** These are not gaps awaiting work; they are the
+shape the phase chose, recorded so they are not reopened as if they were oversights.
+
+1. **No iteration beyond two fetches.** Each additional step is another full prompt (~6.7k tokens)
+   and a round trip, and two covers the chain that actually occurs: identify the session, then read
+   what it was measured against. A longer chain is a different design, not a missing feature.
+2. **No memory of fetched facts across turns.** The transcript is session-only and nothing is
+   stored, so every turn is rebuilt from the current snapshot. A follow-up fetches again rather
+   than reusing what the previous turn already read — re-fetching is the price of the no-store rule,
+   and it also keeps a stale block from outliving a data change.
+3. **No deterministic router.** The model decides whether a fetch is needed. A rule-based router
+   would have to anticipate the phrasing of every question, and the dossier answers the common ones
+   without it; the model's judgement is the routing policy.
+4. **Sequential round trips only.** Fetches are never issued in parallel: the second request usually
+   depends on what the first returned (the weekly review names the session, which is then read), and
+   the daily budget is charged per call.
+
 **Follow-ups (open, not scheduled).**
 
 1. **Menu widening — from evidence only.** Each addition is one table entry plus a case (~1 hour).
