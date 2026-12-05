@@ -281,7 +281,7 @@ Full schema in the [contract](../contracts/TRAINING-INTELLIGENCE-CONTRACT.md) §
   },
   "evidence": [{"evidence_id": "ev:...", "evidence_version": "2.0.0", "...": "..."}],
   "observations": [],
-  "coverage": {"sessions_considered": 8, "planned_sessions": "not_tracked"},
+  "coverage": {"sessions_considered": 8},
   "missing": ["no readiness entries in the window"],
   "limitations": ["attendance is target-based; no planned-session calendar exists (DEC-W7-01)"],
   "provenance": {"database": "coach.db", "database_revision": 1234, "config_revision": "..."},

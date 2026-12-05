@@ -89,7 +89,7 @@ Every capability returns exactly this object. Nothing wraps it; MCP puts it in
 | `facts` | yes | object of named **FactBlocks**; may be empty only when `status` is `no_data` |
 | `evidence` | yes | array of the untouched `EvidenceItem` objects referenced by facts; may be empty |
 | `observations` | yes | 0–2 AFC-3 observations; MUST be `[]` when the capability has no observation source |
-| `coverage` | yes | numeric coverage facts; MUST name what was counted |
+| `coverage` | yes | numeric coverage facts; MUST name what was counted. Keys are capability-specific: clients MUST tolerate unknown keys and MUST NOT require a specific one. A placeholder such as `not_tracked` is not a coverage fact and MUST NOT be emitted |
 | `missing` | yes | human-readable missing inputs, in plain language, no numbers invented |
 | `limitations` | yes | capability limitations, including the relevant register ids where they exist |
 | `quality_flags` | yes | copied from the owning service, never synthesised |
@@ -608,7 +608,7 @@ INT-4 work.
   },
   "evidence": ["…"],
   "observations": [{"family": "rir", "text": "RIR was below the prescribed band in two comparable sessions.", "gate": "signal", "n": 2, "evidence_id": "ev:ff…", "limitations": ["Descriptive only."]}],
-  "coverage": {"sessions_considered": 3, "days_with_readiness": 4, "planned_sessions": "not_tracked"},
+  "coverage": {"sessions_considered": 3, "days_with_readiness": 4},
   "missing": ["no readiness entry for 2026-11-15"],
   "limitations": ["Attendance is target-based; no planned-session calendar exists (DEC-W7-01)."],
   "quality_flags": [],
