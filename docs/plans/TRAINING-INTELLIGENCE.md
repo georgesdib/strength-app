@@ -1219,8 +1219,9 @@ project already validates.
 from: one session's sets, a day's prescription items, a readiness window. Compaction proved the cap
 cannot be raised by prefetching — the seven envelopes total ~90k characters.
 
-**Scope.** `intelligence/model/chat.py`: a four-capability menu (`get_session_details`,
-`get_prescription`, `get_readiness_history`, `get_adherence_analysis`), a 12-row session index so a
+**Scope.** `intelligence/model/chat.py`: a five-capability menu (`get_weekly_review`,
+`get_session_details`, `get_prescription`, `get_readiness_history`, `get_adherence_analysis`), a
+12-row session index so a
 session request can name a real id, request validation through the existing capability parsers, and
 the fetched block replacing its compacted twin so one capability never appears twice. No new
 endpoint, no client change: `tools` already lists the capabilities that produced facts.
@@ -1235,8 +1236,9 @@ drill-down case in the chat eval matrix.
 **Cost.** The menu and index add ~2.7k characters to every turn (~700 tokens) whether or not a
 fetch happens.
 
-**Exclusions.** No chaining beyond one fetch, no write, no streaming, menu fixed at four
-capabilities. Widening the menu, and measuring whether real questions over-fetch, remain open.
+**Exclusions.** No chaining beyond one fetch, no write, no streaming, menu fixed at five
+capabilities. Widening the menu further, and measuring whether real questions over-fetch, remain
+open.
 
 ### INT-7 — Siri, App Intents and Shortcuts (stable APIs only)
 
