@@ -286,7 +286,7 @@ It is not an in-process cache and does not change the decision recorded here. **
 (revision ledger, build state, coordinator and safe publication) is implemented and audited, and
 **Milestone B** (core per-set/session materialisation and progress/strength-trend migration) and
 **Milestone C** (weekly spinal exposures; deload, outcomes and monitoring migration) are implemented
-2026-11-14. Snapshots remain optional and deferred.
+2026-11-14. The optional snapshot decision was later closed as not needed on 2026-12-05.
 
 | Option | What changes | Gains | Costs / risks |
 |---|---|---|---|
