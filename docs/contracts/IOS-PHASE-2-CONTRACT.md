@@ -1,5 +1,10 @@
 > **Canonical shared contract.** Relocated from `georgesdib/strength-training-app/docs/design/IOS-PHASE-2-CONTRACT.md`. Contract substance and acceptance requirements are preserved; backend implementation remains in the backend repository.
 
+> **Readiness retirement, 2026-12-06.** The readiness write route, the readiness gate and the
+> `readiness_required` error below are gone; a plan request and a workout start no longer need a
+> readiness score or `readiness_ack`, and the iPhone client sends neither. The readiness sections
+> are the historical Phase 2 record; current routes are in `strength-training-app/docs/API.md`.
+
 # iOS Phase 2 — Online Strength Workflow: implementation contract
 
 **Amendment, 2026-11-30 (additive, display only):** `GET /api/ios/v1/history/<id>` gains

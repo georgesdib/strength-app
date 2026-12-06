@@ -2,6 +2,10 @@
 
 **Status:** implemented 2026-11-15. Normative for the delivered INT-1 to INT-7 work: the MCP
 tools/resources, the REST envelopes and the iOS native adapter rules are live. Additive changes only.
+
+> **Readiness retirement, 2026-12-06.** `get_readiness_history`, its MCP tool, the web capability
+> entry and the `allow_sensitive_readiness` switch were removed. Readiness is no longer exposed to
+> intelligence; the sections mentioning it are historical.
 **Canonical location:** this file, in the portfolio repository. Server implementation stays in
 `georgesdib/strength-training-app`; client implementation stays in `georgesdib/StrengthApp`.
 **Companions:** [plan](../plans/TRAINING-INTELLIGENCE.md), [audit](../plans/TRAINING-INTELLIGENCE-AUDIT.md),

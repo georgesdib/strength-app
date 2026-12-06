@@ -1,5 +1,9 @@
 > **Canonical shared contract.** Relocated from `georgesdib/strength-training-app/docs/design/IOS-R7-CONTRACT.md`. Contract substance and acceptance requirements are preserved; backend implementation remains in the backend repository.
 
+> **Readiness retirement, 2026-12-06.** `readiness_ack` is still accepted but gates nothing, and
+> `readiness_required` is never returned; the plan state no longer carries a readiness block.
+> Remaining readiness mentions are historical.
+
 # iOS R7 — Asynchronous prescription request with workout settings
 
 **Status:** **approved and implemented 2026-11-08.** Migration `0056`, the bounded dispatcher

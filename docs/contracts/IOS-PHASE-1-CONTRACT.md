@@ -1,5 +1,9 @@
 > **Canonical shared contract.** Relocated from `georgesdib/strength-training-app/docs/design/IOS-PHASE-1-CONTRACT.md`. Contract substance and acceptance requirements are preserved; backend implementation remains in the backend repository.
 
+> **Readiness retirement, 2026-12-06.** The readiness block in the bootstrap/Today payload and
+> the readiness fields this contract describes were removed; Today now carries the illness episode
+> at the top level instead. Readiness references below are historical.
+
 # iOS Phase 1 — Native Foundation and Read-Only Views: implementation contract
 
 **Status:** approved 2026-11-07; **implemented and accepted 2026-11-07** (iPhone 18 Pro

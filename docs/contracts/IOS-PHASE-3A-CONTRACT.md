@@ -1,5 +1,10 @@
 > **Canonical shared contract.** Relocated from `georgesdib/strength-training-app/docs/design/IOS-PHASE-3A-CONTRACT.md`. Contract substance and acceptance requirements are preserved; backend implementation remains in the backend repository.
 
+> **Readiness retirement, 2026-12-06.** HRV and resting-heart-rate imports, the readiness score
+> and the readiness payload were removed. The HealthKit route now accepts `bodyweight_kg` only,
+> writes it to the measurement log, and the client syncs bodyweight together with recorded activity
+> at most once a day. The readiness sections below are historical.
+
 # iOS Phase 3A — HealthKit readiness: HRV, RHR and bodyweight
 
 **Status:** **closed 2026-11-08; amended 2026-11-18 for recovery HRV.** HRV/RHR/bodyweight unit,

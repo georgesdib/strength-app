@@ -5,6 +5,10 @@ portfolio and iOS), WP1–WP8: 1,021 live readiness/override dates produced zero
 against the pre-registry engine, the post-implementation audit is remediated, brand-new metric
 keys have a validated creation surface, and the full suite passes (**2,549 tests**). The owner approved the plan and all
 decisions below. Canonical location: this file, in the portfolio repository.
+> **Retired 2026-12-06.** The readiness surface this plan built (registry, score, manual form and
+> imports) was removed from the server and the iPhone client. This plan is the historical record of
+> how it was built, not a description of current behaviour.
+
 **Decision owner:** the athlete.
 **Related:** [READINESS-SCORE.md](https://github.com/georgesdib/strength-training-app/blob/development/docs/READINESS-SCORE.md),
 [API.md](https://github.com/georgesdib/strength-training-app/blob/development/docs/API.md),
