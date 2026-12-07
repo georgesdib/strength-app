@@ -41,6 +41,8 @@ Documentation has one canonical home. Before adding, moving, or updating shared 
 | Python architecture, API implementation, schema/migrations, backend-only tests, server UI and backend operational procedures | `strength-training-app/` |
 | Swift/Xcode architecture, client UI, build/test/live-test guidance and Apple device acceptance | `StrengthApp/` |
 
+Documents sit on one of six shelves — user guides, technical, operations, plans and follow-ups, historical work, agent instructions — defined in `docs/DOCUMENTATION.md`. Put a new document in the directory for its shelf; `tests/test_docs_taxonomy.py` fails when one is added outside a shelf directory unless it is the index, the policy page or a declared pointer.
+
 Python remains authoritative for training decisions and server behavior; the portfolio owns canonical cross-repository contract documents, while server implementation and API reference remain in the backend. The shared iOS client phase plan lives in portfolio `docs/plans/`; client-specific procedures remain in `StrengthApp/`. Components use short pointers/links, not duplicate shared documents.
 
 ## Non-negotiable rules

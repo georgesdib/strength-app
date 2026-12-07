@@ -22,6 +22,8 @@ Placement rules:
 3. A document lives in one place. Compatibility pointers are the only permitted duplicates, they must stay short, and they must say they are not authoritative.
 4. Repository ownership is orthogonal to the shelf. Cross-repository content belongs here; Python implementation content belongs in `strength-training-app`; Swift/Xcode content belongs in `StrengthApp`. See [documentation architecture and ownership](DOCUMENTATION.md).
 
+Placement is enforced: [`tests/test_docs_taxonomy.py`](../tests/test_docs_taxonomy.py) fails when a document is added outside a shelf directory, and each component repository runs its own equivalent check.
+
 ## User guides
 
 The portfolio keeps no end-user guide of its own. Guides live next to the surface they describe:

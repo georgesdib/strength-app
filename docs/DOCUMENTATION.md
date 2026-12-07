@@ -22,6 +22,12 @@ Classification rules:
 3. **One shelf per document, one canonical copy per repository.** Compatibility pointers are the only duplicates; they must be short, must say they are not authoritative, and must name the canonical path.
 4. **Ownership is orthogonal to shelf.** The repository rules below decide *where* a document lives; the taxonomy decides *which shelf* inside it.
 5. **Navigation beats filesystem symmetry.** A shelf may be a directory, an index, or (in the backend) the categorised docs manifest; the shelf index is the contract, not the folder name. Do not churn a stable path whose inbound links cross repositories just to make a folder tree uniform.
+6. **The shelf is enforced.** Each repository fails its own check when a document is added outside a shelf directory:
+   - portfolio: [`tests/test_docs_taxonomy.py`](../tests/test_docs_taxonomy.py), run with `python3 -m pytest tests/`;
+   - backend: `tests/test_docs_manifest.py` (`test_documents_live_in_their_shelf_directory`), run by `./check.sh`;
+   - client: [`scripts/check-docs-taxonomy.sh`](https://github.com/georgesdib/StrengthApp/blob/development/scripts/check-docs-taxonomy.sh), called by `scripts/ci.sh`.
+
+   A file at a `docs/` root is allowed only when it is the index, the policy page or a declared compatibility pointer; the check names the shelf directories it accepts when it fails.
 
 ## Repository responsibilities
 
