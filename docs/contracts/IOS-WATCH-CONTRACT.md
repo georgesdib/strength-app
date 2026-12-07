@@ -405,6 +405,17 @@ of the extraction.
   WatchConnectivity as a queued `transferUserInfo` nudge; the single-slot application context stays
   reserved for the credential handshake. This is a nudge, not the source of truth: the watch also
   refreshes on foreground, after each set and on demand.
+- The same channel announces a phone-started workout. The payload carries the workout id, the
+  server's start instant, the plan and the execution view; a watch with no live session adopts the
+  running workout (phase active) and reconciles its recorded sets from the server. It never starts
+  a second session, and it never replaces a live session or queued work. A delayed push that
+  arrives after the phone finished the session is reconciled first: the watch starts no liveness
+  and saves no second Health workout for a session it never ran.
+- The channel is local to the two devices and works without the home server. A phone that starts
+  a workout offline still starts it on the watch; a phone that finishes or abandons sends a
+  session-end message that stops the watch without a second Health workout. The message is sent
+  immediately only when the phone knows the watch has no unsent work; otherwise the watch stays
+  active so its queue can flush into the server's reconciliation window.
 - The payload carries `plan_revision`; the watch applies it only when it is equal to or newer than
   its snapshot, and only at an idle point (10.4).
 

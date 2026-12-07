@@ -1215,6 +1215,26 @@ older base.*
 - Verified by `PrescriptionVelocityTargetTests` and `StrengthApp/scripts/ci.sh` (watch and embedded
   watch builds; 441 tests, 1 skipped).
 
+### Phone-started watch session, entry-time rest and Health workout save — 2026-12-07 (implemented; device acceptance pending)
+
+- A workout started on the iPhone is announced to the watch over the existing execution-payload
+  channel. An idle watch adopts the same server session instead of asking to start a second one,
+  starts liveness and reconciles the sets already recorded. It never replaces a live session or
+  queued work. A start push that arrives after the session already finished is reconciled and
+  discarded, so the watch does not open a second, empty HealthKit workout. The channel is local:
+  a phone that starts offline still starts it on the watch, and an offline finish sends a
+  session-end message that stops the watch without a second HealthKit workout.
+- The phone rest is anchored at the first edit of the log sheet again (restoring the 2026-11-14
+  behaviour that the 2026-11-30 refactor reverted) and its countdown starts at that edit, so the
+  entry time is rest. Saving without an edit falls back to the sheet-open time; cancel ends a rest
+  the sheet started, and RIR 6 never starts one.
+- The exercise screen inside an active workout shows this exercise's recent completed sets, using
+  the same read-only history endpoint as the exercise library.
+- The phone's finish writes one HealthKit workout through `PhoneHealthKitWorkoutWriter`, which asks
+  for workout write itself when HealthKit has no decision, so the save no longer depends on the
+  bodyweight/activity import switch. A refused or failed save is reported in the session report and
+  Settings rather than only in the log.
+
 ### Phase 3A — HealthKit HRV/RHR/bodyweight readiness (closed 2026-11-08)
 
 - Server: migrations 0054_healthkit_readiness.sql and 0055_healthkit_bodyweight.sql, the
