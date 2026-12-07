@@ -19,7 +19,7 @@ Generated output is never committed: `dist/` and `strength-training-app/dist/` a
   `cd strength-training-app && .venv/bin/python -m pip install -e '.[docs]'`
 - **Xcode 27.3.** The `StrengthCore` package targets iOS 27.3, so an older Xcode fails with
   `the range of supported deployment target versions is 15.0 to 27.2.x`. On the owner's MacBook
-  the 27.3 toolchain is `~/Downloads/Xcode-beta.app`; the script finds it, or honours
+  the 27.3 toolchain is `/Applications/Xcode.app`; the script finds it, or honours
   `DEVELOPER_DIR`. `StrengthApp/scripts/require-xcode-27.3.sh` enforces the same rule.
 
 ## Build and serve

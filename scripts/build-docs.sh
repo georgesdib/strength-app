@@ -49,7 +49,7 @@ find_developer_dir() {
   fi
   # Capture the version instead of piping into grep -q: under pipefail grep's
   # early exit can raise SIGPIPE and make the test fail despite a match.
-  for candidate in "$HOME/Downloads/Xcode-beta.app" /Applications/Xcode.app "$HOME/Downloads/Xcode.app"; do
+  for candidate in /Applications/Xcode.app "$HOME/Downloads/Xcode.app" "$HOME/Downloads/Xcode-beta.app"; do
     [[ -x "$candidate/Contents/Developer/usr/bin/xcodebuild" ]] || continue
     version="$("$candidate/Contents/Developer/usr/bin/xcodebuild" -version 2>/dev/null | head -1 || true)"
     if [[ "$version" == "Xcode 27.3" ]]; then
