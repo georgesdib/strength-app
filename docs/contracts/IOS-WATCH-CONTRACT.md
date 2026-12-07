@@ -37,7 +37,7 @@ contract as follows; where they differ, this block wins.
 
 ## 2026-11-22 note — per-rep motion capture withdrawn
 
-The [watch motion metrics plan](../plans/WATCH-MOTION-METRICS.md) proposed an amendment adding
+The [watch motion metrics plan](../history/WATCH-MOTION-METRICS.md) proposed an amendment adding
 100 Hz accelerometer, gyroscope and gravity capture per rep. It was approved and implemented on
 unmerged branches, then withdrawn when the plan closed as a failed project: rep segmentation could
 not be validated without labelled captures. **No motion-capture amendment is in force.** The

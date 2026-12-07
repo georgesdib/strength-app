@@ -914,7 +914,7 @@ risk is accepted. Siri's final text cannot be validated by `NarrativeValidator`,
 rule is instructed and evaluated, not enforced. The write intents add confirmation, idempotency and
 device-ownership tests; the existing session, readiness and set contracts remain authoritative. The
 client build/acceptance plan is
-[`StrengthApp/docs/SIRI-AI-27.3-PLAN.md`](https://github.com/georgesdib/StrengthApp/blob/development/docs/SIRI-AI-27.3-PLAN.md).
+[`StrengthApp/docs/SIRI-AI-27.3-PLAN.md`](https://github.com/georgesdib/StrengthApp/blob/development/docs/plans/SIRI-AI-27.3-PLAN.md).
 
 **Status.** **Proposed 2026-11-29; accepted 2026-12-04.** The adoption gate was met: iOS 27.3
 was installed on the owner's device, the client pass was implemented and device-accepted on

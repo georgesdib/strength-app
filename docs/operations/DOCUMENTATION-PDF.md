@@ -1,7 +1,7 @@
 # Combined documentation PDF
 
 The portfolio owns the tool that renders all three documentation sets:
-[scripts/docs_pdf.py](../scripts/docs_pdf.py). It builds one searchable PDF
+[scripts/docs_pdf.py](../../scripts/docs_pdf.py). It builds one searchable PDF
 from the portfolio repository, the Python server repository
 (`strength-training-app/`) and the iOS/watchOS repository
 (`StrengthApp/`).
@@ -34,7 +34,7 @@ repository's Markdown documents:
 | `strength-training-app/dist/python-api/generated/*.html` | every Sphinx module page, with navigation, search and permalink markers removed |
 | `dist/swift-api/data/documentation/` | each DocC catalog article and each module's topic list |
 
-Build those sites first with [`scripts/build-docs.sh`](../scripts/build-docs.sh) (see
+Build those sites first with [`scripts/build-docs.sh`](../../scripts/build-docs.sh) (see
 [`API-DOCS.md`](API-DOCS.md)). When a site is absent its pages are simply skipped.
 
 DocC's served HTML is a JavaScript shell with no content, so its pages are rendered from the

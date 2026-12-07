@@ -2,11 +2,32 @@
 
 The portfolio repository (`georgesdib/strength-app`) is the canonical source of truth for documentation whose requirements, plans, decisions or contracts span repositories. The backend (`georgesdib/strength-training-app`) and iOS/watchOS client (`georgesdib/StrengthApp`) remain the canonical homes for implementation-coupled documentation and operational details belonging only to that component.
 
+## Documentation taxonomy
+
+Every document belongs to exactly one of six shelves. The shelf is the reader's question; it is not the subject area and not the status. The same taxonomy applies in all three repositories so a reader who knows where to look in one can find the equivalent in another.
+
+| Shelf | Reader's question | Portfolio | Backend | iOS/watchOS |
+|---|---|---|---|---|
+| 1. User guides | How do I use the app and its UI? | — (guards 3 and 4 below) | `USER-GUIDE.md`, `docs/AMENDING-THE-PROGRAMME.md`, `docs/VOLUME-BUDGET.md`, `docs/SESSION-TEMPLATES.md`, `docs/INJURY-CONFIG.md` | `USER-GUIDE.md`, `docs/technical/` for feature walkthroughs |
+| 2. Technical | How does it work? | `contracts/`, `decisions/` | `docs/technical/` | `docs/technical/` |
+| 3. Operations | How do I install, deploy, back up, release, monitor or troubleshoot it? | `operations/` | `docs/operations/` | `docs/operations/` |
+| 4. Plans and follow-ups | What are we building next, what is open, what is gated? | `plans/` | `ROADMAP.md`, `docs/plans/` | `docs/plans/`, `ROADMAP`-equivalent status in the client plan |
+| 5. Historical work | What was built, tried, completed or abandoned, and with what evidence? | `history/` | `ROADMAP-DONE.md`, `ROADMAP-RETIRED.md`, `docs/archive/` | `docs/acceptance/` |
+| 6. Agent instructions | How should an agent classify, prepare, run and report work here? | `AGENTS.md`, `docs/agent/` | `AGENTS.md`, `docs/agent/` | `AGENTS.md`, `docs/agent/` |
+
+Classification rules:
+
+1. **Shelf before subject.** Methodology, readiness, API detail and data model are all *Technical* when the page explains how something works, and *User guides* when it walks the owner through doing it. Do not open a new subject directory at the top level; put the document in its shelf and let the shelf index group it.
+2. **Status is not a shelf.** Active, completed, superseded, historical and unknown are properties of a document inside its shelf. A plan stays in `plans/` while it is the canonical forward statement; once it closes and stops being the source of truth it moves to `history/` (or the component's `archive/`), keeping its status, phase numbers, acceptance evidence and inbound pointers. "Historical" is therefore never a competing copy of a still-canonical document.
+3. **One shelf per document, one canonical copy per repository.** Compatibility pointers are the only duplicates; they must be short, must say they are not authoritative, and must name the canonical path.
+4. **Ownership is orthogonal to shelf.** The repository rules below decide *where* a document lives; the taxonomy decides *which shelf* inside it.
+5. **Navigation beats filesystem symmetry.** A shelf may be a directory, an index, or (in the backend) the categorised docs manifest; the shelf index is the contract, not the folder name. Do not churn a stable path whose inbound links cross repositories just to make a folder tree uniform.
+
 ## Repository responsibilities
 
 | Content | Canonical owner | Examples |
 |---|---|---|
-| Overall cross-repository plans, phase roadmaps, shared feature specifications, project architecture, decisions affecting multiple components, server/client contracts, integration requirements, shared acceptance rules, shared operational/data-management policies, agent task routing | Portfolio | `docs/plans/`, `docs/contracts/`, `docs/decisions/`, `docs/specifications/`, `docs/operations/`, `docs/agent/`, this policy |
+| Overall cross-repository plans, phase roadmaps, shared feature specifications, project architecture, decisions affecting multiple components, server/client contracts, integration requirements, shared acceptance rules, shared operational/data-management policies, agent task routing | Portfolio | `docs/plans/`, `docs/contracts/`, `docs/decisions/`, `docs/operations/`, `docs/history/`, `docs/agent/`, this policy |
 | Python implementation architecture, backend API reference, schemas and migration details, config formats, backend-only tests, server operations and code-coupled user guides | Backend | `AGENTS.md`, `ROADMAP.md` for live backend implementation status, `docs/API.md`, `docs/DATA-MODEL.md`, `docs/design/` implementation materials, manifest/viewer docs |
 | Swift architecture, Xcode/build/test procedures, UI implementation, live-test setup, Apple platform details and physical-device acceptance evidence | iOS/watchOS | `AGENTS.md`, `README.md`, `docs/AGENT-*.md`, `USER-GUIDE.md`, `DEVICE-ACCEPTANCE.md`, watch-specific implementation docs |
 
@@ -23,14 +44,14 @@ The portfolio repository (`georgesdib/strength-app`) is the canonical source of 
 
 ## Documentation tooling
 
-Cross-repository documentation rendering lives in the portfolio repository. [`scripts/docs_pdf.py`](../scripts/docs_pdf.py) builds one PDF from the portfolio, backend and iOS documentation, grouping and labelling each repository; installation, usage and privacy rules are in [`DOCUMENTATION-PDF.md`](DOCUMENTATION-PDF.md). Component repositories must not keep a duplicate copy of this tool.
+Cross-repository documentation rendering lives in the portfolio repository. [`scripts/docs_pdf.py`](../scripts/docs_pdf.py) builds one PDF from the portfolio, backend and iOS documentation, grouping and labelling each repository; installation, usage and privacy rules are in [`DOCUMENTATION-PDF.md`](operations/DOCUMENTATION-PDF.md). Component repositories must not keep a duplicate copy of this tool.
 
 The generated API reference follows the same rule: [`scripts/build-docs.sh`](../scripts/build-docs.sh)
 builds the server's Sphinx reference and the client's DocC reference together and serves them
 behind one landing page; the recipe, prerequisites and known pitfalls are in
-[`API-DOCS.md`](API-DOCS.md).
+[`API-DOCS.md`](operations/API-DOCS.md).
 
-Cross-repository backup tooling is portfolio-owned for the same reason: [`scripts/backup_app.py`](../scripts/backup_app.py) archives the portfolio, backend and iOS repositories together; scope, exclusions and restore steps are in [`BACKUP.md`](BACKUP.md). Components keep a pointer, not a copy.
+Cross-repository backup tooling is portfolio-owned for the same reason: [`scripts/backup_app.py`](../scripts/backup_app.py) archives the portfolio, backend and iOS repositories together; scope, exclusions and restore steps are in [`BACKUP.md`](operations/BACKUP.md). Components keep a pointer, not a copy.
 
 A component roadmap may remain local only when it is specifically the component's implementation-status authority and is coupled to that component's code, tests or tools. The backend `ROADMAP.md` is such an exception; it is not a second cross-repository roadmap. Portfolio documents must link to it rather than restating its active phase status.
 

@@ -1237,6 +1237,6 @@ change is included. Each later phase requires a separate approval.
 ## Related
 
 - **Client docs:** [docs/README.md](https://github.com/georgesdib/StrengthApp/blob/development/docs/README.md), [README.md](https://github.com/georgesdib/StrengthApp/blob/development/README.md), [USER-GUIDE.md](https://github.com/georgesdib/StrengthApp/blob/development/USER-GUIDE.md), [DEVICE-ACCEPTANCE.md](https://github.com/georgesdib/StrengthApp/blob/development/DEVICE-ACCEPTANCE.md)
-- **Client agent rules:** [docs/AGENT-CONTRACTS.md](https://github.com/georgesdib/StrengthApp/blob/development/docs/AGENT-CONTRACTS.md), [docs/AGENT-WORKFLOWS.md](https://github.com/georgesdib/StrengthApp/blob/development/docs/AGENT-WORKFLOWS.md), [docs/AGENT-LIVE-TESTS.md](https://github.com/georgesdib/StrengthApp/blob/development/docs/AGENT-LIVE-TESTS.md)
+- **Client agent rules:** [docs/AGENT-CONTRACTS.md](https://github.com/georgesdib/StrengthApp/blob/development/docs/agent/AGENT-CONTRACTS.md), [docs/AGENT-WORKFLOWS.md](https://github.com/georgesdib/StrengthApp/blob/development/docs/AGENT-WORKFLOWS.md), [docs/AGENT-LIVE-TESTS.md](https://github.com/georgesdib/StrengthApp/blob/development/docs/AGENT-LIVE-TESTS.md)
 - **Server API:** [API.md](https://github.com/georgesdib/strength-training-app/blob/development/docs/API.md), [UI-MAP.md](https://github.com/georgesdib/strength-training-app/blob/development/docs/UI-MAP.md)
 - **Server roadmap:** [ROADMAP.md](https://github.com/georgesdib/strength-training-app/blob/development/ROADMAP.md)

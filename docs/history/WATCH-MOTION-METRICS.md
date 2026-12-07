@@ -447,12 +447,12 @@ closed on the rep-detection failure.
 
 ## 16. Related documents
 
-- [iOS client phase plan](IOS-CLIENT-PLAN.md) — R10 closed the watch set-timing and VBT entry work.
+- [iOS client phase plan](../plans/IOS-CLIENT-PLAN.md) — R10 closed the watch set-timing and VBT entry work.
 - [iOS watch contract](../contracts/IOS-WATCH-CONTRACT.md) — carries **no** motion-capture amendment;
   the 2026-11-22 amendment was withdrawn and the contract is unchanged by this attempt.
 - [VBT calibration](https://github.com/georgesdib/strength-training-app/blob/development/docs/VBT-CALIBRATION.md)
   — target eligibility that defined the (never-run) study population.
-- [Training Intelligence plan](TRAINING-INTELLIGENCE.md) — where a post-session narrative over these
+- [Training Intelligence plan](../plans/TRAINING-INTELLIGENCE.md) — where a post-session narrative over these
   metrics would have lived; no narrative consumes them.
 - [Per-set heart-rate recovery](https://github.com/georgesdib/strength-training-app/blob/development/docs/HR-RECOVERY-PROBE.md)
   — the separate measurement that is live and display-only; it exposed the same user-tapped set

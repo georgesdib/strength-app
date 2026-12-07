@@ -37,7 +37,7 @@ Documentation has one canonical home. Before adding, moving, or updating shared 
 
 | Content | Repository |
 |---|---|
-| Cross-repository plans/specifications, shared architecture, server/client contracts, shared policy/acceptance/operations and agent workflows | this repository (`docs/plans/`, `docs/contracts/`, `docs/agent/`) |
+| Cross-repository plans/specifications, shared architecture, server/client contracts, shared policy/acceptance/operations and agent workflows | this repository (`docs/plans/`, `docs/contracts/`, `docs/decisions/`, `docs/operations/`, `docs/history/`, `docs/agent/`) |
 | Python architecture, API implementation, schema/migrations, backend-only tests, server UI and backend operational procedures | `strength-training-app/` |
 | Swift/Xcode architecture, client UI, build/test/live-test guidance and Apple device acceptance | `StrengthApp/` |
 

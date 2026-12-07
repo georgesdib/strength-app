@@ -38,7 +38,7 @@ in the 2026-11-16 amendment; the precompute/schedule, silence, model choice and 
 unchanged. No write, migration, external model or per-cue log is added.
 
 Amended 2026-11-29: INT-9's implementation plan was drafted in §INT-9 and
-[`StrengthApp/docs/SIRI-AI-27.3-PLAN.md`](https://github.com/georgesdib/StrengthApp/blob/development/docs/SIRI-AI-27.3-PLAN.md),
+[`StrengthApp/docs/SIRI-AI-27.3-PLAN.md`](https://github.com/georgesdib/StrengthApp/blob/development/docs/plans/SIRI-AI-27.3-PLAN.md),
 with `ADR-INT-024` proposed (accepted 2026-12-04; adopted 2026-12-05). Preview symbols,
 SDK/deployment-target changes and adoption were gated on iOS 27.3 and the ADR gate.
 
@@ -1577,7 +1577,7 @@ gates one canonical phrase per tool (6/6 on the physical iPhone). `ADR-INT-024` 
 watchOS 27.3 target uplift was applied on 2026-12-05, which also lets the watch use the described
 `ExerciseEntity`; the watch keeps answering its own App Shortcut phrases (re-verified 2026-12-05). The
 client build, tests and device acceptance are detailed in
-[`StrengthApp/docs/SIRI-AI-27.3-PLAN.md`](https://github.com/georgesdib/StrengthApp/blob/development/docs/SIRI-AI-27.3-PLAN.md)
+[`StrengthApp/docs/SIRI-AI-27.3-PLAN.md`](https://github.com/georgesdib/StrengthApp/blob/development/docs/plans/SIRI-AI-27.3-PLAN.md)
 and its [acceptance record](https://github.com/georgesdib/StrengthApp/blob/development/docs/acceptance/device/17-int-9-siri-ai.md).
 
 **Decision.** The owner's iPhone is the only Siri target, so its deployment target moved from 27.0 to
@@ -1932,7 +1932,7 @@ authoritative field is never replaced, derived from, or adjusted by an estimate.
 **Contract.**
 
 The client implementation is
-[`StrengthApp/docs/MODEL-ESTIMATES.md`](https://github.com/georgesdib/StrengthApp/blob/development/docs/MODEL-ESTIMATES.md).
+[`StrengthApp/docs/MODEL-ESTIMATES.md`](https://github.com/georgesdib/StrengthApp/blob/development/docs/plans/MODEL-ESTIMATES.md).
 
 - The model returns `estimates: [{field, label, value, unit, basis, model, generated_at,
   limitations}]` beside the prose. A number in the prose must be present in the facts or in
