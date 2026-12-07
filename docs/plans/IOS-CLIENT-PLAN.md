@@ -1235,8 +1235,15 @@ older base.*
 - The device with the live Health builder owns the HealthKit save. The watch saves whenever it
   recorded the session, so heart rate and active energy are preserved even when the phone
   finishes; the phone writes only when the watch was not recording and asks for workout write
-  itself when HealthKit has no decision. A refused or failed save is reported in the session
-  report and Settings rather than only in the log.
+  itself when HealthKit has no decision. A watch-owned save that ends unsaved reports the interval
+  to the phone once, and the phone writes a minimal fallback so the session is not missing from
+  Health; the phone then tells the watch, which stops offering a retry that would duplicate the
+  record. A refused or failed save is reported in the session report and Settings rather than only
+  in the log.
+- A chosen Home scene now asks **Run scene** or **Skip** before it runs, on the phone and the watch.
+  The setting defaults on and has a **Confirm before running a scene** switch. The workout start or
+  finish is never delayed; the scene and the Shortcut behind it wait for the choice, preserving
+  scene-first ordering. The choice travels with the scene mapping to the watch.
 
 ### Phase 3A — HealthKit HRV/RHR/bodyweight readiness (closed 2026-11-08)
 
