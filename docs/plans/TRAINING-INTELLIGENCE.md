@@ -797,7 +797,7 @@ bearer authentication, configuration bounds, request-context identity and one re
 (`get_training_overview`). INT-1b has since delivered the transport, the second tool and the resource
 (see below). The baseline context package (INT-2) and the model paths (INT-4/INT-5) followed.
 Implementation detail is in the backend
-[INTELLIGENCE-IMPLEMENTATION.md](https://github.com/georgesdib/strength-training-app/blob/development/docs/INTELLIGENCE-IMPLEMENTATION.md).
+[INTELLIGENCE-IMPLEMENTATION.md](https://github.com/georgesdib/strength-training-app/blob/development/docs/technical/architecture/INTELLIGENCE-IMPLEMENTATION.md).
 
 **Scope (as originally written).** The envelope, error taxonomy, capability registry, context builder skeleton, MCP server
 with two tools (`get_training_overview`, `get_session_details`) and one resource
@@ -849,7 +849,7 @@ truncated envelope; a dedicated systemd unit and deployment guide exist (install
 2026-11-15); and a live HTTP integration test drives both tools and the resource through the
 official client. Implementation detail, operation instructions, schemas and the
 baseline are in the backend
-[INTELLIGENCE-IMPLEMENTATION.md](https://github.com/georgesdib/strength-training-app/blob/development/docs/INTELLIGENCE-IMPLEMENTATION.md).
+[INTELLIGENCE-IMPLEMENTATION.md](https://github.com/georgesdib/strength-training-app/blob/development/docs/technical/architecture/INTELLIGENCE-IMPLEMENTATION.md).
 The contract's profile-resource payload was corrected to the fields that actually exist: goal and
 priority columns are retired (DEC-STATE-02), and injury constraints are withheld and only counted.
 
@@ -888,7 +888,7 @@ service; the only arithmetic added is the difference between two owner outputs i
 composes these (closed 2026-11-15). MCP tool schemas spell date bounds `start`/`end` (`from` is a Python keyword); the
 capability API keeps `from`/`to`. Implementation detail, limits and the development-machine timings
 are in the backend
-[INTELLIGENCE-IMPLEMENTATION.md](https://github.com/georgesdib/strength-training-app/blob/development/docs/INTELLIGENCE-IMPLEMENTATION.md).
+[INTELLIGENCE-IMPLEMENTATION.md](https://github.com/georgesdib/strength-training-app/blob/development/docs/technical/architecture/INTELLIGENCE-IMPLEMENTATION.md).
 
 **Scope (as written).** `get_exercise_progression`, `get_readiness_history`, `get_adherence_analysis`,
 `get_vbt_analysis`, `get_prescription`, `compare_training_periods`,
@@ -2235,7 +2235,7 @@ retained items in §16.3.
 - [Architecture decision records](../decisions/TRAINING-INTELLIGENCE-ADR.md)
 - [iOS client phase plan](IOS-CLIENT-PLAN.md)
 - [AFC plan](AFC.md)
-- [Backend LLM integration plan](https://github.com/georgesdib/strength-training-app/blob/development/docs/LLM-INTEGRATION-PLAN.md)
+- [Backend LLM integration plan](https://github.com/georgesdib/strength-training-app/blob/development/docs/plans/LLM-INTEGRATION-PLAN.md)
 - [Backend roadmap](https://github.com/georgesdib/strength-training-app/blob/development/ROADMAP.md)
 - [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28)
 - [MCP Python SDK](https://py.sdk.modelcontextprotocol.io/)

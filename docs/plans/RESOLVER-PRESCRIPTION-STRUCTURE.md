@@ -14,7 +14,7 @@ are in §6.
 programme context; the shared plan/execution contract; iPhone and Watch execution surfaces.
 **Backend implementation status:** [strength-training-app ROADMAP](https://github.com/georgesdib/strength-training-app/blob/development/ROADMAP.md).
 **Related contracts:** [contract index](../contracts/README.md), [iOS R7](../contracts/IOS-R7-CONTRACT.md), [iOS R8](../contracts/IOS-R8-CONTRACT.md), [watch](../contracts/IOS-WATCH-CONTRACT.md).
-**Related backend references:** [resolver algorithm](https://github.com/georgesdib/strength-training-app/blob/development/docs/RESOLVER-ALGORITHM.md), [main lifts vs accessories](https://github.com/georgesdib/strength-training-app/blob/development/docs/RESOLVER-MAIN-LIFTS-VS-ACCESSORIES.md), [dwell and rotation](https://github.com/georgesdib/strength-training-app/blob/development/docs/DWELL-AND-ROTATION.md), [top-set evidence](https://github.com/georgesdib/strength-training-app/blob/development/docs/TOP-SET-BACKOFF-EVIDENCE.md), [API](https://github.com/georgesdib/strength-training-app/blob/development/docs/API.md), [data model](https://github.com/georgesdib/strength-training-app/blob/development/docs/DATA-MODEL.md), [decisions](https://github.com/georgesdib/strength-training-app/blob/development/docs/DECISIONS.md).
+**Related backend references:** [resolver algorithm](https://github.com/georgesdib/strength-training-app/blob/development/docs/technical/methodology/RESOLVER-ALGORITHM.md), [main lifts vs accessories](https://github.com/georgesdib/strength-training-app/blob/development/docs/technical/methodology/RESOLVER-MAIN-LIFTS-VS-ACCESSORIES.md), [dwell and rotation](https://github.com/georgesdib/strength-training-app/blob/development/docs/technical/methodology/DWELL-AND-ROTATION.md), [top-set evidence](https://github.com/georgesdib/strength-training-app/blob/development/docs/technical/features/TOP-SET-BACKOFF-EVIDENCE.md), [API](https://github.com/georgesdib/strength-training-app/blob/development/docs/technical/reference/API.md), [data model](https://github.com/georgesdib/strength-training-app/blob/development/docs/technical/architecture/DATA-MODEL.md), [decisions](https://github.com/georgesdib/strength-training-app/blob/development/docs/technical/decisions/DECISIONS.md).
 
 ## 1. Purpose
 
@@ -791,7 +791,7 @@ ROADMAP records status only with that evidence.
 - Backend decisions, including the tri-state and its default, the frozen plan, the substitution
   model, the ordered groups, the role-quality hierarchy and the dwell ownership of repetition, are
   recorded in
-  [DECISIONS.md](https://github.com/georgesdib/strength-training-app/blob/development/docs/DECISIONS.md).
+  [DECISIONS.md](https://github.com/georgesdib/strength-training-app/blob/development/docs/technical/decisions/DECISIONS.md).
   New entries supersede the plan-edit decisions (`DEC-IOS-04`, `DEC-IOS-08`, `DEC-IOS-09`).
 - Backend references updated with the implementation: `RESOLVER-ALGORITHM.md`,
   `RESOLVER-MAIN-LIFTS-VS-ACCESSORIES.md`, `DWELL-AND-ROTATION.md` (resolver wiring status and

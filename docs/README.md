@@ -28,7 +28,7 @@ The portfolio keeps no end-user guide of its own. Guides live next to the surfac
 
 - [Backend user guide](https://github.com/georgesdib/strength-training-app/blob/development/USER-GUIDE.md) — install, run, read the output, and the web UI walkthrough.
 - [iPhone user guide](https://github.com/georgesdib/StrengthApp/blob/development/USER-GUIDE.md) — pairing, workouts, HealthKit and troubleshooting.
-- Backend in-app guides: [amending the programme](https://github.com/georgesdib/strength-training-app/blob/development/docs/AMENDING-THE-PROGRAMME.md), [volume budget guide](https://github.com/georgesdib/strength-training-app/blob/development/docs/VOLUME-BUDGET.md), [session templates field guide](https://github.com/georgesdib/strength-training-app/blob/development/docs/SESSION-TEMPLATES.md), [injury configuration](https://github.com/georgesdib/strength-training-app/blob/development/docs/INJURY-CONFIG.md).
+- Backend in-app guides: [amending the programme](https://github.com/georgesdib/strength-training-app/blob/development/docs/guides/AMENDING-THE-PROGRAMME.md), [volume budget guide](https://github.com/georgesdib/strength-training-app/blob/development/docs/guides/VOLUME-BUDGET.md), [session templates field guide](https://github.com/georgesdib/strength-training-app/blob/development/docs/guides/SESSION-TEMPLATES.md), [injury configuration](https://github.com/georgesdib/strength-training-app/blob/development/docs/guides/INJURY-CONFIG.md).
 
 ## Technical
 
@@ -52,7 +52,7 @@ The portfolio keeps no end-user guide of its own. Guides live next to the surfac
 - [Combined documentation PDF](operations/DOCUMENTATION-PDF.md) — build one repository-labelled PDF from the portfolio, backend and iOS documentation.
 - [Generated API reference](operations/API-DOCS.md) — one browsable site built from the Python docstrings (Sphinx) and the Swift DocC catalogs (DocC), assembled by [`scripts/build-docs.sh`](../scripts/build-docs.sh).
 - Cross-repository tooling: [`scripts/backup_app.py`](../scripts/backup_app.py), [`scripts/docs_pdf.py`](../scripts/docs_pdf.py), [`scripts/build-docs.sh`](../scripts/build-docs.sh), [`scripts/check-doc-headings.sh`](../scripts/check-doc-headings.sh).
-- Component runbooks: backend [production deployment](https://github.com/georgesdib/strength-training-app/blob/development/docs/PRODUCTION-DEPLOYMENT.md), [MCP deployment](https://github.com/georgesdib/strength-training-app/blob/development/docs/INTELLIGENCE-DEPLOYMENT.md), [releasing and CI](https://github.com/georgesdib/strength-training-app/blob/development/docs/RELEASING.md); iPhone [signing](https://github.com/georgesdib/StrengthApp/blob/development/docs/operations/SIGNING.md).
+- Component runbooks: backend [production deployment](https://github.com/georgesdib/strength-training-app/blob/development/docs/operations/PRODUCTION-DEPLOYMENT.md), [MCP deployment](https://github.com/georgesdib/strength-training-app/blob/development/docs/operations/INTELLIGENCE-DEPLOYMENT.md), [releasing and CI](https://github.com/georgesdib/strength-training-app/blob/development/docs/operations/RELEASING.md); iPhone [signing](https://github.com/georgesdib/StrengthApp/blob/development/docs/operations/SIGNING.md).
 
 ## Plans and follow-ups
 

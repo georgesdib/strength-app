@@ -854,4 +854,4 @@ Obligations:
 - [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28)
 - [MCP tools specification](https://modelcontextprotocol.io/specification/2026-07-28/server/tools)
 - [MCP authorization](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
-- [Backend API reference](https://github.com/georgesdib/strength-training-app/blob/development/docs/API.md)
+- [Backend API reference](https://github.com/georgesdib/strength-training-app/blob/development/docs/technical/reference/API.md)

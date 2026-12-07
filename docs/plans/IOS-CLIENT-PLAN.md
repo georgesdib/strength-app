@@ -100,7 +100,7 @@ HealthKit readiness (Phase 3A) and offline capture (Phase 4) were not first-rele
 | Prescription | `/api/prescribe` and existing deterministic prescription/rules stack. A new iOS facade must call it with model selection disabled, return the exact plan/warnings, and bind workout start to that server-issued plan. Do not accept client-authored loads, sets, RIR or a replacement plan. |
 | Workout lifecycle | `strength_coach/workout.py`; current routes cover start, active/detail, set add/remove/correction, end and abandon. Sets and corrections have domain validation; ending requires session RPE 1–10 or an explicit not-recorded choice. Use those services, not a Swift workout engine. |
 | History/progress | Existing history, progress and outcomes queries are descriptive. Reuse a small read-only subset; no duplicated analytics in Swift. Dates follow server-local date semantics unless a future profile/time-zone decision changes this. |
-| Session RPE and review | Workout completion accepts manual session RPE. `session_feedback.srpe` accepts 1–10 and is append-only; current schema does not preserve whether a value came from a person or Apple Health. The review route returns server-built rubric items and writes marks/feedback. Form self-ratings have existing workout/history paths. The iOS client must not compute rubric values or calibration; preserve the server's rubric version and confidence semantics (see [`RUBRIC-CALIBRATION.md`](https://github.com/georgesdib/strength-training-app/blob/development/docs/RUBRIC-CALIBRATION.md)). |
+| Session RPE and review | Workout completion accepts manual session RPE. `session_feedback.srpe` accepts 1–10 and is append-only; current schema does not preserve whether a value came from a person or Apple Health. The review route returns server-built rubric items and writes marks/feedback. Form self-ratings have existing workout/history paths. The iOS client must not compute rubric values or calibration; preserve the server's rubric version and confidence semantics (see [`RUBRIC-CALIBRATION.md`](https://github.com/georgesdib/strength-training-app/blob/development/docs/technical/methodology/RUBRIC-CALIBRATION.md)). |
 | Security | Current web server is unauthenticated HTTP on the home LAN (`LIM-57`). The iOS facade adds per-device credentials before any personal data is sent; transport stays plain HTTP on the trusted home LAN (unencrypted by design). Do not expose the port publicly. |
 | Web/CLI | These remain supported, current ways to use the application. The iOS project is a thin additional client, not a replacement or administrative console. |
 
@@ -665,13 +665,13 @@ is fully confirmed (W1–W12 and R).
 
 ### Existing application contracts
 
-- [`API.md`](https://github.com/georgesdib/strength-training-app/blob/development/docs/API.md) — current routes, limits, local network security state and date semantics.
-- [`READINESS.md`](https://github.com/georgesdib/strength-training-app/blob/development/docs/READINESS.md) and [`READINESS-SCORE.md`](https://github.com/georgesdib/strength-training-app/blob/development/docs/READINESS-SCORE.md) — readiness merge, manual precedence, baselines, score/gates.
-- [`DATA-MODEL.md`](https://github.com/georgesdib/strength-training-app/blob/development/docs/DATA-MODEL.md) and [`DATA-QUALITY.md`](https://github.com/georgesdib/strength-training-app/blob/development/docs/DATA-QUALITY.md) — persisted fields, append-only records and missingness.
-- [`METHODOLOGY.md`](https://github.com/georgesdib/strength-training-app/blob/development/docs/METHODOLOGY.md) — authoritative decisions and exclusions, including sleep/cardio boundaries.
-- [`RUBRIC-CALIBRATION.md`](https://github.com/georgesdib/strength-training-app/blob/development/docs/RUBRIC-CALIBRATION.md) — current B1 review outcome and the limits/gates on interpreting rubric agreement.
-- [`LONGEVITY-REVIEW.md`](https://github.com/georgesdib/strength-training-app/blob/development/docs/LONGEVITY-REVIEW.md) — evidence limits for any later descriptive display.
-- [`REFERENCES.md`](https://github.com/georgesdib/strength-training-app/blob/development/docs/REFERENCES.md) #104–105 — session RPE context.
+- [`API.md`](https://github.com/georgesdib/strength-training-app/blob/development/docs/technical/reference/API.md) — current routes, limits, local network security state and date semantics.
+- [`READINESS.md`](https://github.com/georgesdib/strength-training-app/blob/development/docs/READINESS.md) and [`READINESS-SCORE.md`](https://github.com/georgesdib/strength-training-app/blob/development/docs/archive/readiness/READINESS-SCORE.md) — readiness merge, manual precedence, baselines, score/gates.
+- [`DATA-MODEL.md`](https://github.com/georgesdib/strength-training-app/blob/development/docs/technical/architecture/DATA-MODEL.md) and [`DATA-QUALITY.md`](https://github.com/georgesdib/strength-training-app/blob/development/docs/technical/architecture/DATA-QUALITY.md) — persisted fields, append-only records and missingness.
+- [`METHODOLOGY.md`](https://github.com/georgesdib/strength-training-app/blob/development/docs/technical/methodology/METHODOLOGY.md) — authoritative decisions and exclusions, including sleep/cardio boundaries.
+- [`RUBRIC-CALIBRATION.md`](https://github.com/georgesdib/strength-training-app/blob/development/docs/technical/methodology/RUBRIC-CALIBRATION.md) — current B1 review outcome and the limits/gates on interpreting rubric agreement.
+- [`LONGEVITY-REVIEW.md`](https://github.com/georgesdib/strength-training-app/blob/development/docs/technical/features/LONGEVITY-REVIEW.md) — evidence limits for any later descriptive display.
+- [`REFERENCES.md`](https://github.com/georgesdib/strength-training-app/blob/development/docs/technical/reference/REFERENCES.md) #104–105 — session RPE context.
 
 ### Apple platform documentation for later phases
 
@@ -928,8 +928,8 @@ that without checking. The additive table can otherwise remain while the client 
 ## Related server documents
 
 - [`ROADMAP.md`](https://github.com/georgesdib/strength-training-app/blob/development/ROADMAP.md) §4.29 — approval status and phase tracking.
-- [`WEB-UI.md`](https://github.com/georgesdib/strength-training-app/blob/development/docs/WEB-UI.md) and archived [`UI-MOBILE-AUDIT.md`](https://github.com/georgesdib/strength-training-app/blob/development/docs/archive/UI-MOBILE-AUDIT.md) — existing responsive client.
-- [`DECISIONS.md`](https://github.com/georgesdib/strength-training-app/blob/development/docs/DECISIONS.md), [`PRIVACY.md`](https://github.com/georgesdib/strength-training-app/blob/development/docs/PRIVACY.md), [`OPEN-QUESTIONS.md`](https://github.com/georgesdib/strength-training-app/blob/development/docs/OPEN-QUESTIONS.md), and [`manifest.yaml`](https://github.com/georgesdib/strength-training-app/blob/development/docs/manifest.yaml).
+- [`WEB-UI.md`](https://github.com/georgesdib/strength-training-app/blob/development/docs/technical/features/WEB-UI.md) and archived [`UI-MOBILE-AUDIT.md`](https://github.com/georgesdib/strength-training-app/blob/development/docs/archive/UI-MOBILE-AUDIT.md) — existing responsive client.
+- [`DECISIONS.md`](https://github.com/georgesdib/strength-training-app/blob/development/docs/technical/decisions/DECISIONS.md), [`PRIVACY.md`](https://github.com/georgesdib/strength-training-app/blob/development/docs/technical/reference/PRIVACY.md), [`OPEN-QUESTIONS.md`](https://github.com/georgesdib/strength-training-app/blob/development/docs/technical/reference/OPEN-QUESTIONS.md), and [`manifest.yaml`](https://github.com/georgesdib/strength-training-app/blob/development/docs/manifest.yaml).
 
 ## Completion state
 
@@ -1238,5 +1238,5 @@ change is included. Each later phase requires a separate approval.
 
 - **Client docs:** [docs/README.md](https://github.com/georgesdib/StrengthApp/blob/development/docs/README.md), [README.md](https://github.com/georgesdib/StrengthApp/blob/development/README.md), [USER-GUIDE.md](https://github.com/georgesdib/StrengthApp/blob/development/USER-GUIDE.md), [DEVICE-ACCEPTANCE.md](https://github.com/georgesdib/StrengthApp/blob/development/DEVICE-ACCEPTANCE.md)
 - **Client agent rules:** [docs/AGENT-CONTRACTS.md](https://github.com/georgesdib/StrengthApp/blob/development/docs/agent/AGENT-CONTRACTS.md), [docs/AGENT-WORKFLOWS.md](https://github.com/georgesdib/StrengthApp/blob/development/docs/AGENT-WORKFLOWS.md), [docs/AGENT-LIVE-TESTS.md](https://github.com/georgesdib/StrengthApp/blob/development/docs/AGENT-LIVE-TESTS.md)
-- **Server API:** [API.md](https://github.com/georgesdib/strength-training-app/blob/development/docs/API.md), [UI-MAP.md](https://github.com/georgesdib/strength-training-app/blob/development/docs/UI-MAP.md)
+- **Server API:** [API.md](https://github.com/georgesdib/strength-training-app/blob/development/docs/technical/reference/API.md), [UI-MAP.md](https://github.com/georgesdib/strength-training-app/blob/development/docs/technical/reference/UI-MAP.md)
 - **Server roadmap:** [ROADMAP.md](https://github.com/georgesdib/strength-training-app/blob/development/ROADMAP.md)

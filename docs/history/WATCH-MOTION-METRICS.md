@@ -59,8 +59,8 @@ document reads as pending work:
 One piece of knowledge is carried forward: wrist capture is feasible, wrist **inference without
 labels** is not, and timing-derived analysis of any kind inherits the watch's user-tapped set
 boundaries — recorded as accepted design choice `LIM-72` in the backend's
-[`LIMITATIONS-REGISTER.md`](https://github.com/georgesdib/strength-training-app/blob/development/docs/LIMITATIONS-REGISTER.md)
-and in [`HR-RECOVERY-PROBE.md`](https://github.com/georgesdib/strength-training-app/blob/development/docs/HR-RECOVERY-PROBE.md#L68).
+[`LIMITATIONS-REGISTER.md`](https://github.com/georgesdib/strength-training-app/blob/development/docs/technical/reference/LIMITATIONS-REGISTER.md)
+and in [`HR-RECOVERY-PROBE.md`](https://github.com/georgesdib/strength-training-app/blob/development/docs/technical/features/HR-RECOVERY-PROBE.md#L68).
 
 ## 1. Why this exists
 
@@ -450,10 +450,10 @@ closed on the rep-detection failure.
 - [iOS client phase plan](../plans/IOS-CLIENT-PLAN.md) — R10 closed the watch set-timing and VBT entry work.
 - [iOS watch contract](../contracts/IOS-WATCH-CONTRACT.md) — carries **no** motion-capture amendment;
   the 2026-11-22 amendment was withdrawn and the contract is unchanged by this attempt.
-- [VBT calibration](https://github.com/georgesdib/strength-training-app/blob/development/docs/VBT-CALIBRATION.md)
+- [VBT calibration](https://github.com/georgesdib/strength-training-app/blob/development/docs/technical/features/VBT-CALIBRATION.md)
   — target eligibility that defined the (never-run) study population.
 - [Training Intelligence plan](../plans/TRAINING-INTELLIGENCE.md) — where a post-session narrative over these
   metrics would have lived; no narrative consumes them.
-- [Per-set heart-rate recovery](https://github.com/georgesdib/strength-training-app/blob/development/docs/HR-RECOVERY-PROBE.md)
+- [Per-set heart-rate recovery](https://github.com/georgesdib/strength-training-app/blob/development/docs/technical/features/HR-RECOVERY-PROBE.md)
   — the separate measurement that is live and display-only; it exposed the same user-tapped set
   boundary that defeated this project's timing analysis.

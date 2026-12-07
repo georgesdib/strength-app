@@ -10,10 +10,10 @@ decisions below. Canonical location: this file, in the portfolio repository.
 > how it was built, not a description of current behaviour.
 
 **Decision owner:** the athlete.
-**Related:** [READINESS-SCORE.md](https://github.com/georgesdib/strength-training-app/blob/development/docs/READINESS-SCORE.md),
-[API.md](https://github.com/georgesdib/strength-training-app/blob/development/docs/API.md),
-[DATA-MODEL.md](https://github.com/georgesdib/strength-training-app/blob/development/docs/DATA-MODEL.md),
-[contracts](../contracts/README.md), [LIM-37](https://github.com/georgesdib/strength-training-app/blob/development/docs/LIMITATIONS-REGISTER.md).
+**Related:** [READINESS-SCORE.md](https://github.com/georgesdib/strength-training-app/blob/development/docs/archive/readiness/READINESS-SCORE.md),
+[API.md](https://github.com/georgesdib/strength-training-app/blob/development/docs/technical/reference/API.md),
+[DATA-MODEL.md](https://github.com/georgesdib/strength-training-app/blob/development/docs/technical/architecture/DATA-MODEL.md),
+[contracts](../contracts/README.md), [LIM-37](https://github.com/georgesdib/strength-training-app/blob/development/docs/technical/reference/LIMITATIONS-REGISTER.md).
 
 > **2026-11-28 amendment:** the readiness category concept (per-category scores and the
 > `category:<name>` override scope) was removed by `DEC-READINESS-23` in the server repository.

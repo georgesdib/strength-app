@@ -763,10 +763,10 @@ mutations. These are config/contract values, not new training rules.
   no-plan-editing clause.
 - [`IOS-PHASE-1-CONTRACT.md`](https://github.com/georgesdib/strength-app/blob/main/docs/contracts/IOS-PHASE-1-CONTRACT.md) — accepted Phase 1 interface and
   completion record.
-- [`API.md`](https://github.com/georgesdib/strength-training-app/blob/development/docs/API.md) — existing routes, body limits, error behaviour, date semantics.
-- [`READINESS.md`](https://github.com/georgesdib/strength-training-app/blob/development/docs/READINESS.md), [`READINESS-SCORE.md`](https://github.com/georgesdib/strength-training-app/blob/development/docs/READINESS-SCORE.md) — readiness
+- [`API.md`](https://github.com/georgesdib/strength-training-app/blob/development/docs/technical/reference/API.md) — existing routes, body limits, error behaviour, date semantics.
+- [`READINESS.md`](https://github.com/georgesdib/strength-training-app/blob/development/docs/READINESS.md), [`READINESS-SCORE.md`](https://github.com/georgesdib/strength-training-app/blob/development/docs/archive/readiness/READINESS-SCORE.md) — readiness
   merge, manual precedence, score status and override rules.
-- [`DATA-MODEL.md`](https://github.com/georgesdib/strength-training-app/blob/development/docs/DATA-MODEL.md) — append-only records, workout/session tables and schema
+- [`DATA-MODEL.md`](https://github.com/georgesdib/strength-training-app/blob/development/docs/technical/architecture/DATA-MODEL.md) — append-only records, workout/session tables and schema
   conventions.
-- [`WORKOUT-GENERATION.md`](https://github.com/georgesdib/strength-training-app/blob/development/docs/WORKOUT-GENERATION.md) — deterministic prescription pipeline.
-- [`PRIVACY.md`](https://github.com/georgesdib/strength-training-app/blob/development/docs/PRIVACY.md) — public/private boundary and no personal data in the repository.
+- [`WORKOUT-GENERATION.md`](https://github.com/georgesdib/strength-training-app/blob/development/docs/technical/methodology/WORKOUT-GENERATION.md) — deterministic prescription pipeline.
+- [`PRIVACY.md`](https://github.com/georgesdib/strength-training-app/blob/development/docs/technical/reference/PRIVACY.md) — public/private boundary and no personal data in the repository.

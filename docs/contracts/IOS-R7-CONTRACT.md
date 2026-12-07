@@ -76,7 +76,7 @@ suppression state with prescription policy.
 **Why R7 exists.** Phase 2 issues a prescription by calling `build_prescription` synchronously
 inside the request handler ([server.py](https://github.com/georgesdib/strength-training-app/blob/development/strength_coach/web/server.py) `_ios_prescription`).
 With Settings → Resolver enabled the build takes **35–46 s** on the ODROID-C4
-([`PERFORMANCE-PROFILE.md`](https://github.com/georgesdib/strength-training-app/blob/development/docs/PERFORMANCE-PROFILE.md) §2), while the Swift client times out every
+([`PERFORMANCE-PROFILE.md`](https://github.com/georgesdib/strength-training-app/blob/development/docs/technical/architecture/PERFORMANCE-PROFILE.md) §2), while the Swift client times out every
 request at **10 s**. The phone therefore reports a transport failure for a request the server
 completes successfully ~30 s later, leaves a pending journal entry, and blocks further mutations
 until it is replayed. R7 removes the blocking call and adds the workout settings the owner asked
@@ -803,7 +803,7 @@ Settled by the owner on 2026-11-08:
    physical-iPhone acceptance pass is **not** required for R7 closure, unlike Phase 2 and Phase 3A.
    The device-shaped claim (tap, leave, return) is exercised on the iPhone 18 Pro simulator.
 5. **The ODROID-C4 remains the server; timing is measured against it.** The 35–46 s resolver build
-   is the deployment figure ([`PERFORMANCE-PROFILE.md`](https://github.com/georgesdib/strength-training-app/blob/development/docs/PERFORMANCE-PROFILE.md)), not a
+   is the deployment figure ([`PERFORMANCE-PROFILE.md`](https://github.com/georgesdib/strength-training-app/blob/development/docs/technical/architecture/PERFORMANCE-PROFILE.md)), not a
    historical curiosity: the phone talks to the Odroid, so every design choice here is sized for a
    build that can take most of a minute, and the polling table is built for it. A benchmark run may
    copy `data/coach.db` to a temporary path and enable the resolver on **that copy**; the live
@@ -817,7 +817,7 @@ Closed on 2026-11-17:
    editable from the web Settings panel. The earlier "keep 60 minutes and observe" recommendation
    is obsolete; an expired plan is still harmless because the app simply requests another.
 2. **Poll cadence is settled by measured builds.** The resolver takes **35.4–46.2 s on the
-   ODROID-C4** ([PERFORMANCE-PROFILE.md](https://github.com/georgesdib/strength-training-app/blob/development/docs/PERFORMANCE-PROFILE.md)
+   ODROID-C4** ([PERFORMANCE-PROFILE.md](https://github.com/georgesdib/strength-training-app/blob/development/docs/technical/architecture/PERFORMANCE-PROFILE.md)
    §2–§3), so a normal build completes inside the 1 s/2 s tiers; the 5 s/10 s tiers apply only to
    a build queued behind a web job. The 1 s → 2 s → 5 s → 10 s ladder stays. Revisit only if a
    real build is observed past 60 s; §5 already keeps the 60 s threshold as copy, not a timeout.
@@ -907,4 +907,4 @@ waiting. The client's own unit tests were updated to the new API and fixtures.
 
 - [`IOS-CLIENT-PLAN.md`](https://github.com/georgesdib/StrengthApp/blob/development/docs/IOS-CLIENT-PLAN.md) — phase boundary, invariants, rollback gates.
 - [`IOS-PHASE-2-CONTRACT.md`](https://github.com/georgesdib/strength-app/blob/main/docs/contracts/IOS-PHASE-2-CONTRACT.md) — the surface this amends.
-- [`API.md`](https://github.com/georgesdib/strength-training-app/blob/development/docs/API.md), [`DATA-MODEL.md`](https://github.com/georgesdib/strength-training-app/blob/development/docs/DATA-MODEL.md) — current route and schema reference.
+- [`API.md`](https://github.com/georgesdib/strength-training-app/blob/development/docs/technical/reference/API.md), [`DATA-MODEL.md`](https://github.com/georgesdib/strength-training-app/blob/development/docs/technical/architecture/DATA-MODEL.md) — current route and schema reference.

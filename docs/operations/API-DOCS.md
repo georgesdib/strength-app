@@ -68,7 +68,7 @@ Four details keep the builder correct:
 
 ## Component sources
 
-- Server: [`docs/PYTHON-API.md`](https://github.com/georgesdib/strength-training-app/blob/development/docs/PYTHON-API.md)
+- Server: [`docs/PYTHON-API.md`](https://github.com/georgesdib/strength-training-app/blob/development/docs/technical/reference/PYTHON-API.md)
   owns the Python recipe; the Sphinx configuration is `docs/api/conf.py` and the builder is
   `tools/build_api_docs.py` (also available as `make api-docs`).
 - Client: [`README.md`](https://github.com/georgesdib/StrengthApp/blob/development/README.md) owns the
