@@ -412,10 +412,12 @@ of the extraction.
   arrives after the phone finished the session is reconciled first: the watch starts no liveness
   and saves no second Health workout for a session it never ran.
 - The channel is local to the two devices and works without the home server. A phone that starts
-  a workout offline still starts it on the watch; a phone that finishes or abandons sends a
-  session-end message that stops the watch without a second Health workout. The message is sent
-  immediately only when the phone knows the watch has no unsent work; otherwise the watch stays
-  active so its queue can flush into the server's reconciliation window.
+  a workout offline still starts it on the watch. A phone that finishes or abandons sends a
+  session-end message. When the watch holds the live Health builder, the message carries
+  `ended_at` and `save_health`; the watch saves its heart-rate/energy workout and the phone does
+  not, and the message is sent even with unsent watch work because the watch then retries those
+  sets into the server's late window. Without a live builder the message is sent only when the
+  phone knows the watch has no unsent work.
 - The payload carries `plan_revision`; the watch applies it only when it is equal to or newer than
   its snapshot, and only at an idle point (10.4).
 
@@ -584,9 +586,16 @@ acknowledged; without a mapping it sends none. Payloads stay minimal: `set_index
 - At start, generate a `sessionUUID`, persist it **before** starting the HK session, and use it
   as the HK workout metadata external UUID (`HKMetadataKeyExternalUUID`). The workout is
   `traditionalStrengthTraining` with the real start and end dates.
-- The watch saves one workout when it ran the session. The phone saves one when it finishes a
-  session. Both may save, and the athlete deletes a duplicate in Health. The app never deletes,
-  merges or rewrites HealthKit records automatically (D11).
+- The device holding the live builder owns the save. The watch saves one workout whenever it ran
+  the session. When the phone finishes a session the watch recorded, the phone sends the local
+  session-end message with `ended_at`; the watch ends its live builder at that instant (keeping
+  the heart-rate and energy samples) and the phone **does not** write a sample-less record. The
+  phone writes one only when the watch was not recording: no watch session, no live builder, or no
+  workout-write permission. The session-end message is local and queued, so this works with the
+  home server offline.
+- Both devices may still save if both finish independently before either learns of the other. The
+  athlete deletes a duplicate in Health, and the app never deletes, merges or rewrites HealthKit
+  records automatically (D11).
 
 ### 12.2 Finish protocol
 
@@ -595,6 +604,10 @@ acknowledged; without a mapping it sends none. Payloads stay minimal: `set_index
 3. On success, persist `hkState: saved`. On failure, leave `pending` and retry on the next
    launch/foreground.
 4. Independently enqueue the server finish. A server retry never triggers a second HK save.
+5. A **phone** finish is not a watch finish intent. The watch persists a remote Health
+   finalisation carrying the phone's `ended_at` and sRPE, finishes the live builder, and retries a
+   failed save on the next launch/foreground. The phone already committed the server finish, so the
+   watch never re-finishes the server record.
 
 ### 12.3 Crash and relaunch during finalisation
 

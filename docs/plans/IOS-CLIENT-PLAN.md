@@ -172,7 +172,7 @@ flow, migration, tests and acceptance for this phase.
 1. Add manual readiness entry for the five existing subjective fields, preserving partial/missing values and displaying the returned server result. The phone does not calculate a score.
 2. Add a prescription request that uses the current deterministic Python path, disables model-based selection for this client, stores the exact returned plan as an issued-plan record with a short expiry (for example, two hours or the end of the server-local day), and displays the plan and warnings without editing them.
 3. Start only by issued-plan identifier. The server loads the stored plan itself, rechecks expiry, readiness acknowledgement and conflicts, starts the workout and marks the plan consumed in the same transaction. The client never submits plan content, so a forged or altered plan is not a reachable input.
-4. Build a focused exercise-first workout logger: select an exercise, show its planned sets, mark a performed set done with load/reps/RIR/velocity, and keep plan editing on the workout overview. Performed sets can be added or removed, including exercises outside the plan through the authenticated catalogue. Start a local rest timer for working sets only, using the plan item’s `rest_s`, and keep it available while navigating. Show an explicit saved/failed state based on the server response.
+4. Build a focused exercise-first workout logger: select an exercise, show its planned sets, mark a performed set done with load/reps/RIR/velocity, and keep plan editing on the workout overview. Performed sets can be added or removed, including exercises outside the plan through the authenticated catalogue. Start a local rest timer for every logged set, using the plan item’s `rest_s`, and keep it available while navigating. Show an explicit saved/failed state based on the server response.
 5. Complete or abandon through existing services. Capture manual session RPE 1–10 or a single Not recorded choice, optional productivity 1–5, and preserve server-measured duration or clearly identified manual duration.
 6. Show recent workout history and a small set of existing progress summaries. No comprehensive dashboard or new calculation.
 7. Add a read-only Settings Exercise Library: searchable catalogue, configuration details, server-computed e1RM and paginated working-set history. Cache the catalogue/configuration for the app session; fetch e1RM and history on detail entry; refresh explicitly. Do not edit taxonomy or calculate e1RM in Swift.
@@ -1222,18 +1222,21 @@ older base.*
   starts liveness and reconciles the sets already recorded. It never replaces a live session or
   queued work. A start push that arrives after the session already finished is reconciled and
   discarded, so the watch does not open a second, empty HealthKit workout. The channel is local:
-  a phone that starts offline still starts it on the watch, and an offline finish sends a
-  session-end message that stops the watch without a second HealthKit workout.
+  a phone that starts offline still starts it on the watch, and a finish or abandon sends a
+  session-end message. When the watch holds the live Health builder, the message carries
+  `ended_at` so the watch saves its heart-rate/energy workout and the phone does not; queued
+  watch sets retry into the server's late window on each activation.
 - The phone rest is anchored at the first edit of the log sheet again (restoring the 2026-11-14
   behaviour that the 2026-11-30 refactor reverted) and its countdown starts at that edit, so the
   entry time is rest. Saving without an edit falls back to the sheet-open time; cancel ends a rest
-  the sheet started, and RIR 6 never starts one.
+  the sheet started. Every logged set rests, warm-ups included; RIR 6 still marks warm-up volume.
 - The exercise screen inside an active workout shows this exercise's recent completed sets, using
   the same read-only history endpoint as the exercise library.
-- The phone's finish writes one HealthKit workout through `PhoneHealthKitWorkoutWriter`, which asks
-  for workout write itself when HealthKit has no decision, so the save no longer depends on the
-  bodyweight/activity import switch. A refused or failed save is reported in the session report and
-  Settings rather than only in the log.
+- The device with the live Health builder owns the HealthKit save. The watch saves whenever it
+  recorded the session, so heart rate and active energy are preserved even when the phone
+  finishes; the phone writes only when the watch was not recording and asks for workout write
+  itself when HealthKit has no decision. A refused or failed save is reported in the session
+  report and Settings rather than only in the log.
 
 ### Phase 3A — HealthKit HRV/RHR/bodyweight readiness (closed 2026-11-08)
 
