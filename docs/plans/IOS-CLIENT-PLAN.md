@@ -1243,8 +1243,8 @@ older base.*
 - HealthKit authorization has one owner per device. The phone's full specification (bodyweight and
   recorded-activity reads plus workout write) is requested only by the HealthKit switch and
   **Sync now**; the finish path uses a workout-write-only request and never widens the read
-  consent. The watch requires workout write, treats effort write as optional, and shows the partial
-  state in Watch Settings. Automatic launch, foreground and sync paths never prompt, and read
+  consent. The watch requires workout write and workout read (the finaliser's existence check),
+  treats effort write as optional, and shows the partial state in Watch Settings. Automatic launch, foreground and sync paths never prompt, and read
   access is never inferred from a completed request. The single switch enables when either the
   bodyweight/readiness or the recorded-activity capability is present; an activity-only server
   skips the bodyweight half.

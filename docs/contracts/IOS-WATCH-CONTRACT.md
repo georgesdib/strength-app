@@ -632,9 +632,11 @@ acknowledged; without a mapping it sends none. Payloads stay minimal: `set_index
 
 ### 12.4 Permissions
 
-- Workout write authorisation is required to start (§11.2). HR read denial only removes the HR
-  display. Effort write is **optional**: a denied effort grant still saves the workout, omits the
-  effort sample and reports the partial state on the watch.
+- Workout write authorisation is required to start (§11.2). The watch also needs workout **read**
+  authorisation for the finaliser's external-UUID existence check; write access alone does not
+  permit that query. HR read denial only removes the HR display. Effort write is **optional**: a
+  denied effort grant still saves the workout, omits the effort sample and reports the partial
+  state on the watch.
 - Only write authorisation is queryable. Read denial is inferred from missing data, never from
   `authorizationStatus` or from a completed request.
 - If authorisation is revoked mid-session, HR collection stops; the finish save may fail. The app
