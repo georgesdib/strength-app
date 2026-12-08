@@ -1,6 +1,7 @@
 > **Canonical shared contract.** Relocated from `georgesdib/strength-training-app/docs/design/IOS-R7-CONTRACT.md`. Contract substance and acceptance requirements are preserved; backend implementation remains in the backend repository.
 
-> **Readiness retirement, 2026-12-06.** `readiness_ack` is still accepted but gates nothing, and
+> **Readiness retirement, 2026-12-06.** `readiness_ack` is removed from the request: sending it
+> returns an `unknown_field` error, and migration `0092` dropped its column.
 > `readiness_required` is never returned; the plan state no longer carries a readiness block.
 > Remaining readiness mentions are historical.
 
@@ -144,8 +145,7 @@ CREATE TABLE ios_issued_plan_new (
     prescription_id         TEXT REFERENCES prescription(prescription_id),  -- set at start
     for_date                TEXT NOT NULL,          -- server-local YYYY-MM-DD
     plan_json               TEXT,                   -- exact plan; NULL until ready
-    readiness_json          TEXT,                   -- validated readiness for workout.start
-    readiness_ack           INTEGER NOT NULL DEFAULT 0 CHECK (readiness_ack IN (0, 1)),
+    readiness_json          TEXT,                   -- legacy; always '{}'
     created_at              TEXT NOT NULL,          -- UTC ISO-8601
     building_started_at     TEXT,                   -- slot acquired, build began
     ready_at                TEXT,                   -- plan published
@@ -258,8 +258,7 @@ pre-`0056` file restores the exact Phase 2 table, including rows R7 never produc
 Body (closed schema; unknown fields rejected):
 
 ```json
-{"readiness_ack": false,
- "confirmations": {"drop": true},
+{"confirmations": {"drop": true},
  "scheduled_deload_decision": {
    "event_id": "scheduled:2026-01-01:2026-02-05",
    "decision": "defer",
@@ -881,7 +880,7 @@ behaviour.
 
 | area | spec | implemented | why |
 |---|---|---|---|
-| storage | status, settings, two deadlines | adds `build_inputs_json` | The scheduled event decision, independent drop confirmation and readiness acknowledgement must be frozen at request time; the build runs seconds later in another thread. |
+| storage | status, settings, two deadlines | adds `build_inputs_json` | The scheduled event decision and independent drop confirmation must be frozen at request time; the build runs seconds later in another thread. The readiness acknowledgement was frozen too until it was retired (migration `0092`). |
 | pre-flight | "name the count and a sample id" | a CHECK/FK failure that `db.migrate` surfaces as `MigrationError` | SQLite cannot raise a custom message with a row count from a migration; the invariant is enforced and the rebuild rolls back, which is the property that matters. |
 | startup sweep | reset `building` to `queued` | same | Nothing is published before the guarded publish, so a retry is safe. |
 | settings validation | accessory coupling returns 400 at request time | accessory sessions surface as a build error (`error_code = resolver_build_failed`) | The coupling lives inside `build_prescription`, which also decides whether the resolver is enabled; pre-validating it here would duplicate a rule. |

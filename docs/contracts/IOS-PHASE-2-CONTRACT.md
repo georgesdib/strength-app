@@ -2,7 +2,8 @@
 
 > **Readiness retirement, 2026-12-06.** The readiness write route, the readiness gate and the
 > `readiness_required` error below are gone; a plan request and a workout start no longer need a
-> readiness score or `readiness_ack`, and the iPhone client sends neither. The readiness sections
+> readiness score or `readiness_ack`, and the iPhone client sends neither; the request now
+> rejects the field and migration `0092` dropped the stored column. The readiness sections
 > are the historical Phase 2 record; current routes are in `strength-training-app/docs/API.md`.
 
 # iOS Phase 2 — Online Strength Workflow: implementation contract

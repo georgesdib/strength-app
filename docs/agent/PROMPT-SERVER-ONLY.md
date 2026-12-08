@@ -10,7 +10,7 @@ Do not inspect or modify `StrengthApp/` unless explicitly instructed.
 2. Cross-repository plans and iOS server/client contracts are canonical in the portfolio docs; backend API implementation, schema, migrations and tests stay in this repository. Do not maintain duplicate shared plans/contracts here. Keep backend-specific implementation docs local.
 3. Identify affected modules, tests, documentation, and configuration.
 4. Identify whether the change affects SQLite migrations, append-only records,
-   data quality, prescriptions, readiness, web API, or web UI.
+   data quality, prescriptions, web API, or web UI.
 5. Return a concise plan before editing.
 6. For migrations, API/schema contracts, security-sensitive changes or architectural
    refactors, wait for approval before editing. Otherwise proceed after the plan.
@@ -39,8 +39,8 @@ Do not inspect or modify `StrengthApp/` unless explicitly instructed.
 - Preserve append-only records and migration compatibility.
 - Do not deduplicate repeated training sets.
 - Preserve documented sentinel semantics for zero values.
-- Preserve exercise identity, RIR, load, readiness, and rule-engine semantics
-  unless explicitly authorised.
+- Preserve exercise identity, RIR, load, and rule-engine semantics unless
+  explicitly authorised.
 - Never commit `data/`, `private/`, credentials, or personal health data.
 
 ## Test strategy

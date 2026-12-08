@@ -39,8 +39,8 @@ iOS client repository: `strength-app/StrengthApp/`
 
 ## Invariants
 
-- Python remains authoritative for readiness, prescriptions, loads, sets, and
-  training decisions.
+- Python remains authoritative for prescriptions, loads, sets, and training
+  decisions.
 - The iOS client must not define training policy or compute training decisions.
 - Preserve bearer authentication, idempotency keys, offline journal/replay
   semantics, and server-origin restrictions.
