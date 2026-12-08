@@ -593,7 +593,9 @@ acknowledged; without a mapping it sends none. Payloads stay minimal: `set_index
   phone writes one only when the watch was not recording, or when it cannot hand the save to the
   watch: no watch session, no live builder, no workout-write permission, a stale heartbeat, or an
   end message that could not be queued. A watch whose save was replaced by the phone's fallback
-  says **Saved on iPhone without heart rate**, not **Saved to Health**. The session-end message is local and queued, so this works with the
+  says **Saved on iPhone without heart rate**, not **Saved to Health**. The phone fallback uses the
+  watch session's external UUID so the watch's own existence check can recognise it, and the watch
+  holds a manual retry briefly until the acknowledgement so the retry cannot race the fallback. The session-end message is local and queued, so this works with the
   home server offline.
 - Both devices may still save if both finish independently before either learns of the other. The
   athlete deletes a duplicate in Health, and the app never deletes, merges or rewrites HealthKit

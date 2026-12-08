@@ -1237,9 +1237,9 @@ older base.*
   finishes; the phone writes only when the watch was not recording, or cannot hand the save to
   the watch, and asks for workout write itself when HealthKit has no decision. A watch-owned save that ends unsaved reports the interval
   to the phone once, and the phone writes a minimal fallback so the session is not missing from
-  Health; the phone then tells the watch, which stops offering a retry that would duplicate the
-  record and says "Saved on iPhone without heart rate". A refused or failed save is reported in
-  the session report and Settings rather than only in the log.
+  Health using the watch session's UUID as the HealthKit identity; the watch holds a manual retry
+  briefly until the acknowledgement and then says "Saved on iPhone without heart rate". A refused
+  or failed save is reported in the session report and Settings rather than only in the log.
 - HealthKit authorization has one owner per device. The phone's full specification (bodyweight and
   recorded-activity reads plus workout write) is requested only by the HealthKit switch and
   **Sync now**; the finish path uses a workout-write-only request and never widens the read
