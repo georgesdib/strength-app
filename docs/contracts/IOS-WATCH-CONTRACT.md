@@ -592,7 +592,8 @@ acknowledged; without a mapping it sends none. Payloads stay minimal: `set_index
   the heart-rate and energy samples) and the phone **does not** write a sample-less record. The
   phone writes one only when the watch was not recording, or when it cannot hand the save to the
   watch: no watch session, no live builder, no workout-write permission, a stale heartbeat, or an
-  end message that could not be queued. The session-end message is local and queued, so this works with the
+  end message that could not be queued. A watch whose save was replaced by the phone's fallback
+  says **Saved on iPhone without heart rate**, not **Saved to Health**. The session-end message is local and queued, so this works with the
   home server offline.
 - Both devices may still save if both finish independently before either learns of the other. The
   athlete deletes a duplicate in Health, and the app never deletes, merges or rewrites HealthKit

@@ -1238,14 +1238,16 @@ older base.*
   the watch, and asks for workout write itself when HealthKit has no decision. A watch-owned save that ends unsaved reports the interval
   to the phone once, and the phone writes a minimal fallback so the session is not missing from
   Health; the phone then tells the watch, which stops offering a retry that would duplicate the
-  record. A refused or failed save is reported in the session report and Settings rather than only
-  in the log.
+  record and says "Saved on iPhone without heart rate". A refused or failed save is reported in
+  the session report and Settings rather than only in the log.
 - HealthKit authorization has one owner per device. The phone's full specification (bodyweight and
   recorded-activity reads plus workout write) is requested only by the HealthKit switch and
   **Sync now**; the finish path uses a workout-write-only request and never widens the read
   consent. The watch requires workout write, treats effort write as optional, and shows the partial
   state in Watch Settings. Automatic launch, foreground and sync paths never prompt, and read
-  access is never inferred from a completed request.
+  access is never inferred from a completed request. The single switch enables when either the
+  bodyweight/readiness or the recorded-activity capability is present; an activity-only server
+  skips the bodyweight half.
 - A chosen Home scene now asks **Run scene** or **Skip** before it runs, on the phone and the watch.
   The setting defaults on and has a **Confirm before running a scene** switch. The workout start or
   finish is never delayed; the scene and the Shortcut behind it wait for the choice, preserving
