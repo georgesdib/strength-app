@@ -590,8 +590,9 @@ acknowledged; without a mapping it sends none. Payloads stay minimal: `set_index
   the session. When the phone finishes a session the watch recorded, the phone sends the local
   session-end message with `ended_at`; the watch ends its live builder at that instant (keeping
   the heart-rate and energy samples) and the phone **does not** write a sample-less record. The
-  phone writes one only when the watch was not recording: no watch session, no live builder, or no
-  workout-write permission. The session-end message is local and queued, so this works with the
+  phone writes one only when the watch was not recording, or when it cannot hand the save to the
+  watch: no watch session, no live builder, no workout-write permission, a stale heartbeat, or an
+  end message that could not be queued. The session-end message is local and queued, so this works with the
   home server offline.
 - Both devices may still save if both finish independently before either learns of the other. The
   athlete deletes a duplicate in Health, and the app never deletes, merges or rewrites HealthKit
@@ -628,7 +629,11 @@ acknowledged; without a mapping it sends none. Payloads stay minimal: `set_index
 
 ### 12.4 Permissions
 
-- Workout authorisation is required to start (§11.2). HR read denial only removes the HR display.
+- Workout write authorisation is required to start (§11.2). HR read denial only removes the HR
+  display. Effort write is **optional**: a denied effort grant still saves the workout, omits the
+  effort sample and reports the partial state on the watch.
+- Only write authorisation is queryable. Read denial is inferred from missing data, never from
+  `authorizationStatus` or from a completed request.
 - If authorisation is revoked mid-session, HR collection stops; the finish save may fail. The app
   reports it once, keeps the server session intact, and does not retry in a loop.
 - Abandon ends the HK session without saving a workout; if a workout was already saved (only

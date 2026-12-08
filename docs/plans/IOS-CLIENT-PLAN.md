@@ -1234,8 +1234,8 @@ older base.*
   the same read-only history endpoint as the exercise library.
 - The device with the live Health builder owns the HealthKit save. The watch saves whenever it
   recorded the session, so heart rate and active energy are preserved even when the phone
-  finishes; the phone writes only when the watch was not recording and asks for workout write
-  itself when HealthKit has no decision. A watch-owned save that ends unsaved reports the interval
+  finishes; the phone writes only when the watch was not recording, or cannot hand the save to
+  the watch, and asks for workout write itself when HealthKit has no decision. A watch-owned save that ends unsaved reports the interval
   to the phone once, and the phone writes a minimal fallback so the session is not missing from
   Health; the phone then tells the watch, which stops offering a retry that would duplicate the
   record. A refused or failed save is reported in the session report and Settings rather than only
