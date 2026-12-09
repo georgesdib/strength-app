@@ -252,10 +252,14 @@ Rules:
 - `deload.status` is `active` when a reactive decision applies today, a stored scheduled decision
   accepts the current event, or the live ready plan was built with a deload; `suggested` when a
   scheduled event has no owner decision; otherwise `none`. The header also exposes the stable
-  `event_id` and persisted `decision` (`accepted`, `deferred`, `dismissed`, or null). A deferred
-  event is never an actionable suggestion: the header reports `none` while the deferral is in
-  force, and the next prescription issuance - the only thing that can end it - presents the choice
-  again. Header, nudge and issuance share that one rule, keyed on the issuance recorded in
+  `event_id` and persisted `decision` (`accepted`, `deferred`, `dismissed`, or null). An accepted
+  scheduled decision outranks a reactive one: it applies the full deload, which subsumes the local
+  scope, so the header reports `trigger: scheduled` with `decision: accepted`. A deferred event
+  is never an actionable suggestion: the header reports `none` while the deferral is in force,
+  and the next prescription issuance - the only thing that can end it - presents the choice
+  again. That `none` holds only when no reactive deload is active; with one active the header keeps
+  `status: active` and the reactive `trigger`/`reason` while `decision` reports `deferred`.
+  A reactive deload never suppresses the scheduled question: it is narrower, not stricter. Header, nudge and issuance share that one rule, keyed on the issuance recorded in
   `reconsider_after_issuance_id`, so no view depends on elapsed days. Once the schedule produces a
   newer block the older deferral is retired and never re-presented. `trigger` and `reason` are
   copied from the policy decision.

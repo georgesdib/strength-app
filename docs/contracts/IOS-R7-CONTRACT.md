@@ -278,15 +278,20 @@ Body (closed schema; unknown fields rejected):
   ([`minimum-session.v1.yaml`](https://github.com/georgesdib/strength-training-app/blob/development/config/minimum-session.v1.yaml)).
 - `confirmations` contains only the independent `drop` boolean. Scheduled deload uses the explicit
   decision object, never the legacy boolean.
-- If an event has no decision, or its prior decision was deferred, and no reactive trigger is
-  active, the server returns
+- If an event has no decision, or its prior decision was deferred, the server returns
   `409 confirmation_required` with `details.scheduled_deload` including the stable event id,
-  latest decision id, reason and window. A required volume-drop confirmation is independently
-  returned as `details.drop`; the client chooses each outcome separately.
+  latest decision id, reason and window **regardless of whether a reactive trigger is also
+  active**. A required volume-drop confirmation is independently returned as `details.drop`; the
+  client chooses each outcome separately. The reason names the local deload already in force,
+  because a local decision reduces fewer items at the same depth, not more.
 - `accept` applies the deload from the prescription issued with that decision on, for the rest of
   that scheduled deload week. A new scheduled block has a new event id and asks again.
-- A reactive trigger proceeds automatically without waiting for scheduled confirmation and
-  overrides the scheduled decision for that prescription.
+- A reactive trigger still proceeds automatically and needs no confirmation. It no longer
+  suppresses the scheduled question, and it no longer outranks an accepted scheduled decision:
+  when the owner has accepted the event, the full-scope scheduled decision is the one applied for
+  that issuance, because full scope subsumes local scope. Deferred and dismissed decisions leave
+  the reactive decision in place. Only one decision reaches the reducer, so the overlapping lift is
+  reduced once.
 - The decision object is accepted only for the current event and expected decision id. The
   `Idempotency-Key` is also the decision operation id. Decision persistence and plan-request
   enqueueing share one transaction; failed gates create neither a decision nor a plan.
@@ -334,7 +339,12 @@ Re-presentation is decided by issuance identity, never by elapsed time: the pers
 `reconsider_after_issuance_id` names the issuance the deferral already answered, so every other
 issuance asks again. `programme_header.deload` describes state rather than a request and reports a
 deferral in force as `status: none` with `decision: deferred`; it is not an actionable suggestion
-until the next issuance. Header, nudge and issuance share one rule, so they cannot disagree.
+until the next issuance. **Exception:** when a reactive local deload is also active the header keeps
+`status: active` with `trigger: reactive_local` and `reason` from the reactive decision, while
+`decision` still reports `deferred` — an active deload must not be described as `none`. An
+accepted scheduled decision takes the header instead, as `trigger: scheduled` with
+`decision: accepted`. Header, nudge and issuance share one rule, so they cannot disagree; the
+nudge stays silent while any deload is active.
 The additive `evaluation: {status, failures}` object reports the reactive deload evaluation
 itself (`active`, `not_activated`, `failed` or `disabled`), so a failed safety check is
 distinguishable from a clean "none"; `failures` is non-empty only when `status` is `failed`.
