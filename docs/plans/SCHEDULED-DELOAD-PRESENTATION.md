@@ -6,7 +6,8 @@ deload is in force. Server implementation detail stays in
 [`strength-training-app`](https://github.com/georgesdib/strength-training-app/blob/development/ROADMAP.md);
 no iOS client code change is expected.
 
-**Status:** **implemented 2026-12-09; not yet deployed and not yet device-accepted.** The owner
+**Status:** **implemented 2026-12-09; running on the local server, not yet deployed to the ODROID
+and not yet device-accepted.** The owner
 approved option **B** ("ask anyway, and make Accept do something") and the §9 recommendations on
 2026-12-09; the server change and the contract amendments landed that day in one pass. The
 [implementation record](#11-implementation-record-2026-12-09) lists the files and the verification.
@@ -256,10 +257,16 @@ Server repository, on `development`:
 | `docs/technical/features/STRENGTH-PROGRAM-REVIEW.md` | "reactive triggers still override it" corrected |
 | `tests/` | New header, copy, forecast, web and iOS cases; the reactive-suppression test replaced |
 
-Verification: `./check.sh` fast lane — ruff clean, 15 test files, all passing — plus the targeted
-deload, header, issuance and web files. No migration, no schema change, no iOS client change. The
-running web server must be restarted to serve the new code; nothing here alters stored rows, so the
-restart is the whole rollout.
+Verification: `./check.sh` fast lane — ruff clean, all changed-file tests passing — plus the
+targeted deload, header, issuance and web files. No migration, no schema change, no iOS client
+change. The web server was restarted on 2026-12-09 and serves the composed copy, checked against
+`/api/programme` on the live database:
+
+> scheduled deload (block week 6; every 6 weeks). A local deload is already reducing Ab Wheel;
+> accepting applies the full deload -- fewer sets, load x0.90, RIR +1 -- for the rest of the window.
+
+Commits: server `815ce11` (behaviour) and `e13f088` (copy); portfolio `bc0335b` and the follow-up
+status edit. Submodule pointers were not updated.
 
 Deliberately not done: deployment to the ODROID, physical-device acceptance, and the backend
 `ROADMAP.md` status line — the roadmap remains the implementation-status authority and should record
