@@ -268,7 +268,22 @@ change. The web server was restarted on 2026-12-09 and serves the composed copy,
 Commits: server `815ce11` (behaviour) and `e13f088` (copy); portfolio `bc0335b` and the follow-up
 status edit. Submodule pointers were not updated.
 
-Deliberately not done: deployment to the ODROID, physical-device acceptance, and the backend
-`ROADMAP.md` status line — the roadmap remains the implementation-status authority and should record
-`DEC-PROGRAMME-17` when this is deployed.
+Deliberately not done: physical-device acceptance, and a native iOS row for the standing
+indicator (§12). Deployment needed nothing extra — this machine is the ODROID and the change is
+served by `strength-coach-web.service`; `ROADMAP.md` carries open work only, so it records no
+decisions.
+
+## 12. Standing indicator — second pass, 2026-12-09
+
+The owner rejected the issuance-only placement as bad design: a reactive deload is visible on Today
+while a scheduled one existed only inside a confirmation nobody had triggered. Parity is now the
+rule (`DEC-PROGRAMME-18`).
+
+- `programme.header.deload.scheduled` carries `{event_id, window_starts_on, window_ends_on, decision, pending}` whenever an event is open — additive, so older clients ignore it.
+- While a reactive decision is active, the header `reason` appends the due window. That is what surfaces it in the iOS Programme section and the web header panel without a client change.
+- The web dashboard gains a **Scheduled deload** card beside **Local deload**, from the same block.
+
+Deferred: a native iOS "scheduled deload due" row. It needs a Swift change and an Xcode build, which
+this machine cannot produce; the reason clause covers the interim, and the structured block is
+already there for the row when the client is next built.
 

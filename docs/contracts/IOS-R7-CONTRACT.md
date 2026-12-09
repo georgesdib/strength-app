@@ -345,6 +345,13 @@ until the next issuance. **Exception:** when a reactive local deload is also act
 accepted scheduled decision takes the header instead, as `trigger: scheduled` with
 `decision: accepted`. Header, nudge and issuance share one rule, so they cannot disagree; the
 nudge stays silent while any deload is active.
+
+A due event is also standing state. `programme_header.deload.scheduled` is present whenever an
+event is open, as `{event_id, window_starts_on, window_ends_on, decision, pending}`, with
+`pending: true` only while no decision exists. That lets both clients show "scheduled deload due"
+without issuing a prescription. While a reactive deload is active the header `reason` appends the
+due window, so a client that renders only the reason still surfaces it; the additive block is
+ignored by clients that do not decode it.
 The additive `evaluation: {status, failures}` object reports the reactive deload evaluation
 itself (`active`, `not_activated`, `failed` or `disabled`), so a failed safety check is
 distinguishable from a clean "none"; `failures` is non-empty only when `status` is `failed`.
