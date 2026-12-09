@@ -287,3 +287,17 @@ Deferred: a native iOS "scheduled deload due" row. It needs a Swift change and a
 this machine cannot produce; the reason clause covers the interim, and the structured block is
 already there for the row when the client is next built.
 
+## 13. Deciding before a workout — third pass, 2026-12-09
+
+The owner rejected a read-only indicator: the point was to be able to defer the deload *before*
+requesting a workout. Deciding no longer needs an issuance (DEC-PROGRAMME-19).
+
+- POST /api/deload/decision and POST /api/ios/v1/deload/decision record accept, defer or
+  dismiss against the open event.
+- A deferral taken this way is stored against the sentinel issuer "unissued"; the next issuance
+  appends a second deferred row carrying its own id, which is how the append-only table records
+  consumption. The prescription after that asks again.
+- Web: the dashboard card carries the three choices. iOS: the Programme section carries the same
+  three buttons. Swift is written but **not compiled** — this machine has no Xcode; the owner
+  builds and accepts it on the MacBook.
+

@@ -346,6 +346,15 @@ accepted scheduled decision takes the header instead, as `trigger: scheduled` wi
 `decision: accepted`. Header, nudge and issuance share one rule, so they cannot disagree; the
 nudge stays silent while any deload is active.
 
+An open event is decided from the standing card as well as at issuance. `POST
+/api/ios/v1/deload/decision` takes `{event_id, decision, expected_decision_id}` with a required
+`Idempotency-Key` and returns `{ok, decision_id, event_id, decision}`; the web route is
+`POST /api/deload/decision` with the operation id in the body. The decision needs no issuance: a
+deferral recorded this way is stored against the sentinel issuer `unissued` and is spent by the
+next prescription, which appends the consumption row in the append-only ledger. Accepted applies
+from the next prescription for the rest of the window; dismissed is final for the block; web and
+phone share the same rules and the same persisted rows.
+
 A due event is also standing state. `programme_header.deload.scheduled` is present whenever an
 event is open, as `{event_id, window_starts_on, window_ends_on, decision, pending}`, with
 `pending: true` only while no decision exists. That lets both clients show "scheduled deload due"
