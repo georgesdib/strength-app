@@ -300,9 +300,10 @@ requesting a workout. Deciding no longer needs an issuance (DEC-PROGRAMME-19).
 - Web: the dashboard card carries the choices. iOS: the Programme section carries the same buttons.
   The Swift was written without a compiler and built on the MacBook on 2026-12-09. That build found
   one error — the optional `pending` flag tested as a `Bool` — fixed in `fix(today): unwrap the
-  optional deload pending flag`; both schemes then built warning-free. The unit suite does not
-  complete on this machine (it stalls in `Phase2AppModelTests`; recorded in the iOS quirk
-  notebook), so the test evidence is the 293 tests that ran plus focused runs, not a green suite.
+  optional deload pending flag`; both schemes then built warning-free. The unit suite first
+  stalled on a HealthKit authorisation sheet the simulator could not dismiss (a live writer in the
+  test helper; recorded in the iOS quirk notebook) and, once faked, `scripts/ci.sh` reported 692
+  tests with 4 skipped and 0 failures in 24 s.
 - Fourth choice, restored 2026-12-09 (`DEC-PROGRAMME-20`): **Postpone to a date**
   (`POST /api/deload/postpone`, `POST /api/ios/v1/deload/postpone`). It re-anchors the cycle rather
   than spending one prescription, reusing the existing migration-0085 table. Web and iOS both carry
