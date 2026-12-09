@@ -304,6 +304,9 @@ requesting a workout. Deciding no longer needs an issuance (DEC-PROGRAMME-19).
   stalled on a HealthKit authorisation sheet the simulator could not dismiss (a live writer in the
   test helper; recorded in the iOS quirk notebook) and, once faked, `scripts/ci.sh` reported 692
   tests with 4 skipped and 0 failures in 24 s.
+- Client wiring: `pending` and `decision_id` live inside `deload.scheduled`, not at the top of
+  `deload`. The first client build read the top level and rendered no buttons at all; it now reads
+  the nested block, with the flat fields kept as a fallback (`ProgrammeHeaderScheduledDeload`).
 - Fourth choice, restored 2026-12-09 (`DEC-PROGRAMME-20`): **Postpone to a date**
   (`POST /api/deload/postpone`, `POST /api/ios/v1/deload/postpone`). It re-anchors the cycle rather
   than spending one prescription, reusing the existing migration-0085 table. Web and iOS both carry
