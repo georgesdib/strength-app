@@ -63,6 +63,12 @@ contract as follows.
 > `POST /api/ios/v1/deload/postpone` route are retired: a scheduled deload now uses persisted
 > accept/defer/dismiss decisions. Migration-0085 `scheduled_deload_postponement` rows remain
 > historical schedule re-anchors and are still read when the effective anchor is derived.
+>
+> **Restored 2026-12-09 as the fourth standing choice** (`DEC-PROGRAMME-20`). The route is back on
+> both surfaces — `POST /api/deload/postpone` and `POST /api/ios/v1/deload/postpone`, body
+> `{event_id, postponed_until}` — and it keeps its original meaning: it moves the deload week and
+> re-anchors the cycle, unlike defer, which spends one prescription. Migration-0085 stays the only
+> storage; no new table.
 
 ## 2026-11-28 amendment — persistent scheduled-deload decisions
 

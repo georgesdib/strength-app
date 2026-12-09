@@ -297,7 +297,11 @@ requesting a workout. Deciding no longer needs an issuance (DEC-PROGRAMME-19).
 - A deferral taken this way is stored against the sentinel issuer "unissued"; the next issuance
   appends a second deferred row carrying its own id, which is how the append-only table records
   consumption. The prescription after that asks again.
-- Web: the dashboard card carries the three choices. iOS: the Programme section carries the same
-  three buttons. Swift is written but **not compiled** — this machine has no Xcode; the owner
-  builds and accepts it on the MacBook.
+- Web: the dashboard card carries the choices. iOS: the Programme section carries the same buttons.
+  Swift is written but **not compiled** — this machine has no Xcode; the owner builds and accepts it
+  on the MacBook.
+- Fourth choice, restored 2026-12-09 (`DEC-PROGRAMME-20`): **Postpone to a date**
+  (`POST /api/deload/postpone`, `POST /api/ios/v1/deload/postpone`). It re-anchors the cycle rather
+  than spending one prescription, reusing the existing migration-0085 table. Web and iOS both carry
+  a date picker next to the three decision buttons.
 
