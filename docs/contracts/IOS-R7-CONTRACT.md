@@ -49,9 +49,12 @@ contract as follows.
 - A set may carry `substitutes_plan_item_index`; a substitution stores the same slot in
   `plan_item_index` and the annotation. A stale `plan_item_index` is preserved as extra work and
   `409 plan_item_mismatch` is retired. A client never sends a prefill load.
-- A substitution is accepted only before any set is attributed to the plan slot. Once a set
-  exists for the slot the request is rejected; the athlete continues the original item or logs
-  extra work. The replacement never takes over a partly completed slot.
+- A substitution is accepted before any set is attributed to the plan slot. It is also accepted
+  late, after its own sets, when every set already attributed to the slot is an annotated
+  substitution to the same exercise; the event is recorded normally with
+  `late_confirmation: true`. If any set on the slot is the planned exercise or a different
+  substitute, the request is rejected; the athlete continues the original item or logs extra
+  work. The replacement never takes over a partly completed slot.
 - A set's identity is `(exercise_id, set_index)`, so the next index is allocated per performed
   exercise, not per plan slot. Reusing an index with a different payload is rejected instead of
   being treated as an idempotent retry.
@@ -92,6 +95,16 @@ request at **10 s**. The phone therefore reports a transport failure for a reque
 completes successfully ~30 s later, leaves a pending journal entry, and blocks further mutations
 until it is replayed. R7 removes the blocking call and adds the workout settings the owner asked
 for. It supersedes and absorbs the deferred R2 (unstarted issued-plan recovery).
+
+## 2026-12-12 amendment — late substitution confirmation
+
+A substitution whose response was lost can arrive after the sets it already produced. It is
+confirmed, not rejected, when every set attributed to the slot is already an annotated
+substitution to the same exercise; the recorded event carries `late_confirmation: true`. A set
+on the slot that is the planned exercise, or is annotated to a different substitute, still
+rejects the event: the replacement never takes over a partly completed slot. The client replays
+the R1 journal on launch, foreground and network recovery, always before the offline outbox, so
+the phone does not create the race itself.
 
 ## 1. Scope
 
