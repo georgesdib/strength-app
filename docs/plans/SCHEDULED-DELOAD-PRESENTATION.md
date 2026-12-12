@@ -4,16 +4,19 @@
 server behaviour that presents and applies a scheduled deload while an automatic reactive (local)
 deload is in force. Server implementation detail stays in
 [`strength-training-app`](https://github.com/georgesdib/strength-training-app/blob/development/ROADMAP.md);
-no iOS client code change is expected.
+no iOS client code change was expected when it was written — the standing indicator and the four
+choices later required one (§13).
 
-**Status:** **implemented 2026-12-09; running on the local server, not yet deployed to the ODROID
-and not yet device-accepted.** The owner
-approved option **B** ("ask anyway, and make Accept do something") and the §9 recommendations on
-2026-12-09; the server change and the contract amendments landed that day in one pass. The
-[implementation record](#11-implementation-record-2026-12-09) lists the files and the verification.
-This plan amends [IOS-R7-CONTRACT](../contracts/IOS-R7-CONTRACT.md) §4.1 and §4.1a and the
-programme-header paragraph of [RESOLVER-PRESCRIPTION-STRUCTURE.md](RESOLVER-PRESCRIPTION-STRUCTURE.md);
-both amendments are applied.
+**Status:** **implemented 2026-12-09, running on the ODROID `strength-coach-web` service, and
+physically accepted on 2026-12-12.** The owner approved option **B** ("ask anyway, and make Accept
+do something") and the §9 recommendations on 2026-12-09; the server change and the contract
+amendments landed that day in one pass. The standing indicator and the decision/postpone controls
+followed in §12–§13. The [implementation record](#11-implementation-record-2026-12-09) lists the
+files and the verification; [§14](#14-physical-device-acceptance--2026-12-12) records the device
+acceptance. This plan amends [IOS-R7-CONTRACT](../contracts/IOS-R7-CONTRACT.md) §4.1 and §4.1a and
+the programme-header paragraph of
+[RESOLVER-PRESCRIPTION-STRUCTURE.md](RESOLVER-PRESCRIPTION-STRUCTURE.md); both amendments are
+applied.
 
 **Owner:** the athlete.
 
@@ -143,7 +146,8 @@ The suggestion text must not imply the session is currently un-reduced. Proposed
 
 Web (`app.js`) and iOS (`TodayView`) both render the server's `reason`; the web button row needs
 no change. iOS needs a rebuild/release only to pick up changed copy if it is server-supplied — it
-is, so **no client code change is expected**.
+is, so **no client code change is expected for the copy**. The standing indicator was a separate
+change that did require client work (§12–§13).
 
 ## 5. Compatibility matrix
 
@@ -268,8 +272,9 @@ change. The web server was restarted on 2026-12-09 and serves the composed copy,
 Commits: server `815ce11` (behaviour) and `e13f088` (copy); portfolio `bc0335b` and the follow-up
 status edit. Submodule pointers were not updated.
 
-Deliberately not done: physical-device acceptance, and a native iOS row for the standing
-indicator (§12). Deployment needed nothing extra — this machine is the ODROID and the change is
+Deliberately not done at the time: a native iOS row for the standing indicator, which §13
+superseded with inline Programme controls. Physical-device acceptance was completed on
+2026-12-12 (§14). Deployment needed nothing extra — this machine is the ODROID and the change is
 served by `strength-coach-web.service`; `ROADMAP.md` carries open work only, so it records no
 decisions.
 
@@ -283,9 +288,9 @@ rule (`DEC-PROGRAMME-18`).
 - While a reactive decision is active, the header `reason` appends the due window. That is what surfaces it in the iOS Programme section and the web header panel without a client change.
 - The web dashboard gains a **Scheduled deload** card beside **Local deload**, from the same block.
 
-Deferred: a native iOS "scheduled deload due" row. It needs a Swift change and an Xcode build, which
-this machine cannot produce; the reason clause covers the interim, and the structured block is
-already there for the row when the client is next built.
+Deferred at the time: a native iOS "scheduled deload due" row, because it needed a Swift change and
+an Xcode build this machine cannot produce. **Superseded by §13:** the Programme section now renders
+the structured block and the controls inline, so no separate row was built.
 
 ## 13. Deciding before a workout — third pass, 2026-12-09
 
@@ -311,4 +316,27 @@ requesting a workout. Deciding no longer needs an issuance (DEC-PROGRAMME-19).
   (`POST /api/deload/postpone`, `POST /api/ios/v1/deload/postpone`). It re-anchors the cycle rather
   than spending one prescription, reusing the existing migration-0085 table. Web and iOS both carry
   a date picker next to the three decision buttons.
+
+## 14. Physical-device acceptance — 2026-12-12
+
+**The owner confirmed the physical-device acceptance on 2026-12-12.** The pass was run on the
+iPhone against the running server. Device model, iOS version and build number were not recorded;
+the owner reports the pass complete. The controls accepted are the §12–§13 surface: the
+2026-12-09 client tree that first read `deload.scheduled` from the nested header block.
+
+The accepted surface is the one built in §12–§13:
+
+- the Programme section shows the scheduled event, its persisted decision and the composed reason
+  while a reactive local deload is active, without requesting a workout;
+- **Accept**, **Defer one prescription** and **Dismiss for this block** post the decision against
+  the open event;
+- **Postpone to this date** re-anchors the cycle through the restored route;
+- the state is server-persisted, so it survives a relaunch and is shared with the web UI.
+
+Automated evidence for the same tree is in §13: both schemes built warning-free and `scripts/ci.sh`
+reported 692 tests with 4 skipped and 0 failures. The client record is
+[19-scheduled-deload.md](https://github.com/georgesdib/StrengthApp/blob/development/docs/acceptance/device/19-scheduled-deload.md).
+
+This closes the acceptance item §11 left open. No open question, work item or acceptance step
+remains for this plan.
 

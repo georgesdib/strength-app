@@ -1633,13 +1633,14 @@ form when voice cannot safely collect a required value. Prescription settings an
 substitutions read the current effective values, present the result, confirm, submit through the
 existing route, and read the effective values back. The full protocol is in the client plan §6.
 
-The scheduled-deload intent uses the existing contract: `POST /api/ios/v1/prescriptions` with
+The scheduled-deload intent uses the plan-request contract: `POST /api/ios/v1/prescriptions` with
 `scheduled_deload_decision: {event_id, decision: accept|defer|dismiss, expected_decision_id}`; the
 idempotency header is the operation identity. "Accept", "defer" and "dismiss" are attached to the
-plan request the intent makes; there is no standalone decision route. The current contract has **no
-defer date** (date-based postponement was retired). It must handle `409 confirmation_required`,
-`decision_changed`, `decision_already_final`, `idempotency_conflict` and `deload_event_changed`
-without inventing a state.
+plan request the intent makes. The server also offers a standalone decision route (`POST
+/api/ios/v1/deload/decision`, added 2026-12-09) and a separate postponement route (`POST
+/api/ios/v1/deload/postpone`) that moves the deload week; the contract has **no defer date** field.
+It must handle `409 confirmation_required`, `decision_changed`, `decision_already_final`,
+`idempotency_conflict` and `deload_event_changed` without inventing a state.
 
 **9b-2 — after the first cut (decided 2026-12-01).** Prescription settings and in-workout
 substitution, both already on the app's routes: `POST /api/ios/v1/prescriptions` with `settings`

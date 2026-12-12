@@ -75,8 +75,9 @@ contract as follows.
 Scheduled deloads have explicit, event-scoped **Accept**, **Defer** and **Dismiss** decisions.
 Defer skips the deload for the prescription issued with that decision and asks again at the next
 eligible prescription issuance; it is not a time-based snooze. Dismiss closes only that scheduled
-block. Accepted decisions apply to the scheduled event. Reactive deloads remain automatic and
-override scheduled decisions. The backend persists the decision and freezes it into the async
+block. Accepted decisions apply to the scheduled event. Reactive deloads remain automatic; the
+clause that made them override scheduled decisions is superseded by the 2026-12-09 precedence rule
+in §4.1 and §4.1a. The backend persists the decision and freezes it into the async
 request snapshot; programme status and nudges reflect the decision without sharing their own
 suppression state with prescription policy.
 
@@ -301,8 +302,8 @@ Body (closed schema; unknown fields rejected):
 - The decision object is accepted only for the current event and expected decision id. The
   `Idempotency-Key` is also the decision operation id. Decision persistence and plan-request
   enqueueing share one transaction; failed gates create neither a decision nor a plan.
-- The server keeps the readiness score/acknowledgement gate. Reactive deloads remain automatic and
-  do not need confirmation.
+- Readiness no longer gates a request: the score and `readiness_ack` were removed on 2026-12-06.
+  Reactive deloads remain automatic and do not need confirmation.
 - Validation coupling is preserved and transported unchanged: an accessories-only minimum session
   without an explicit session type is the existing 400, with `fields` naming the problem.
 
@@ -359,7 +360,9 @@ An open event is decided from the standing card as well as at issuance. `POST
 deferral recorded this way is stored against the sentinel issuer `unissued` and is spent by the
 next prescription, which appends the consumption row in the append-only ledger. Accepted applies
 from the next prescription for the rest of the window; dismissed is final for the block; web and
-phone share the same rules and the same persisted rows.
+phone share the same rules and the same persisted rows. The same standing card carries **Postpone
+to this date**, which re-anchors the schedule instead of recording a decision, and also needs no
+issuance.
 
 A due event is also standing state. `programme_header.deload.scheduled` is present whenever an
 event is open, as `{event_id, window_starts_on, window_ends_on, decision, pending}`, with
@@ -377,9 +380,12 @@ never presented again.
 
 The async worker uses the frozen event and decision in `build_inputs_json`; it does not re-read a
 new scheduled choice while building. It still evaluates reactive triggers and applies a reactive
-deload automatically, regardless of the frozen scheduled state. The old date-based postponement
-route is retired. Existing migration-0085 postponement rows remain historical schedule re-anchors;
-they are not used for new deferrals.
+deload automatically, regardless of the frozen scheduled state. The date-based postponement route
+was retired on 2026-11-28 and restored on 2026-12-09 as the fourth standing choice: `POST
+/api/deload/postpone` and `POST /api/ios/v1/deload/postpone` with `{event_id, postponed_until}`
+move the deload week and re-anchor the cycle, which is not the same as a deferral. Migration-0085
+`scheduled_deload_postponement` remains the storage, and existing rows are read when the effective
+anchor is derived.
 
 ### 4.2 `GET /api/ios/v1/plans/current` — recovery and polling read
 
@@ -642,9 +648,9 @@ Reconciliation, on every launch and every foreground activation:
 - **Today:** "Request workout" opens a settings sheet (session type picker defaulting to Auto;
   main-lift structure defaulting to Server decides; minimum-session toggle and optional target
   minutes). The server's confirmation form has independent scheduled-deload and volume-drop
-  controls. Scheduled deload offers **Accept**, **Defer one prescription** and **Dismiss for this
-  block**, with the difference explained. The client retries an ambiguous request with the exact
-  original decision body and idempotency key.
+  controls. Scheduled deload offers **Accept**, **Defer one prescription**, **Dismiss for this
+  block** and **Postpone to this date**, with the difference explained. The client retries an
+  ambiguous request with the exact original decision body and idempotency key.
 - **Generating card:** status, elapsed counter from the server, "you can leave this screen", the
   active settings, and a client-side "Stop waiting" that stops polling without claiming the request
   was cancelled.
@@ -770,10 +776,10 @@ Client (unit):
 9. **Authoritative recovery:** after a lost `202`, a supersession or an expiry, launch and
    foreground show exactly what `plans/current` reports; no cached Today or retained preview
    overrides it; an active workout still takes precedence and its timer is unaffected.
-10. A due scheduled deload offers Accept, Defer and Dismiss; deferral applies to one issued
-   prescription and is reconsidered on the next eligible issuance; dismissal is scoped to the same
-   event. The volume-drop answer is independent, reactive deloads remain automatic, and declared
-   breaks still reset the scheduled cadence.
+10. A due scheduled deload offers Accept, Defer, Dismiss and Postpone; deferral applies to one
+   issued prescription and is reconsidered on the next eligible issuance; dismissal is scoped to the
+   same event; postponement re-anchors the schedule. The volume-drop answer is independent, reactive
+   deloads remain automatic, and declared breaks still reset the scheduled cadence.
 11. Default suite, docs tests and `ruff` pass; existing Phase 2 behaviour for readiness, sets, form,
     completion and abandon is unchanged.
 
