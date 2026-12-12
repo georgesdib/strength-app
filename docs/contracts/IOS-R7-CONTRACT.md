@@ -24,8 +24,11 @@ contract as follows.
 - The plan payload carries the frozen `top_set` outcome
   `{status, reason_code, reason, top_set_load_kg?, top_set_rir?, backoff_load_kg?}`. Statuses are
   `applied`, `not_applicable`, `fallback` and `unsatisfied`; reason codes are `intent_off`,
-  `applied`, `blocked_by_design`, `no_usable_load`, `fewer_than_two_sets`, `not_eligible` and
-  `outside_policy`. A plan issued before the change may omit the block.
+  `applied`, `blocked_by_design`, `no_usable_load`, `fewer_than_two_sets`, `not_eligible`,
+  `outside_policy` and `safety_override`. `safety_override` is a `fallback`: an active-region
+  injury preference kept a lower-load primary lift that is not top-set eligible, so the top set
+  is waived rather than reported as a failure (`DEC-RESOLVER-40`). A plan issued before the
+  change may omit the block.
 - A plan is frozen at start. Plan editing is removed; substitutions and additions are append-only
   execution events on the workout, and `substitutes_plan_item_index` annotates the performed set.
 - The plan payload carries ordered `set_groups` with `group_index` (the list position),
