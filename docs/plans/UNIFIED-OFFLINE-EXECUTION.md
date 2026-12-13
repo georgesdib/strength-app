@@ -633,7 +633,7 @@ explicitly requested.
 
 ## 22. Follow-up: offline gaps and the execution-package plan (audit 2026-12-13)
 
-**Status: open; P6 and P0 implemented 2026-12-13, P1–P5 not started.** This section began as a WP0-style
+**Status: open; P6, P0 and P1 implemented 2026-12-13, P2–P5 not started.** This section began as a WP0-style
 record for a read-only audit and now carries the first delivered package. It changes nothing in
 §1–§21 except the recorded deviation in §22.6; it carries its own owner gate (§22.7), and no
 submodule pointer moves with it.
@@ -848,6 +848,16 @@ Also relax the replay guard: when the server reports the session completed insid
 late writes are attempted rather than refused (§22.1.1). While in `updateSet`, delete the two
 dead duplicate error branches at `AppModel.swift:3293–3306`.
 
+**Implemented 2026-12-13.** Corrections and removals of server-confirmed sets queue as full
+snapshots, apply optimistically (the row is corrected, or leaves the screen), and replay under the
+set's own identity. A repeated correction replaces an unattempted one, so two fixes offline send
+one request; a set that has not synced is corrected by rewriting its queued add (O2). A transport
+failure on the request itself queues the change rather than losing it. Replay now attempts queued
+work when the server has no active session, settling a queued finish instead of sending it, and a
+refusal is preserved and shown as unsent. `updateSet` and `removeSet` join the stored operation
+kinds; per O5(a) an older build refuses such a capture instead of discarding it. `scripts/ci.sh`:
+752 passed, 4 skipped, zero compiler warnings.
+
 **P2 — offline substitution and add-exercise.** Add an `.executionChange` ledger kind and
 `queueExecutionChange`, and short-circuit `recordExecutionChange` when known-offline — the half
 of P6 that needs this queue. Keep the
@@ -909,7 +919,7 @@ Evidence, not preference. Each is a place where the implementation and the text 
 
 ### 22.7 Change control
 
-- Only P6 and P0 are implemented. The owner gate passed on 2026-12-13 for O2, O3, O6 and O9–O12; O1,
+- Only P6, P0 and P1 are implemented. The owner gate passed on 2026-12-13 for O2, O3, O6 and O9–O12; O1,
   O4, O5, O7 and O8 are recorded implementer defaults and may be revised cheaply. P4 still needs
   the cross-repo gate and a contract row for the late addition.
 - Order is §22.5; each package lands with its own tests and its own rollback to the previous
