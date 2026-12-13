@@ -9,6 +9,7 @@ deployed first on 2026-11-23.
 **Gate:** this document is the WP0 record required by `AGENTS.md` before the refactor; the work
 packages below record what was built and why.
 **Owner decisions are recorded in §4.** The contract amendments in §13 are applied; the watch contract §14.1 is the canonical statement.
+**Follow-up gap audit 2026-12-13 (read-only, not yet implemented):** §22 records offline gaps against the original acceptance — server-confirmed set edit/delete are hard-blocked offline, substitution/add-exercise block ~10 s before the local fallback, and nothing caches per-exercise history or detail. The data-reference capture trigger and the phase plan are in §22.
 
 ## 1. Purpose
 
@@ -620,3 +621,110 @@ implementation detail belongs in `strength-training-app/docs/` and `StrengthApp/
 contracts stay canonical here. Status changes only with evidence: code merged, tests green, and the
 §16 device acceptance recorded. No submodule pointer is advanced as part of this work unless
 explicitly requested.
+
+## 22. Follow-up: offline gaps and the data-reference capture trigger (audit 2026-12-13, not implemented)
+
+**Summary.** The original plan closed the offline **continuity** machinery (device-independent
+start, the client ledger with the phone as sole committer, never-reject merge, load catalogue,
+7-day late reconciliation, ownership removal). A read-only gap audit against the §1 objective —
+"during a workout the phone and watch need no server except to generate and later save the
+workout" — found three behaviours the §14 work packages did not fully close. This section records
+the verified gaps and the plan to remove them. **Nothing here is implemented yet**; status only with
+evidence.
+
+### 22.1 Verified gaps (file:line from `StrengthApp` `development` @646d5ba, backend `rust-port` @2b41570a)
+
+| During-workout action | Offline today | Verified location |
+|---|---|---|
+| Start from cached plan | ✅ queues locally, but **after a ~10 s transport block** | `AppModel.startWorkout` → `handleStartFailure` → `queueStart` |
+| Add set | ✅ offline via ledger | `addSet` → `queueAddSet` (`AppModel.swift` ~3220) |
+| Rate form | ✅ offline via ledger | `rateForm` → `queueForm` (~3362) |
+| Complete | ✅ offline via ledger | `completeWorkout` → `queueFinishAndHandOff` |
+| **Edit a server-confirmed set** | ❌ **hard-blocked** | `updateSet` guard `!offlineCaptureActive` → *"Correcting a server-confirmed set requires a connection."* (~3267) |
+| **Remove a server-confirmed set** | ❌ **hard-blocked** | `removeSet` guard `!offlineCaptureActive` → *"Removing a server-confirmed set requires a connection."* (~3322) |
+| **Substitute exercise** | ⚠️ ~10 s block, then journaled local (picker + submit hit the server) | `recordExecutionChange` awaits a non-retry 10 s POST (`IOSAPIClient.swift` ~1409); `ExercisePickerSheet` loads the catalogue |
+| **Add exercise (extra work)** | ⚠️ same as substitution | `addExtraWork` → `recordExecutionChange` (`ActiveWorkoutView.swift` ~718) |
+| **Exercise history on screen** | ❌ network-only, no cache | `loadExerciseHistory` always `GET /exercises/{id}/history`; in-memory only |
+| Exercise detail | ⚠️ in-memory cache only (not persisted) | `loadExerciseDetail` → `exerciseDetailCache` |
+
+**Root cause of the substitution hang.** (1) The picker (`ExercisePickerSheet`) runs
+`loadExerciseCatalogue` — a live `GET` with a 10 s timeout + retry backoff unless the disk cache
+(`ExerciseCatalogueCache`) was previously populated; its own doc comment states "plan edits still
+require the server". (2) `recordExecutionChange` always awaits a non-retry 10 s POST with **no
+phone-relay fallback** (unlike `rateForm`/`completeWorkout`); the optimistic local change is
+durable, but the View `await`s the network round-trip before returning. (3) Success offline lands
+in the `MutationJournal` (replayed by `recoverPendingMutations`), a second mechanism off the
+offline-ledger path. The `CachedIssuedPlan`/`activeCatalogue` that exist to support offline work are
+not consumed by these paths.
+
+### 22.2 Where an offline substitution gets its values (answer to owner question)
+
+When a substitute is confirmed offline, `localExecutionChange` builds the replacement from **two
+durable sources already on the phone — no server:**
+
+- **Loads** — from the **shipped load catalogue** (`CachedIssuedPlan.loadCatalogue` →
+  `activeCatalogue`), via `catalogue.prescription(...)`. Essential slots use the D9 tail
+  (`round_down(base/(1+(reps+rir)/30), increment)`); accessory slots use the held accessory load;
+  a live erector dose (`doseLoadKg`) overrides and caps sets; bodyweight/power/miss decline with a
+  reason (`no_catalogue_entry`, `no_increment`, `no_catalogue_base`, …).
+- **Sets** — the substituted **plan item's** set count (`item.sets`), capped by the dose set cap.
+- **Set groups / shape** — the substituted plan item's `setGroups` reshaped by `catalogue`
+  (`Self.shape`), so a top-set-plus-back-offs stays one group. Top-set **eligibility** is frozen
+  to `not_applicable, reasonCode: substituted` — a substitute never inherits the original lift's
+  top-set decision.
+- **Reps** — the plan item's `repsLow`/`repsHigh` when the caller does not override (the UI passes
+  none, so it falls back to the item).
+- **RIR** — the plan item's `rirTarget`.
+- **VBT target** — from the catalogue entry's `vbtTarget`, **only when the lift has a trustworthy
+  calibration**; an entry without one carries no target and the substitute shows none (never
+  reconstructed). This mirrors the server rule (DEC-RESOLVER-23, WP0 §9.4).
+
+So loads, sets, reps, RIR and (when calibrated) VBT all come from the catalogue + the frozen plan
+item — the phone does not re-solve training. **But** the current UI still hits the server before
+reaching this local build (the ~10 s path in §22.1), so offline substitution does **not** yet behave
+as D9 intends end-to-end; the fix is §22.3 P2.
+
+### 22.3 Plan (proposal, not implemented)
+
+**Trigger principle.** The plan-download handshake (`applyPlanState` `"ready"` / `cacheIssuedPlan`)
+is the one guaranteed-online moment; make it an atomically downloaded **workout package** that also
+captures the reference data the execution UI needs. Foreground/app-active
+(`appBecameActive`/`refresh`/`reconcilePlanState`) is the complementary refresh hook.
+
+- **P0 — Reference-data capture at plan download.** Add a durable, versioned, atomic,
+  backup-excluded `ExerciseReferenceCache` (keyed by `serverURL`, reusing the
+  `CachedExerciseCatalogue` pattern). At the plan-download hook, guarantee the exercise catalogue is
+  seeded and fetch + persist **exercise detail and bounded exercise history for every
+  `plan.items[].exerciseId`**; serve both from cache when `offlineCaptureActive`. Keep the bundle
+  within the WatchConnectivity file-transfer budget (plan ≈13–14 KB, catalogue ≈40 KB measured
+  previously; trim history to the last N sessions).
+- **P1 — Offline edit/delete of server-confirmed sets.** Replace the two hard `guard
+  !offlineCaptureActive` blocks with `queueUpdateSet`/`queueRemoveSet` (mirror `queueAddSet`/
+  `queueForm`): write the ledger op atomically, apply optimistically, target the row via
+  `LocalSetMap`/`LocalSetReference` (server id if known, else the local ledger).
+- **P2 — Offline substitution / add-exercise fast-path.** Add `queueExecutionChange` and an
+  `.executionChange` ledger case; short-circuit `recordExecutionChange` when `offlineCaptureActive`
+  (like `addSet`) and remove the 10 s transport block; keep the optimistic `localExecutionChanges`
+  view and journal fallback for races.
+- **P3 — Watch server-free buffering.** Make the watch→phone relay **accept-and-hold**: when the
+  server POST fails, enqueue the watch op into the phone's `OfflineCapture` and ack the watch
+  immediately, then flush to the server independently. Add local-queue paths for watch `updateSet`/
+  `removeSet` (currently relay-synchronous) and make watch reads (`reconcile`/`today`/`bootstrap`)
+  offline-tolerant.
+- **P4 — Server-side constraints.** Backend is already idempotent / append-only / window-aware for
+  update/remove/addition, **no migration**. Real limits: (a) `record_execution_change` hard-requires
+  `status=="in_progress"` (workout.py ~1997-1998) so replayed substitution/addition after
+  completion would need a late/window branch; (b) correcting a removed set is refused
+  (`set_removed` → 409 `late_event_rejected`, workout.py ~1661-1670) so the client must serialise
+  per set.
+- **P5 — Tests** for the new offline paths (edit/delete confirmed sets, substitution + add-exercise,
+  exercise history/detail offline rendering, watch offline via phone buffer, late substitution
+  replay, no-duplicate + ordering on reconnect).
+
+### 22.4 Change control
+
+None of §22 is implemented; this section is the WP0-style record of a read-only audit and a
+proposal. It does not alter §1–§21. Implementation requires an owner gate (and, for the server
+route/migration and contract surface, the cross-repo approval gate per `AGENTS.md`); code belongs in
+the component repos, and the plan should be amended here only with evidence. No submodule pointer is
+advanced by this section.
