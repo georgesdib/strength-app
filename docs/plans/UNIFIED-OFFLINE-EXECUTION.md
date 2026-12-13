@@ -813,6 +813,12 @@ start in the same state does construct it. No server change.
 and the predicate replacing the narrower `offlineCaptureActive` check in add-set, form and finish.
 `scripts/ci.sh`: 737 passed, 4 skipped, zero compiler warnings.
 
+**P6b, 2026-12-13 — a reachable server is not an outage.** A 5xx from a read used to set
+`isOffline` and therefore queued starts, sets and finishes against a server that was answering.
+`knownOffline` now requires queued work, the transport hint, or a read that never reached the
+server; the banner and the read behaviour still follow `isOffline`. Test: a 500 from `/today`
+lets the next start reach the server, while a transport failure still skips it.
+
 **P0 — reference-data capture at plan download.** Durable, versioned, atomic, backup-excluded
 `ExerciseReferenceCache` keyed by `serverURL`, reusing the `CachedExerciseCatalogue` file
 pattern (`ExerciseCatalogueCache.swift`). At the plan-download hook (`AppModel.swift:2991`,
@@ -887,6 +893,11 @@ Evidence, not preference. Each is a place where the implementation and the text 
   mechanism the ledger was meant to replace. P2 removes it; S1 did not.
 - **§8 and the client's late path.** The server accepts late work; the client refuses to send it
   once the session is no longer the active one (§22.1.1). D8 was implemented server-side only.
+- **`isOffline` overload (P6b, 2026-12-13).** The flag is set by any failed read, including a 5xx
+  from a reachable server, so a working server that refused one read made the app queue starts and
+  sets. `knownOffline` now requires queued work, the transport hint, or a read that never reached
+  the server; `isOffline` still drives the banner. Recorded because P6's first text justified the
+  transport-only hint and did not say the flag overrode it.
 - **This section's first draft.** The picker/cache and reps-fallback corrections listed in §22.1.
 
 ### 22.7 Change control
