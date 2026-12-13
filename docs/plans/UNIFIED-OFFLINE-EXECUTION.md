@@ -633,7 +633,7 @@ explicitly requested.
 
 ## 22. Follow-up: offline gaps and the execution-package plan (audit 2026-12-13)
 
-**Status: open; P6 implemented 2026-12-13, P0–P5 not started.** This section began as a WP0-style
+**Status: open; P6 and P0 implemented 2026-12-13, P1–P5 not started.** This section began as a WP0-style
 record for a read-only audit and now carries the first delivered package. It changes nothing in
 §1–§21 except the recorded deviation in §22.6; it carries its own owner gate (§22.7), and no
 submodule pointer moves with it.
@@ -665,8 +665,8 @@ earlier `2b41570a` pin has moved four commits, so every citation below was re-re
 | Exercise history on screen | network-only, in-memory | empty screen offline | `AppModel.swift:3491` |
 | Exercise detail | in-memory only, cleared on a forced catalogue refresh | empty after relaunch | `:3466`, `:3435` |
 
-P6 (implemented 2026-12-13, §22.5) removes the start, history and detail cost below; the rows stay
-as the audit baseline.
+P6 (implemented 2026-12-13, §22.5) removes the start cost below, and P0 fills the two history and
+detail rows from a captured bundle; the rows stay as the audit baseline.
 
 The ~10 s rows are latency and coherence gaps, not data-loss gaps. Nothing is discarded while the
 request times out: a substitution is journaled with an optimistic row and reports "Saved on this
@@ -756,7 +756,7 @@ Three independent causes, not one:
 | O3 | A late execution change after completion | **Accepted in-window.** The server takes an `addition` inside an open window through P4; a late `substitution` stays refused, which is what DEC-RESOLVER-42 decided. A genuine conflict stays 400 `validation_failed` (`server.py:3375`) and the client skips and continues. *Owner-decided; needs the P4 contract row.* |
 | O4 | Ledger capacity | 256 with a test, or a per-workout bound. Make `retention`/`replayWindow` real or delete them: a declared-but-unread limit is worse than none. *Implementer default.* |
 | O5 | Capture format when kinds are added | Unknown entries must decode opaquely so an older build keeps the file; if that cannot be done, bump to v3 with a D14-style in-place migration. Test the downgrade, not only the upgrade. *Implementer default.* |
-| O6 | P0 scope | **Phone-only bundle, last 5 sessions of history per plan item.** Staged then atomically swapped, backup-excluded through `URLResourceValues`; the catalogue cache does not do that today. *Owner-decided.* |
+| O6 | P0 scope | **Phone-only bundle for every catalogue exercise, last 5 sessions each, refreshed incrementally** with a 7-day TTL per entry. Widened from plan items only on 2026-12-13: a substitution can land on any exercise, and an incremental cache makes the first library-wide sweep the only expensive one. Staged and written atomically, backup-excluded through `URLResourceValues`. *Owner-decided.* |
 | O7 | P3 acknowledgement semantics | Hold-and-ack on transport and 5xx only; a definitive 4xx still returns to the watch as a rejection. Ack-before-commit (D2) remains the point, not extra durability: the watch already persists. *Implementer default.* |
 | O8 | Window policy on replay | D8's responses reused verbatim: `reconciliation_window_closed` and `late_event_rejected` keep the local copy, show it unsent and never retry automatically. *Implementer default.* |
 | O9 | What the manual refresh is allowed to do | **Flush, reconcile and re-capture.** Send the outbox now, reconcile plan state, and re-capture the reference bundle — no plan request, no start, and no second write path. It bypasses the P6 short-circuit for that one action. *Owner-decided.* |
@@ -823,12 +823,19 @@ lets the next start reach the server, while a transport failure still skips it.
 `ExerciseReferenceCache` keyed by `serverURL`, reusing the `CachedExerciseCatalogue` file
 pattern (`ExerciseCatalogueCache.swift`). At the plan-download hook (`AppModel.swift:2991`,
 `:3044`) seed the catalogue, then fetch and persist exercise detail and the last 5 sessions of
-history for every `plan.items[].exerciseId` (O6). Serve both from cache when known-offline. The
-bundle is phone-only, so the WatchConnectivity budget matters only if it is ever extended to the
-watch — plan ≈13–14 KB and catalogue ≈40 KB measured previously — in which case trim history to 5
-sessions rather than ship it to the wrist. The same capture is reachable from the manual refresh (§22.4.1 trigger
-4), so reference data that was never captured for an older plan can be repaired without waiting
-for a re-issue.
+history for every catalogue exercise (O6). Serve both from cache when known-offline. The bundle is
+phone-only, so the WatchConnectivity budget matters only if it is ever extended to the watch — plan
+≈13–14 KB and catalogue ≈40 KB measured previously. The same capture is reachable from the manual
+refresh (§22.4.1 trigger 4), so reference data that was never captured can be repaired without
+waiting for a re-issue.
+
+**Implemented 2026-12-13.** `ExerciseReferenceCache` (app target, keyed by `serverURL`, versioned,
+atomic and backup-excluded) stores one entry per exercise: detail plus the first history page of
+five sessions. The capture runs at the plan-download hook and from the manual refresh, with five
+requests in flight, one sweep at a time, each finished entry written through, and a failed exercise
+left for the next trigger. Entries inside the seven-day TTL are skipped, so a re-issued plan costs
+no requests and a new exercise costs two. Reads serve from the bundle when offline and refresh an
+existing entry when online; pagination stops at the cached page offline.
 
 **P1 — offline edit and remove of server-confirmed sets.** Replace the two guards with
 `queueUpdateSet`/`queueRemoveSet` mirroring `queueAddSet`/`queueForm`: write the ledger op
@@ -902,7 +909,7 @@ Evidence, not preference. Each is a place where the implementation and the text 
 
 ### 22.7 Change control
 
-- Only P6 is implemented. The owner gate passed on 2026-12-13 for O2, O3, O6 and O9–O12; O1,
+- Only P6 and P0 are implemented. The owner gate passed on 2026-12-13 for O2, O3, O6 and O9–O12; O1,
   O4, O5, O7 and O8 are recorded implementer defaults and may be revised cheaply. P4 still needs
   the cross-repo gate and a contract row for the late addition.
 - Order is §22.5; each package lands with its own tests and its own rollback to the previous
