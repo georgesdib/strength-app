@@ -809,9 +809,9 @@ for a re-issue.
 **P1 — offline edit and remove of server-confirmed sets.** Replace the two guards with
 `queueUpdateSet`/`queueRemoveSet` mirroring `queueAddSet`/`queueForm`: write the ledger op
 atomically, apply optimistically, address the row by server `set_id` (the per-set map matters only
-for a watch-originated set). A correction is a full
-four-field snapshot (`update_set` records the whole payload, `workout.py:1671–1677`), so replay
-is last-write-wins by D5 and never partially applies. Correcting a still-pending set rewrites the
+for a watch-originated set). A correction is a full four-field snapshot (`update_set` records the
+whole payload, `workout.py:1671–1677`), so replay is last-write-wins by D5 and never partially
+applies. Correcting a still-pending set rewrites the
 queued `addSet` payload (O2) instead of enqueuing a dependent op. Window refusals follow O8.
 Also relax the replay guard: when the server reports the session completed inside an open window,
 late writes are attempted rather than refused (§22.1.1). While in `updateSet`, delete the two
@@ -822,8 +822,7 @@ dead duplicate error branches at `AppModel.swift:3293–3306`.
 optimistic `localExecutionChanges` view. Replay must keep the athlete's order — earlier sets,
 then the change, then the sets that reference it — which is the ordering guarantee the journal
 provides today (§22.1.1). The catalogue prefill, `set_groups`, `top_set` and VBT handling are
-unchanged: P2
-changes when the request is sent, not what it says. An offline addition's reps/RIR come from the
+unchanged: P2 changes when the request is sent, not what it says. An offline addition's reps/RIR come from the
 athlete's input, so the view's hardcoded 8–12/RIR 2 must be presented as such rather than as a
 derived plan value.
 
