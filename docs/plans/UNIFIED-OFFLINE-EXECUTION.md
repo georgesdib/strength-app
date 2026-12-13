@@ -649,8 +649,9 @@ how the fix has to be built; the decisions still open are listed in §22.4.
 ### 22.1 Verified gaps
 
 Read from the code on 2026-12-13: client `development` @646d5ba, backend `rust-port` @81a59f01.
-`rust-port` is the branch carrying the current Python implementation, not a Rust rewrite; the
-earlier `2b41570a` pin has moved four commits, so every citation below was re-read at the head.
+`rust-port` was the branch carrying the Python implementation at the time of the audit, not a Rust
+rewrite; the earlier `2b41570a` pin had moved four commits, so every citation below was re-read at
+the head. The P4 change itself lands on `development` (O10).
 
 | During-workout action | Offline today | What it costs | Verified location |
 |---|---|---|---|
@@ -761,7 +762,7 @@ Three independent causes, not one:
 | O7 | P3 acknowledgement semantics | Hold-and-ack on transport and 5xx only; a definitive 4xx still returns to the watch as a rejection. Ack-before-commit (D2) remains the point, not extra durability: the watch already persists. *Implementer default.* |
 | O8 | Window policy on replay | D8's responses reused verbatim: `reconciliation_window_closed` and `late_event_rejected` keep the local copy, show it unsent and never retry automatically. *Implementer default.* |
 | O9 | What the manual refresh is allowed to do | **Flush, reconcile and re-capture.** Send the outbox now, reconcile plan state, and re-capture the reference bundle — no plan request, no start, and no second write path. It bypasses the P6 short-circuit for that one action. *Owner-decided.* |
-| O10 | P4 branch | `rust-port`, with the contract row moving in the same change. *Owner-decided.* |
+| O10 | P4 branch | **`development`**, with the contract row moving in the same change. Superseded the earlier `rust-port` choice on 2026-12-13: server changes belong on the branch the server is deployed from. *Owner-decided.* |
 | O11 | Release slicing | **P6 + P0 first**, then P1, then P4 and P2 together with the server first (`§20`), then P3, with P5 and the close-out last. *Owner-decided.* |
 | O12 | Extra-work reps/RIR offline | **Editable by the athlete.** The view's 8–12 at RIR 2 becomes a starting value the athlete can change, never a default recorded as if the plan supplied it. *Owner-decided.* |
 
@@ -893,7 +894,7 @@ and `reconcile` reads still fail when the server is unreachable — that needs w
 not a relay change. Both gaps are planned as P3b below. `scripts/ci.sh`: 758 passed, 4 skipped,
 zero compiler warnings.
 
-**P3b — the two gaps P3 left (planned 2026-12-13).** Accept-and-hold covers sets, form ratings and
+**P3b — the two gaps P3 left (both implemented or verified 2026-12-13).** Accept-and-hold covers sets, form ratings and
 event batches. Two device-level gaps remain, and both are visible in the gym rather than in tests.
 
 **P3b-1 — a held finish (implemented 2026-12-13).** `held: Bool?` joined the relay response; the
@@ -945,8 +946,8 @@ update, remove and the set half of addition: no migration. Two gaps remain.
 - A correction of a removed set answers 409 `late_event_rejected` (`workout.py:1665–1670`), so the
   client must serialise per set — P1 does.
 
-Repository note: it lands on `rust-port` (O10), and the shared contract row for the late addition
-moves with it.
+Repository note: it lands on `development` (O10), and the shared contract row for the late
+addition moves with it.
 
 **P5 — tests.** One per new path, plus the two the replay findings imply: edit and remove a
 server-confirmed set offline, then replay; correct a pending set offline (payload rewrite); offline
@@ -987,7 +988,7 @@ Evidence, not preference. Each is a place where the implementation and the text 
 
 ### 22.7 Change control
 
-- Only P6, P0, P1, P2 and P3 are implemented. The owner gate passed on 2026-12-13 for O2, O3, O6 and O9–O12; O1,
+- Only P6, P0–P3 and P3b are implemented or verified. The owner gate passed on 2026-12-13 for O2, O3, O6, O9–O12 and O10's move to `development`; O1,
   O4, O5, O7 and O8 are recorded implementer defaults and may be revised cheaply. P4 still needs
   the cross-repo gate and a contract row for the late addition.
 - Order is §22.5; each package lands with its own tests and its own rollback to the previous
