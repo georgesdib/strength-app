@@ -634,7 +634,7 @@ explicitly requested.
 
 ## 22. Follow-up: offline gaps and the execution-package plan (audit 2026-12-13)
 
-**Status: open; P6, P0 and P1 implemented 2026-12-13, P2–P5 not started.** This section began as a WP0-style
+**Status: open; P6, P0, P1 and P2 implemented 2026-12-13, P3–P5 not started.** This section began as a WP0-style
 record for a read-only audit and now carries the first delivered package. It changes nothing in
 §1–§21 except the recorded deviation in §22.6; it carries its own owner gate (§22.7), and no
 submodule pointer moves with it.
@@ -869,6 +869,14 @@ unchanged: P2 changes when the request is sent, not what it says. An offline add
 are the athlete's input (O12), so the view's 8–12 at RIR 2 becomes an editable starting value rather
 than a fixed default recorded as if the plan supplied it.
 
+**Implemented 2026-12-13.** `.executionChange` joined the ledger with `queueExecutionChange`, the
+optimistic row and the catalogue prefill preserved; a substitution for the same slot replaces an
+unattempted one while additions never coalesce. The journal is retired for this write — the request
+is sent with journaling off and a transport or 5xx failure queues it — so the ledger owns the order:
+entries replay as authored, which is "earlier sets, then the change, then the sets it introduces".
+The add-exercise flow asks for reps and RIR (O12), and discarding a queued change removes its row.
+`scripts/ci.sh`: 756 passed, 4 skipped, zero compiler warnings.
+
 **P3 — watch accept-and-hold.** When the phone's commit POST fails on transport or 5xx, enqueue
 the watch op into the phone's capture, acknowledge the watch, and flush independently (O7). Add
 local-queue paths for the watch's `updateSet`/`removeSet`, which are relay-synchronous today
@@ -906,9 +914,10 @@ Evidence, not preference. Each is a place where the implementation and the text 
   `state == .pending` alone (`:93`). The intent holds — the cap is a capacity bound, not a queue
   policy — but it is a bound, and the declared window is not enforced, so the 28-day messages in
   the UI (`AppModel.swift:4880`) describe something that does not happen.
-- **§6 and the journal/ledger split.** Substitution and addition still live in the
-  `MutationJournal` (16 entries, 28-day window, `MutationJournal.swift:123–125`), a second
-  mechanism the ledger was meant to replace. P2 removes it; S1 did not.
+- **§6 and the journal/ledger split (resolved 2026-12-13).** Substitution and addition lived in
+  the `MutationJournal` (16 entries, 28-day window) as a second mechanism. P2 moved them into the
+  ledger: the request is sent with journaling off and a failure queues it. The journal kind remains
+  because a stored entry from an older build must still decode.
 - **§8 and the client's late path.** The server accepts late work; the client refuses to send it
   once the session is no longer the active one (§22.1.1). D8 was implemented server-side only.
 - **`isOffline` overload (P6b, 2026-12-13).** The flag is set by any failed read, including a 5xx
@@ -925,7 +934,7 @@ Evidence, not preference. Each is a place where the implementation and the text 
 
 ### 22.7 Change control
 
-- Only P6, P0 and P1 are implemented. The owner gate passed on 2026-12-13 for O2, O3, O6 and O9–O12; O1,
+- Only P6, P0, P1 and P2 are implemented. The owner gate passed on 2026-12-13 for O2, O3, O6 and O9–O12; O1,
   O4, O5, O7 and O8 are recorded implementer defaults and may be revised cheaply. P4 still needs
   the cross-repo gate and a contract row for the late addition.
 - Order is §22.5; each package lands with its own tests and its own rollback to the previous
