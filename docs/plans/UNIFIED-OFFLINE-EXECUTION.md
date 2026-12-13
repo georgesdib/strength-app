@@ -634,7 +634,7 @@ explicitly requested.
 
 ## 22. Follow-up: offline gaps and the execution-package plan (audit 2026-12-13)
 
-**Status: open; P6, P0, P1, P2 and P3 implemented 2026-12-13, P4–P5 not started.** This section began as a WP0-style
+**Status: open; P6 and P0–P3 implemented 2026-12-13, P3b planned, P4–P5 not started.** This section began as a WP0-style
 record for a read-only audit and now carries the first delivered package. It changes nothing in
 §1–§21 except the recorded deviation in §22.6; it carries its own owner gate (§22.7), and no
 submodule pointer moves with it.
@@ -890,8 +890,34 @@ watch bootstrap with no server answer returns the phone's last-known clock. **St
 abandon are deliberately not held**: each changes what the session is, and the phone cannot
 represent the result without the server, so the watch keeps them and retries. The watch's `today`
 and `reconcile` reads still fail when the server is unreachable — that needs watch-side rendering,
-not a relay change, and is recorded as a limitation rather than done. `scripts/ci.sh`: 758 passed,
-4 skipped, zero compiler warnings.
+not a relay change. Both gaps are planned as P3b below. `scripts/ci.sh`: 758 passed, 4 skipped,
+zero compiler warnings.
+
+**P3b — the two gaps P3 left (planned 2026-12-13).** Accept-and-hold covers sets, form ratings and
+event batches. Two device-level gaps remain, and both are visible in the gym rather than in tests.
+
+**P3b-1 — a held finish.** A finish pressed on the watch while the phone cannot commit currently
+stays on the wrist. Holding it needs a reply shape the protocol does not have: "the phone owns
+this, no body". The phone cannot fabricate the completed workout either — status, `ended_at` and
+the session totals are the server's, and the client may not compute training analytics. So:
+`held: Bool?` joins `WatchRelayResponse`; the phone's relay queues the finish on transport or 5xx
+through its own finish path and answers held; the watch path tolerates a held answer and keeps its
+local finished state; the phone treats the watch as the HealthKit owner so neither device writes a
+second record. Start stays with the watch's own queue (it binds at first sync, D13), and abandon
+stays unheld because it is the safety valve that is only meaningful once the server hears it.
+Acceptance: finish on the wrist with the phone offline, then both devices online — one completion,
+earliest `ended_at` wins, the queued finish drains, and no duplicate HealthKit write from the phone.
+
+**P3b-2 — watch reads that degrade.** `today` and `reconcile` read the server directly with the
+watch credential, so the phone relay cannot help them: when the server is unreachable the wrist
+shows a spinner or an error while it is the device running the session. They should fall back to
+the stored session record, gated on the status heartbeat so a session the phone has finished shows
+"ended on your iPhone" instead of stale open sets — showing two remaining sets for a closed session
+invites phantom work. The rest timer and the next-set prefill must never wait on a read at all.
+Acceptance: airplane-mode watch opens, shows and logs the session, and finishes it; a
+phone-finished session shows the ended state on the wrist; a failed reconcile marks the summary
+stale instead of blank.
+
 
 **P4 — server constraints.** The backend is already idempotent, append-only and window-aware for
 update, remove and the set half of addition: no migration. Two gaps remain.
