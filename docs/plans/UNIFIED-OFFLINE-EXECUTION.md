@@ -7,8 +7,8 @@ audit implemented on both sides, follow-up findings 1, 2, 3 and 5 fixed, and phy
 testing owner-confirmed on 2026-11-25
 (`StrengthApp/docs/acceptance/device/14-offline-execution.md`); the server was deployed first on
 2026-11-23. The 2026-12-13 gap audit reopened the §1 objective: three during-workout behaviours
-still reach for the server. **§22 is an open, unimplemented follow-up plan**, so this document is
-not closed while §22 stands unbuilt.
+still reach for the server. **§22 is an open follow-up plan whose first package (P6) landed on
+2026-12-13**, so this document is not closed while §22 stands unbuilt.
 **Gate:** §1–§21 are the WP0 record required by `AGENTS.md` before the refactor and record what
 was built and why. §22 is a WP0-style record for the follow-up and carries its own owner gate.
 **Owner decisions are recorded in §4.** The contract amendments in §13 are applied; the watch contract §14.1 is the canonical statement.
@@ -633,9 +633,10 @@ explicitly requested.
 
 ## 22. Follow-up: offline gaps and the execution-package plan (audit 2026-12-13)
 
-**Status: open, not implemented.** This section is a WP0-style record for a read-only audit. It
-changes nothing in §1–§21 except the recorded deviation in §22.6; it carries its own owner gate
-(§22.7), and no submodule pointer moves with it.
+**Status: open; P6 implemented 2026-12-13, P0–P5 not started.** This section began as a WP0-style
+record for a read-only audit and now carries the first delivered package. It changes nothing in
+§1–§21 except the recorded deviation in §22.6; it carries its own owner gate (§22.7), and no
+submodule pointer moves with it.
 
 **Summary.** The original plan closed the offline **continuity** machinery: device-independent
 start, the client ledger with the phone as sole committer, never-reject merge, the load catalogue,
@@ -663,6 +664,9 @@ earlier `2b41570a` pin has moved four commits, so every citation below was re-re
 | Add exercise (extra work) | as substitution, and the UI answers its own training question with 8–12 reps at RIR 2 | one 10 s POST timeout plus a client-authored default | `ActiveWorkoutView.swift:714`, `:722` |
 | Exercise history on screen | network-only, in-memory | empty screen offline | `AppModel.swift:3491` |
 | Exercise detail | in-memory only, cleared on a forced catalogue refresh | empty after relaunch | `:3466`, `:3435` |
+
+P6 (implemented 2026-12-13, §22.5) removes the start, history and detail cost below; the rows stay
+as the audit baseline.
 
 The ~10 s rows are latency and coherence gaps, not data-loss gaps. Nothing is discarded while the
 request times out: a substitution is journaled with an optimistic row and reports "Saved on this
@@ -794,11 +798,20 @@ requires; release 4 is **P3**; P5 and the close-out come last. P6 is first becau
 smallest change and the one the athlete feels in every other path.
 
 **P6 — known-offline short-circuit.** One predicate, consulted before the POST by start,
-substitution, history and detail. The optimistic local write keeps its current behaviour; the
-network attempt moves to the existing background retry. The manual refresh (§22.4.1 trigger 4) is
-the one caller that bypasses the predicate by design. Gate: a test that a start with
-`isOffline == true` never constructs the POST, that the queued start still binds at first sync,
-and that a manual refresh with the same state does construct it. No server change.
+add-set, form rating, finish, history and detail. The optimistic local write keeps its current
+behaviour; the network attempt moves to the existing background retry. The manual refresh
+(§22.4.1 trigger 4) is the one caller that bypasses the predicate by design, through an explicit
+`forceNetwork` parameter. **Substitution and add-exercise are not in this slice:** the journal
+that holds them today is explicitly not an offline queue (16 entries, written only immediately
+before a request), so their short-circuit depends on the `.executionChange` ledger entry that P2
+adds; until then they keep the ~10 s stall and their optimistic row. Gate: a start with
+`isOffline == true` constructs no POST, the queued start still binds at first sync, and a forced
+start in the same state does construct it. No server change.
+
+**Implemented 2026-12-13** in client `23e7262`: `OfflineHint` in `StrengthCore`,
+`AppModel.knownOffline`, the start fast path with `forceNetwork`, cache-first history and detail,
+and the predicate replacing the narrower `offlineCaptureActive` check in add-set, form and finish.
+`scripts/ci.sh`: 737 passed, 4 skipped, zero compiler warnings.
 
 **P0 — reference-data capture at plan download.** Durable, versioned, atomic, backup-excluded
 `ExerciseReferenceCache` keyed by `serverURL`, reusing the `CachedExerciseCatalogue` file
@@ -823,7 +836,8 @@ late writes are attempted rather than refused (§22.1.1). While in `updateSet`, 
 dead duplicate error branches at `AppModel.swift:3293–3306`.
 
 **P2 — offline substitution and add-exercise.** Add an `.executionChange` ledger kind and
-`queueExecutionChange`, and short-circuit `recordExecutionChange` when known-offline. Keep the
+`queueExecutionChange`, and short-circuit `recordExecutionChange` when known-offline — the half
+of P6 that needs this queue. Keep the
 optimistic `localExecutionChanges` view. Replay must keep the athlete's order — earlier sets,
 then the change, then the sets that reference it — which is the ordering guarantee the journal
 provides today (§22.1.1). The catalogue prefill, `set_groups`, `top_set` and VBT handling are
@@ -877,7 +891,7 @@ Evidence, not preference. Each is a place where the implementation and the text 
 
 ### 22.7 Change control
 
-- None of §22 is implemented. The owner gate passed on 2026-12-13 for O2, O3, O6 and O9–O12; O1,
+- Only P6 is implemented. The owner gate passed on 2026-12-13 for O2, O3, O6 and O9–O12; O1,
   O4, O5, O7 and O8 are recorded implementer defaults and may be revised cheaply. P4 still needs
   the cross-repo gate and a contract row for the late addition.
 - Order is §22.5; each package lands with its own tests and its own rollback to the previous
