@@ -17,7 +17,7 @@ against the original acceptance — server-confirmed set edit and remove are har
 start and a substitution/add-exercise each pay a ~10 s transport timeout before the local fallback,
 a pending set cannot be corrected, and nothing caches per-exercise history or detail. It also
 records the replay-path findings that constrain the fix (§22.1.1), the sync triggers including a
-manual refresh (§22.4.1), the decisions still open (§22.4), and the phase plan (§22.5).
+manual refresh (§22.4.1), the decisions in force (§22.4), and the phase plan (§22.5).
 
 ## 1. Purpose
 
@@ -743,19 +743,22 @@ Three independent causes, not one:
 3. **Reference data is never captured.** The plan-download handshake is the one
    guaranteed-online moment, and it caches the plan and the load catalogue only.
 
-### 22.4 Decisions the implementation needs (open; recommendations, not decisions)
+### 22.4 Decisions (owner-decided 2026-12-13; O1, O4, O5, O7, O8 marked as implementer defaults)
 
-| ID | Decision | Recommendation |
+| ID | Decision | Resolution |
 |---|---|---|
-| O1 | What counts as "known offline" for a short-circuit | `offlineCaptureActive` plus a "last transport failure within 60 s" hint, so the first action after leaving Wi-Fi does not pay the timeout. Applied to start, substitution, history and detail together (P6). |
-| O2 | Phone-side identity for a pending set | One domain: the ledger's negative `Int` (`OfflineCapture.swift:70`). `LocalSetMap` is keyed by `deviceId` + `String` for the watch relay (`SetMerge.swift:99–115`); give the phone its own keying or convert. Correcting a pending set rewrites the queued `addSet` payload rather than enqueuing a dependent update. |
-| O3 | A late execution change after completion | Keep a genuine conflict as 400 `validation_failed` (`server.py:3375`), but add a late branch for `addition` inside an open window. A late `substitution` stays refused — that is what DEC-RESOLVER-42 already decided. Client side: skip-and-continue instead of stopping the outbox. |
-| O4 | Ledger capacity | Raise `maxOperations` to 256 with a test, or bound it per workout. Make `retention`/`replayWindow` real or delete them: a declared-but-unread limit is worse than none. |
-| O5 | Capture format when kinds are added | Adding enum cases is additive, but an older build must not lose the file: either decode unknown entries opaquely or bump to v3 with a D14-style in-place migration. Test the downgrade, not only the upgrade. |
-| O6 | P0 scope | Phone-only bundle (the watch has no history surface), ~2N requests at plan download, staged then atomically swapped, backup-excluded through `URLResourceValues` — the catalogue cache does not do that today. |
-| O7 | P3 acknowledgement semantics | Hold-and-ack for transport and 5xx only; a definitive 4xx still returns to the watch as a rejection. Ack-before-commit (D2) remains the point, not extra durability: the watch already persists. |
-| O8 | Window policy on replay | Reuse D8's responses exactly: `reconciliation_window_closed` and `late_event_rejected` keep the local copy, show it unsent and never retry automatically. |
-| O9 | What the manual refresh is allowed to do | A flush and a re-capture through the existing outbox and cache — not a second write path and not a start. It bypasses the P6 short-circuit for that one action and reports an outcome instead of spinning. |
+| O1 | What counts as "known offline" for a short-circuit | `offlineCaptureActive` plus a transport failure within 60 s, so the first action after leaving Wi-Fi does not pay the timeout. Applied to start, substitution, history and detail together (P6). *Implementer default.* |
+| O2 | Phone-side identity for a pending set | **Correctable offline.** One domain: the ledger's negative `Int` (`OfflineCapture.swift:70`); `LocalSetMap` is keyed by `deviceId` + `String` for the watch relay (`SetMerge.swift:99–115`), so the phone gets its own keying. Correcting a pending set rewrites the queued `addSet` payload rather than enqueuing a dependent update. *Owner-decided.* |
+| O3 | A late execution change after completion | **Accepted in-window.** The server takes an `addition` inside an open window through P4; a late `substitution` stays refused, which is what DEC-RESOLVER-42 decided. A genuine conflict stays 400 `validation_failed` (`server.py:3375`) and the client skips and continues. *Owner-decided; needs the P4 contract row.* |
+| O4 | Ledger capacity | 256 with a test, or a per-workout bound. Make `retention`/`replayWindow` real or delete them: a declared-but-unread limit is worse than none. *Implementer default.* |
+| O5 | Capture format when kinds are added | Unknown entries must decode opaquely so an older build keeps the file; if that cannot be done, bump to v3 with a D14-style in-place migration. Test the downgrade, not only the upgrade. *Implementer default.* |
+| O6 | P0 scope | **Phone-only bundle, last 5 sessions of history per plan item.** Staged then atomically swapped, backup-excluded through `URLResourceValues`; the catalogue cache does not do that today. *Owner-decided.* |
+| O7 | P3 acknowledgement semantics | Hold-and-ack on transport and 5xx only; a definitive 4xx still returns to the watch as a rejection. Ack-before-commit (D2) remains the point, not extra durability: the watch already persists. *Implementer default.* |
+| O8 | Window policy on replay | D8's responses reused verbatim: `reconciliation_window_closed` and `late_event_rejected` keep the local copy, show it unsent and never retry automatically. *Implementer default.* |
+| O9 | What the manual refresh is allowed to do | **Flush, reconcile and re-capture.** Send the outbox now, reconcile plan state, and re-capture the reference bundle — no plan request, no start, and no second write path. It bypasses the P6 short-circuit for that one action. *Owner-decided.* |
+| O10 | P4 branch | `rust-port`, with the contract row moving in the same change. *Owner-decided.* |
+| O11 | Release slicing | **P6 + P0 first**, then P1, then P4 and P2 together with the server first (`§20`), then P3, with P5 and the close-out last. *Owner-decided.* |
+| O12 | Extra-work reps/RIR offline | **Editable by the athlete.** The view's 8–12 at RIR 2 becomes a starting value the athlete can change, never a default recorded as if the plan supplied it. *Owner-decided.* |
 
 ### 22.4.1 Sync triggers, including a manual refresh
 
@@ -785,8 +788,10 @@ home server.
 
 ### 22.5 Work packages
 
-Sequence: **P6, P0, P1, P2, P3, P4, P5.** P6 is the smallest change and the one the athlete feels
-in every other path.
+Sequence and slicing (O11): release 1 is **P6 then P0** — the stalls and the reference data, neither
+of which the server sees; release 2 is **P1**; release 3 is **P4 then P2**, server first as §20
+requires; release 4 is **P3**; P5 and the close-out come last. P6 is first because it is the
+smallest change and the one the athlete feels in every other path.
 
 **P6 — known-offline short-circuit.** One predicate, consulted before the POST by start,
 substitution, history and detail. The optimistic local write keeps its current behaviour; the
@@ -798,11 +803,11 @@ and that a manual refresh with the same state does construct it. No server chang
 **P0 — reference-data capture at plan download.** Durable, versioned, atomic, backup-excluded
 `ExerciseReferenceCache` keyed by `serverURL`, reusing the `CachedExerciseCatalogue` file
 pattern (`ExerciseCatalogueCache.swift`). At the plan-download hook (`AppModel.swift:2991`,
-`:3044`) seed the catalogue, then fetch and persist exercise detail and bounded history for every
-`plan.items[].exerciseId`. Serve both from cache when known-offline. The bundle is phone-only
-(O6); the WatchConnectivity budget matters only if it is ever extended to the watch — plan ≈13–14 KB
-and catalogue ≈40 KB measured previously — in which case trim history to the last N sessions rather
-than ship it to the wrist. The same capture is reachable from the manual refresh (§22.4.1 trigger
+`:3044`) seed the catalogue, then fetch and persist exercise detail and the last 5 sessions of
+history for every `plan.items[].exerciseId` (O6). Serve both from cache when known-offline. The
+bundle is phone-only, so the WatchConnectivity budget matters only if it is ever extended to the
+watch — plan ≈13–14 KB and catalogue ≈40 KB measured previously — in which case trim history to 5
+sessions rather than ship it to the wrist. The same capture is reachable from the manual refresh (§22.4.1 trigger
 4), so reference data that was never captured for an older plan can be repaired without waiting
 for a re-issue.
 
@@ -822,9 +827,9 @@ dead duplicate error branches at `AppModel.swift:3293–3306`.
 optimistic `localExecutionChanges` view. Replay must keep the athlete's order — earlier sets,
 then the change, then the sets that reference it — which is the ordering guarantee the journal
 provides today (§22.1.1). The catalogue prefill, `set_groups`, `top_set` and VBT handling are
-unchanged: P2 changes when the request is sent, not what it says. An offline addition's reps/RIR come from the
-athlete's input, so the view's hardcoded 8–12/RIR 2 must be presented as such rather than as a
-derived plan value.
+unchanged: P2 changes when the request is sent, not what it says. An offline addition's reps/RIR
+are the athlete's input (O12), so the view's 8–12 at RIR 2 becomes an editable starting value rather
+than a fixed default recorded as if the plan supplied it.
 
 **P3 — watch accept-and-hold.** When the phone's commit POST fails on transport or 5xx, enqueue
 the watch op into the phone's capture, acknowledge the watch, and flush independently (O7). Add
@@ -841,8 +846,8 @@ update, remove and the set half of addition: no migration. Two gaps remain.
 - A correction of a removed set answers 409 `late_event_rejected` (`workout.py:1665–1670`), so the
   client must serialise per set — P1 does.
 
-Repository note: this lands on whichever branch is authoritative once the port work settles, and the
-shared contract row for the late addition moves with it.
+Repository note: it lands on `rust-port` (O10), and the shared contract row for the late addition
+moves with it.
 
 **P5 — tests.** One per new path, plus the two the replay findings imply: edit and remove a
 server-confirmed set offline, then replay; correct a pending set offline (payload rewrite); offline
@@ -872,8 +877,9 @@ Evidence, not preference. Each is a place where the implementation and the text 
 
 ### 22.7 Change control
 
-- None of §22 is implemented. Implementation needs the owner gate; P4 needs the cross-repo gate and
-  a contract row for the late addition.
+- None of §22 is implemented. The owner gate passed on 2026-12-13 for O2, O3, O6 and O9–O12; O1,
+  O4, O5, O7 and O8 are recorded implementer defaults and may be revised cheaply. P4 still needs
+  the cross-repo gate and a contract row for the late addition.
 - Order is §22.5; each package lands with its own tests and its own rollback to the previous
   behaviour without data loss.
 - Status changes only with evidence: code merged, tests green, and the affected §16 scenarios
