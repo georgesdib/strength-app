@@ -393,8 +393,9 @@ change land together, because the second depends on the first:
    `WatchExecutionEngineTests`.
 
 **Item 6 is done (2026-11-23).** The watch no longer writes execution directly: start, sets,
-corrections, removals, form, telemetry and finish travel to the phone, which commits them with its
-own credential and the watch's operation id. The old phone→server relay that used the watch token
+form, telemetry and finish travel to the phone, which commits them with its own credential and the
+watch's operation id. (Corrections and removals were never authored on the wrist; their relay cases
+were removed on 2026-12-13 — §22.6.) The old phone→server relay that used the watch token
 is gone, and the server now enforces the rule: a watch token gets `403 watch_read_only` for every
 execution write. Abandon stays open to any device as the safety valve, and reads are unchanged.
 
@@ -915,6 +916,11 @@ Evidence, not preference. Each is a place where the implementation and the text 
   sets. `knownOffline` now requires queued work, the transport hint, or a read that never reached
   the server; `isOffline` still drives the banner. Recorded because P6's first text justified the
   transport-only hint and did not say the flag overrode it.
+- **Watch correction relay (removed 2026-12-13).** `WatchRelayOperation.updateSet`/`.removeSet`,
+  the phone's two relay handlers and the client's relay branch for those methods were unreachable:
+  the wrist has no correction or removal affordance, and no test exercised them. Only the shared
+  ledger enum keeps the kinds, which is why the watch engine answers them with a refusal instead of
+  a silent default.
 - **This section's first draft.** The picker/cache and reps-fallback corrections listed in §22.1.
 
 ### 22.7 Change control
