@@ -634,7 +634,7 @@ explicitly requested.
 
 ## 22. Follow-up: offline gaps and the execution-package plan (audit 2026-12-13)
 
-**Status: open; P6, P0, P1 and P2 implemented 2026-12-13, P3–P5 not started.** This section began as a WP0-style
+**Status: open; P6, P0, P1, P2 and P3 implemented 2026-12-13, P4–P5 not started.** This section began as a WP0-style
 record for a read-only audit and now carries the first delivered package. It changes nothing in
 §1–§21 except the recorded deviation in §22.6; it carries its own owner gate (§22.7), and no
 submodule pointer moves with it.
@@ -878,11 +878,20 @@ The add-exercise flow asks for reps and RIR (O12), and discarding a queued chang
 `scripts/ci.sh`: 756 passed, 4 skipped, zero compiler warnings.
 
 **P3 — watch accept-and-hold.** When the phone's commit POST fails on transport or 5xx, enqueue
-the watch op into the phone's capture, acknowledge the watch, and flush independently (O7). Add
-local-queue paths for the watch's `updateSet`/`removeSet`, which are relay-synchronous today
-(`WatchPairing.swift:1247`, `:1266`). Watch reads (`reconcile`, `today`, `bootstrap`) stay
-server-backed but must degrade instead of blocking the execution UI; `bootstrap` is the only one
-that needs the server, for the clock.
+the watch op into the phone's capture, acknowledge the watch, and flush independently (O7). Watch
+reads (`reconcile`, `today`, `bootstrap`) stay server-backed but must degrade instead of blocking
+the execution UI; `bootstrap` is the only one that needs the server, for the clock.
+
+**Implemented 2026-12-13.** A relayed set, form rating or event batch that the server could not
+take is written into the phone's ledger under the watch's device id and operation id, and the
+reply carries the phone's optimistic workout, so the wrist sees the state a commit would have
+produced. Only transport and 5xx are held (O7); a 4xx still reaches the watch as a rejection. A
+watch bootstrap with no server answer returns the phone's last-known clock. **Start, finish and
+abandon are deliberately not held**: each changes what the session is, and the phone cannot
+represent the result without the server, so the watch keeps them and retries. The watch's `today`
+and `reconcile` reads still fail when the server is unreachable — that needs watch-side rendering,
+not a relay change, and is recorded as a limitation rather than done. `scripts/ci.sh`: 758 passed,
+4 skipped, zero compiler warnings.
 
 **P4 — server constraints.** The backend is already idempotent, append-only and window-aware for
 update, remove and the set half of addition: no migration. Two gaps remain.
@@ -934,7 +943,7 @@ Evidence, not preference. Each is a place where the implementation and the text 
 
 ### 22.7 Change control
 
-- Only P6, P0, P1 and P2 are implemented. The owner gate passed on 2026-12-13 for O2, O3, O6 and O9–O12; O1,
+- Only P6, P0, P1, P2 and P3 are implemented. The owner gate passed on 2026-12-13 for O2, O3, O6 and O9–O12; O1,
   O4, O5, O7 and O8 are recorded implementer defaults and may be revised cheaply. P4 still needs
   the cross-repo gate and a contract row for the late addition.
 - Order is §22.5; each package lands with its own tests and its own rollback to the previous
