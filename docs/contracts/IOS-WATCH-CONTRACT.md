@@ -13,6 +13,8 @@ execution replaces the target/ownership gate and the phone relay: a plan belongs
 device may start, execution writes are phone-committed, and the watch token is read-only for them.
 See §14.1 for the applied amendments and the canonical
 [plan](../plans/UNIFIED-OFFLINE-EXECUTION.md). Physical-device user testing was done and owner-confirmed 2026-11-25.
+The plan's §22 (2026-12-13 audit) records three client-side gaps still open against that objective;
+nothing in this contract changes until its P4, which would add a late-addition row to §14.
 
 ## 2026-11-19 amendment — frozen plan and execution substitutions
 

@@ -1,15 +1,23 @@
 # Unified offline workout execution
 
-**Status:** **Closed 2026-11-23.** Server `development` at `34e7f29` is deployed on the
-ODROID (2469 passed, 1 skipped); client `development` at `4032561` passes `scripts/ci.sh`
-(569 tests, 1 skipped). C1, C2, S5 and the audit are implemented on both sides. Follow-up
-findings 1, 2, 3 and 5 are fixed. Physical-device user testing was done and owner-confirmed on
-2026-11-25 (record: `StrengthApp/docs/acceptance/device/14-offline-execution.md`); the server was
-deployed first on 2026-11-23.
-**Gate:** this document is the WP0 record required by `AGENTS.md` before the refactor; the work
-packages below record what was built and why.
+**Status:** **§1–§21 closed 2026-11-23; §22 open.** The offline-continuity work is deployed and
+owner-confirmed: server `development` at `34e7f29` on the ODROID (2469 passed, 1 skipped), client
+`development` at `4032561` through `scripts/ci.sh` (569 tests, 1 skipped), C1, C2, S5 and the
+audit implemented on both sides, follow-up findings 1, 2, 3 and 5 fixed, and physical-device user
+testing owner-confirmed on 2026-11-25
+(`StrengthApp/docs/acceptance/device/14-offline-execution.md`); the server was deployed first on
+2026-11-23. The 2026-12-13 gap audit reopened the §1 objective: three during-workout behaviours
+still reach for the server. **§22 is an open, unimplemented follow-up plan**, so this document is
+not closed while §22 stands unbuilt.
+**Gate:** §1–§21 are the WP0 record required by `AGENTS.md` before the refactor and record what
+was built and why. §22 is a WP0-style record for the follow-up and carries its own owner gate.
 **Owner decisions are recorded in §4.** The contract amendments in §13 are applied; the watch contract §14.1 is the canonical statement.
-**Follow-up gap audit 2026-12-13 (read-only, not yet implemented):** §22 records offline gaps against the original acceptance — server-confirmed set edit/delete are hard-blocked offline, substitution/add-exercise block ~10 s before the local fallback, and nothing caches per-exercise history or detail. The data-reference capture trigger and the phase plan are in §22.
+**Follow-up gap audit 2026-12-13 (read-only, not yet implemented):** §22 records the verified gaps
+against the original acceptance — server-confirmed set edit and remove are hard-blocked offline, a
+start and a substitution/add-exercise each pay a ~10 s transport timeout before the local fallback,
+a pending set cannot be corrected, and nothing caches per-exercise history or detail. It also
+records the replay-path findings that constrain the fix (§22.1.1), the sync triggers including a
+manual refresh (§22.4.1), the decisions still open (§22.4), and the phase plan (§22.5).
 
 ## 1. Purpose
 
@@ -116,7 +124,8 @@ the action, and is replayed in order. It does not replace or duplicate server ta
   `execution_change`, `complete`. Two markers are new: `late_reconciliation` and
   `reconciliation_closed`, both plain `workout_event` rows.
 - Ledger entries are never aged out or capped before acknowledgement. The existing 16-entry journal
-  and 28-day replay window are queue semantics and must not be inherited.
+  and 28-day replay window are queue semantics and must not be inherited. *Recorded deviation: the
+  shipped store does cap at 128 entries and declares an unread 28-day window — see §22.6.*
 - The materialised device state is the existing session snapshot extended with the catalogue
   version, the plan's execution ID, and per-device reconciliation status. It is rebuilt from the
   ledger on launch.
@@ -622,40 +631,73 @@ contracts stay canonical here. Status changes only with evidence: code merged, t
 §16 device acceptance recorded. No submodule pointer is advanced as part of this work unless
 explicitly requested.
 
-## 22. Follow-up: offline gaps and the data-reference capture trigger (audit 2026-12-13, not implemented)
+## 22. Follow-up: offline gaps and the execution-package plan (audit 2026-12-13)
 
-**Summary.** The original plan closed the offline **continuity** machinery (device-independent
-start, the client ledger with the phone as sole committer, never-reject merge, load catalogue,
-7-day late reconciliation, ownership removal). A read-only gap audit against the §1 objective —
-"during a workout the phone and watch need no server except to generate and later save the
-workout" — found three behaviours the §14 work packages did not fully close. This section records
-the verified gaps and the plan to remove them. **Nothing here is implemented yet**; status only with
-evidence.
+**Status: open, not implemented.** This section is a WP0-style record for a read-only audit. It
+changes nothing in §1–§21 except the recorded deviation in §22.6; it carries its own owner gate
+(§22.7), and no submodule pointer moves with it.
 
-### 22.1 Verified gaps (file:line from `StrengthApp` `development` @646d5ba, backend `rust-port` @2b41570a)
+**Summary.** The original plan closed the offline **continuity** machinery: device-independent
+start, the client ledger with the phone as sole committer, never-reject merge, the load catalogue,
+7-day late reconciliation and ownership removal. Audited against the §1 objective — "during a
+workout the phone and watch need no server except to generate and later save the workout" — three
+behaviours the §14 work packages did not close remain. Two replay-path findings (§22.1.1) constrain
+how the fix has to be built; the decisions still open are listed in §22.4.
 
-| During-workout action | Offline today | Verified location |
-|---|---|---|
-| Start from cached plan | ✅ queues locally, but **after a ~10 s transport block** | `AppModel.startWorkout` → `handleStartFailure` → `queueStart` |
-| Add set | ✅ offline via ledger | `addSet` → `queueAddSet` (`AppModel.swift` ~3220) |
-| Rate form | ✅ offline via ledger | `rateForm` → `queueForm` (~3362) |
-| Complete | ✅ offline via ledger | `completeWorkout` → `queueFinishAndHandOff` |
-| **Edit a server-confirmed set** | ❌ **hard-blocked** | `updateSet` guard `!offlineCaptureActive` → *"Correcting a server-confirmed set requires a connection."* (~3267) |
-| **Remove a server-confirmed set** | ❌ **hard-blocked** | `removeSet` guard `!offlineCaptureActive` → *"Removing a server-confirmed set requires a connection."* (~3322) |
-| **Substitute exercise** | ⚠️ ~10 s block, then journaled local (picker + submit hit the server) | `recordExecutionChange` awaits a non-retry 10 s POST (`IOSAPIClient.swift` ~1409); `ExercisePickerSheet` loads the catalogue |
-| **Add exercise (extra work)** | ⚠️ same as substitution | `addExtraWork` → `recordExecutionChange` (`ActiveWorkoutView.swift` ~718) |
-| **Exercise history on screen** | ❌ network-only, no cache | `loadExerciseHistory` always `GET /exercises/{id}/history`; in-memory only |
-| Exercise detail | ⚠️ in-memory cache only (not persisted) | `loadExerciseDetail` → `exerciseDetailCache` |
+### 22.1 Verified gaps
 
-**Root cause of the substitution hang.** (1) The picker (`ExercisePickerSheet`) runs
-`loadExerciseCatalogue` — a live `GET` with a 10 s timeout + retry backoff unless the disk cache
-(`ExerciseCatalogueCache`) was previously populated; its own doc comment states "plan edits still
-require the server". (2) `recordExecutionChange` always awaits a non-retry 10 s POST with **no
-phone-relay fallback** (unlike `rateForm`/`completeWorkout`); the optimistic local change is
-durable, but the View `await`s the network round-trip before returning. (3) Success offline lands
-in the `MutationJournal` (replayed by `recoverPendingMutations`), a second mechanism off the
-offline-ledger path. The `CachedIssuedPlan`/`activeCatalogue` that exist to support offline work are
-not consumed by these paths.
+Read from the code on 2026-12-13: client `development` @646d5ba, backend `rust-port` @81a59f01.
+`rust-port` is the branch carrying the current Python implementation, not a Rust rewrite; the
+earlier `2b41570a` pin has moved four commits, so every citation below was re-read at the head.
+
+| During-workout action | Offline today | What it costs | Verified location |
+|---|---|---|---|
+| Start from a cached plan | queues locally, but only after the POST fails; a known-offline state is never consulted | one 10 s POST timeout per attempt | `AppModel.swift:3100` → `:3174` → `:4650`; timeout at `IOSAPIClient.swift:1416` |
+| Add set | offline through the ledger | none | `AppModel.swift:3223` → `:4586` |
+| Rate form | offline through the ledger | none | `:4704` |
+| Complete | offline through the ledger | none | `:3977` |
+| Edit a server-confirmed set | **hard-blocked** | the correction cannot be made | `:3267` |
+| Remove a server-confirmed set | **hard-blocked** | the set cannot be removed | `:3322` |
+| Edit a pending (unsynced) set | **impossible**, although the blocked message says otherwise: `saveEdit` requires `setId > 0`; only removal works | the set cannot be corrected | `ExerciseWorkoutView.swift:524`, `:811` |
+| Substitute exercise | ~10 s block, then journaled local | one 10 s POST timeout, with no phone-relay fallback | `IOSAPIClient.swift:973` (contrast `:1017`, `:1074`); picker `AppModel.swift:3428` |
+| Add exercise (extra work) | as substitution, and the UI answers its own training question with 8–12 reps at RIR 2 | one 10 s POST timeout plus a client-authored default | `ActiveWorkoutView.swift:714`, `:722` |
+| Exercise history on screen | network-only, in-memory | empty screen offline | `AppModel.swift:3491` |
+| Exercise detail | in-memory only, cleared on a forced catalogue refresh | empty after relaunch | `:3466`, `:3435` |
+
+The ~10 s rows are latency and coherence gaps, not data-loss gaps. Nothing is discarded while the
+request times out: a substitution is journaled with an optimistic row and reports "Saved on this
+iPhone" (`AppModel.swift:3657`), and a start or set is queued in the ledger once the failure is
+detected. Only the rows marked **hard-blocked** or **impossible** refuse the action outright.
+
+Two corrections to the first draft of this audit:
+
+- The picker is not "network-only unless the disk cache was populated". `loadExerciseCatalogue`
+  serves the disk cache and then still performs a live GET (`AppModel.swift:3428–3455`); the cache
+  only prevents an empty list, so the sheet's task always waits out the request.
+- The fallback to the plan item's reps/RIR holds for a substitution only. An addition sends 8–12
+  reps and RIR 2 from the view (`ActiveWorkoutView.swift:722`) — a client default, not a plan
+  value — so P2 must say what an offline addition sends.
+
+### 22.1.1 Replay-path findings
+
+Found while checking the citations above. They constrain P1 and P2 more than the gap table does.
+
+- **A queued write cannot reach a session completed elsewhere.** `syncOfflineCapture` refuses to
+  replay unless the server's active workout still matches the local one
+  (`AppModel.swift:4818–4822`). The server would accept the work inside an open window
+  (`server.py:3239–3257`, `workout.py:2831`), so D8's late path is unreachable from the outbox:
+  "never lose a set" holds only while this device still holds the active session.
+- **One conflicted entry stops the whole outbox.** A `.conflict` entry breaks the loop before it is
+  attempted (`AppModel.swift:4830`), and `handleReplayFailure` marks any definitive 4xx as
+  `.conflict` (`:4962`). One refused late correction therefore blocks every set behind it.
+- **The journal still carries the ordering guarantee.** The journal is flushed before the outbox
+  because a substitution must land before the sets logged against it (`:4799–4807`). Moving
+  execution changes into the ledger (P2) removes that guarantee; it must be replaced by
+  `deviceSeq` ordering, not dropped.
+- **The ledger's own limits are half-real.** `maxOperations = 128` is enforced
+  (`OfflineCapture.swift:223`, throwing `.full`), while `retention` and `replayWindow`
+  (`:224–225`) are declared and read only by tests; an entry is replayable whenever it is
+  `pending` (`isReplayable`, `:93`). See §22.6.
 
 ### 22.2 Where an offline substitution gets its values (answer to owner question)
 
@@ -672,59 +714,171 @@ durable sources already on the phone — no server:**
   (`Self.shape`), so a top-set-plus-back-offs stays one group. Top-set **eligibility** is frozen
   to `not_applicable, reasonCode: substituted` — a substitute never inherits the original lift's
   top-set decision.
-- **Reps** — the plan item's `repsLow`/`repsHigh` when the caller does not override (the UI passes
-  none, so it falls back to the item).
-- **RIR** — the plan item's `rirTarget`.
+- **Reps** — for a substitution, the plan item's `repsLow`/`repsHigh` when the caller does not
+  override; the substitution UI passes none, so it falls back to the item. An addition is
+  different: the view supplies 8–12 reps and RIR 2, so an offline addition records the athlete's
+  added work with the UI's default rather than a plan value.
+- **RIR** — the plan item's `rirTarget` (substitution only; see the addition note above).
 - **VBT target** — from the catalogue entry's `vbtTarget`, **only when the lift has a trustworthy
   calibration**; an entry without one carries no target and the substitute shows none (never
-  reconstructed). This mirrors the server rule (DEC-RESOLVER-23, WP0 §9.4).
+  reconstructed). This mirrors the server rule (DEC-RESOLVER-23, §9.4).
 
-So loads, sets, reps, RIR and (when calibrated) VBT all come from the catalogue + the frozen plan
-item — the phone does not re-solve training. **But** the current UI still hits the server before
-reaching this local build (the ~10 s path in §22.1), so offline substitution does **not** yet behave
-as D9 intends end-to-end; the fix is §22.3 P2.
+So loads, sets, reps, RIR and (when calibrated) VBT all come from the catalogue plus the frozen
+plan item — the phone does not re-solve training. **But** the current UI still hits the server
+before reaching this local build (the ~10 s path in §22.1), so offline substitution does **not**
+yet behave as D9 intends end to end; the fix is §22.5 P2.
 
-### 22.3 Plan (proposal, not implemented)
+### 22.3 Root cause, restated
 
-**Trigger principle.** The plan-download handshake (`applyPlanState` `"ready"` / `cacheIssuedPlan`)
-is the one guaranteed-online moment; make it an atomically downloaded **workout package** that also
-captures the reference data the execution UI needs. Foreground/app-active
-(`appBecameActive`/`refresh`/`reconcilePlanState`) is the complementary refresh hook.
+Three independent causes, not one:
 
-- **P0 — Reference-data capture at plan download.** Add a durable, versioned, atomic,
-  backup-excluded `ExerciseReferenceCache` (keyed by `serverURL`, reusing the
-  `CachedExerciseCatalogue` pattern). At the plan-download hook, guarantee the exercise catalogue is
-  seeded and fetch + persist **exercise detail and bounded exercise history for every
-  `plan.items[].exerciseId`**; serve both from cache when `offlineCaptureActive`. Keep the bundle
-  within the WatchConnectivity file-transfer budget (plan ≈13–14 KB, catalogue ≈40 KB measured
-  previously; trim history to the last N sessions).
-- **P1 — Offline edit/delete of server-confirmed sets.** Replace the two hard `guard
-  !offlineCaptureActive` blocks with `queueUpdateSet`/`queueRemoveSet` (mirror `queueAddSet`/
-  `queueForm`): write the ledger op atomically, apply optimistically, target the row via
-  `LocalSetMap`/`LocalSetReference` (server id if known, else the local ledger).
-- **P2 — Offline substitution / add-exercise fast-path.** Add `queueExecutionChange` and an
-  `.executionChange` ledger case; short-circuit `recordExecutionChange` when `offlineCaptureActive`
-  (like `addSet`) and remove the 10 s transport block; keep the optimistic `localExecutionChanges`
-  view and journal fallback for races.
-- **P3 — Watch server-free buffering.** Make the watch→phone relay **accept-and-hold**: when the
-  server POST fails, enqueue the watch op into the phone's `OfflineCapture` and ack the watch
-  immediately, then flush to the server independently. Add local-queue paths for watch `updateSet`/
-  `removeSet` (currently relay-synchronous) and make watch reads (`reconcile`/`today`/`bootstrap`)
-  offline-tolerant.
-- **P4 — Server-side constraints.** Backend is already idempotent / append-only / window-aware for
-  update/remove/addition, **no migration**. Real limits: (a) `record_execution_change` hard-requires
-  `status=="in_progress"` (workout.py ~1997-1998) so replayed substitution/addition after
-  completion would need a late/window branch; (b) correcting a removed set is refused
-  (`set_removed` → 409 `late_event_rejected`, workout.py ~1661-1670) so the client must serialise
-  per set.
-- **P5 — Tests** for the new offline paths (edit/delete confirmed sets, substitution + add-exercise,
-  exercise history/detail offline rendering, watch offline via phone buffer, late substitution
-  replay, no-duplicate + ordering on reconnect).
+1. **Transport-first policy.** Every mutating path attempts the network and only then considers a
+   local fallback, and `offlineCaptureActive` (`AppModel.swift:615`) is consulted by add-set,
+   form and finish but not by start, substitution, history or detail. One shared "known offline"
+   predicate would remove the 10 s penalty from all of them at once.
+2. **Three write mechanisms.** The ledger (add-set, form, finish), the journal (substitution,
+   addition, corrections on an ambiguous failure) and "no offline path at all" (edit, remove)
+   coexist. Which one a write lands in is an accident of the call site, and only the ledger is
+   ordered.
+3. **Reference data is never captured.** The plan-download handshake is the one
+   guaranteed-online moment, and it caches the plan and the load catalogue only.
 
-### 22.4 Change control
+### 22.4 Decisions the implementation needs (open; recommendations, not decisions)
 
-None of §22 is implemented; this section is the WP0-style record of a read-only audit and a
-proposal. It does not alter §1–§21. Implementation requires an owner gate (and, for the server
-route/migration and contract surface, the cross-repo approval gate per `AGENTS.md`); code belongs in
-the component repos, and the plan should be amended here only with evidence. No submodule pointer is
-advanced by this section.
+| ID | Decision | Recommendation |
+|---|---|---|
+| O1 | What counts as "known offline" for a short-circuit | `offlineCaptureActive` plus a "last transport failure within 60 s" hint, so the first action after leaving Wi-Fi does not pay the timeout. Applied to start, substitution, history and detail together (P6). |
+| O2 | Phone-side identity for a pending set | One domain: the ledger's negative `Int` (`OfflineCapture.swift:70`). `LocalSetMap` is keyed by `deviceId` + `String` for the watch relay (`SetMerge.swift:99–115`); give the phone its own keying or convert. Correcting a pending set rewrites the queued `addSet` payload rather than enqueuing a dependent update. |
+| O3 | A late execution change after completion | Keep a genuine conflict as 400 `validation_failed` (`server.py:3375`), but add a late branch for `addition` inside an open window. A late `substitution` stays refused — that is what DEC-RESOLVER-42 already decided. Client side: skip-and-continue instead of stopping the outbox. |
+| O4 | Ledger capacity | Raise `maxOperations` to 256 with a test, or bound it per workout. Make `retention`/`replayWindow` real or delete them: a declared-but-unread limit is worse than none. |
+| O5 | Capture format when kinds are added | Adding enum cases is additive, but an older build must not lose the file: either decode unknown entries opaquely or bump to v3 with a D14-style in-place migration. Test the downgrade, not only the upgrade. |
+| O6 | P0 scope | Phone-only bundle (the watch has no history surface), ~2N requests at plan download, staged then atomically swapped, backup-excluded through `URLResourceValues` — the catalogue cache does not do that today. |
+| O7 | P3 acknowledgement semantics | Hold-and-ack for transport and 5xx only; a definitive 4xx still returns to the watch as a rejection. Ack-before-commit (D2) remains the point, not extra durability: the watch already persists. |
+| O8 | Window policy on replay | Reuse D8's responses exactly: `reconciliation_window_closed` and `late_event_rejected` keep the local copy, show it unsent and never retry automatically. |
+| O9 | What the manual refresh is allowed to do | A flush and a re-capture through the existing outbox and cache — not a second write path and not a start. It bypasses the P6 short-circuit for that one action and reports an outcome instead of spinning. |
+
+### 22.4.1 Sync triggers, including a manual refresh
+
+Server sync may happen at four moments, and no others:
+
+1. **Plan download** — the guaranteed-online moment (`applyPlanState` "ready" /
+   `cacheIssuedPlan`, `AppModel.swift:2991`, `:3044`). It captures the plan and the load
+   catalogue today; P0 adds the exercise reference bundle.
+2. **Foreground / app-active** — the existing complementary hook (`appBecameActive` `:1439`,
+   `refresh` `:1790`, `reconcilePlanState` `:3083`).
+3. **Outbox retry** — the automatic flush after a failed write (`scheduleOfflineRetry`,
+   `:5029`; four attempts from 2 s to 30 s). This is what makes an offline session sync without
+   the athlete doing anything, and it should stay the primary path.
+4. **Manual refresh (new, P0 and P6)** — a labelled, always-visible control that runs the same
+   flush rather than a new write path: send the outbox now (cancelling the backoff), re-attempt the
+   reference bundle when the plan's items are missing from the cache, reconcile plan state, and
+   report what happened — "last synced 14:02", "3 changes waiting", "Apple Watch data pending".
+   It is available while offline and answers within a second instead of spinning through a
+   timeout, and it never creates, starts or finishes a workout.
+
+Two constraints on that control. It must **bypass** P6's known-offline short-circuit for the one
+action: a button that returns immediately because the app already believes it is offline is
+useless, and the athlete pressing it is usually right that the network came back. And it must be
+idempotent, which the existing operation ids already make true, so repeated taps cannot duplicate a
+set. Device-to-device delivery is local and needs no trigger at all — this list concerns only the
+home server.
+
+### 22.5 Work packages
+
+Sequence: **P6, P0, P1, P2, P3, P4, P5.** P6 is the smallest change and the one the athlete feels
+in every other path.
+
+**P6 — known-offline short-circuit.** One predicate, consulted before the POST by start,
+substitution, history and detail. The optimistic local write keeps its current behaviour; the
+network attempt moves to the existing background retry. The manual refresh (§22.4.1 trigger 4) is
+the one caller that bypasses the predicate by design. Gate: a test that a start with
+`isOffline == true` never constructs the POST, that the queued start still binds at first sync,
+and that a manual refresh with the same state does construct it. No server change.
+
+**P0 — reference-data capture at plan download.** Durable, versioned, atomic, backup-excluded
+`ExerciseReferenceCache` keyed by `serverURL`, reusing the `CachedExerciseCatalogue` file
+pattern (`ExerciseCatalogueCache.swift`). At the plan-download hook (`AppModel.swift:2991`,
+`:3044`) seed the catalogue, then fetch and persist exercise detail and bounded history for every
+`plan.items[].exerciseId`. Serve both from cache when known-offline. The bundle is phone-only
+(O6); the WatchConnectivity budget matters only if it is ever extended to the watch — plan ≈13–14 KB
+and catalogue ≈40 KB measured previously — in which case trim history to the last N sessions rather
+than ship it to the wrist. The same capture is reachable from the manual refresh (§22.4.1 trigger
+4), so reference data that was never captured for an older plan can be repaired without waiting
+for a re-issue.
+
+**P1 — offline edit and remove of server-confirmed sets.** Replace the two guards with
+`queueUpdateSet`/`queueRemoveSet` mirroring `queueAddSet`/`queueForm`: write the ledger op
+atomically, apply optimistically, address the row by server `set_id` (the per-set map matters only
+for a watch-originated set). A correction is a full
+four-field snapshot (`update_set` records the whole payload, `workout.py:1671–1677`), so replay
+is last-write-wins by D5 and never partially applies. Correcting a still-pending set rewrites the
+queued `addSet` payload (O2) instead of enqueuing a dependent op. Window refusals follow O8.
+Also relax the replay guard: when the server reports the session completed inside an open window,
+late writes are attempted rather than refused (§22.1.1). While in `updateSet`, delete the two
+dead duplicate error branches at `AppModel.swift:3293–3306`.
+
+**P2 — offline substitution and add-exercise.** Add an `.executionChange` ledger kind and
+`queueExecutionChange`, and short-circuit `recordExecutionChange` when known-offline. Keep the
+optimistic `localExecutionChanges` view. Replay must keep the athlete's order — earlier sets,
+then the change, then the sets that reference it — which is the ordering guarantee the journal
+provides today (§22.1.1). The catalogue prefill, `set_groups`, `top_set` and VBT handling are
+unchanged: P2
+changes when the request is sent, not what it says. An offline addition's reps/RIR come from the
+athlete's input, so the view's hardcoded 8–12/RIR 2 must be presented as such rather than as a
+derived plan value.
+
+**P3 — watch accept-and-hold.** When the phone's commit POST fails on transport or 5xx, enqueue
+the watch op into the phone's capture, acknowledge the watch, and flush independently (O7). Add
+local-queue paths for the watch's `updateSet`/`removeSet`, which are relay-synchronous today
+(`WatchPairing.swift:1247`, `:1266`). Watch reads (`reconcile`, `today`, `bootstrap`) stay
+server-backed but must degrade instead of blocking the execution UI; `bootstrap` is the only one
+that needs the server, for the clock.
+
+**P4 — server constraints.** The backend is already idempotent, append-only and window-aware for
+update, remove and the set half of addition: no migration. Two gaps remain.
+
+- `record_execution_change` hard-requires `status == "in_progress"` (`workout.py:1997`), so add
+  the `addition` late branch inside an open window (O3), reusing `_late_window`.
+- A correction of a removed set answers 409 `late_event_rejected` (`workout.py:1665–1670`), so the
+  client must serialise per set — P1 does.
+
+Repository note: this lands on whichever branch is authoritative once the port work settles, and the
+shared contract row for the late addition moves with it.
+
+**P5 — tests.** One per new path, plus the two the replay findings imply: edit and remove a
+server-confirmed set offline, then replay; correct a pending set offline (payload rewrite); offline
+substitution and add-exercise, including replay after completion (skip-and-continue); history and
+detail rendered from cache with the server unreachable; a watch set held and acknowledged while the
+phone is offline, then flushed once; no duplicate and no reordering across a reconnect; a queued
+set for a session completed on the web UI reaching an open window instead of refusing. Two for the
+manual refresh: it sends a queued set ahead of the backoff and reports the outcome, and it returns
+a state rather than a timeout while offline.
+
+### 22.6 Recorded deviations and corrections to the closed text
+
+Evidence, not preference. Each is a place where the implementation and the text above differ.
+
+- **§6 and the ledger cap.** §6 says entries are "never aged out or capped before acknowledgement".
+  The shipped store caps at 128 (`OfflineCapture.swift:223`) and declares a 30-day retention and
+  a 28-day replay window (`:224–225`) that no production code reads; replayability is
+  `state == .pending` alone (`:93`). The intent holds — the cap is a capacity bound, not a queue
+  policy — but it is a bound, and the declared window is not enforced, so the 28-day messages in
+  the UI (`AppModel.swift:4880`) describe something that does not happen.
+- **§6 and the journal/ledger split.** Substitution and addition still live in the
+  `MutationJournal` (16 entries, 28-day window, `MutationJournal.swift:123–125`), a second
+  mechanism the ledger was meant to replace. P2 removes it; S1 did not.
+- **§8 and the client's late path.** The server accepts late work; the client refuses to send it
+  once the session is no longer the active one (§22.1.1). D8 was implemented server-side only.
+- **This section's first draft.** The picker/cache and reps-fallback corrections listed in §22.1.
+
+### 22.7 Change control
+
+- None of §22 is implemented. Implementation needs the owner gate; P4 needs the cross-repo gate and
+  a contract row for the late addition.
+- Order is §22.5; each package lands with its own tests and its own rollback to the previous
+  behaviour without data loss.
+- Status changes only with evidence: code merged, tests green, and the affected §16 scenarios
+  re-run on physical devices where the behaviour is user-visible (edit/remove offline, offline
+  substitution, offline start latency).
+- Amend §22 with evidence; do not mark this document closed while §22 is open. No submodule pointer
+  is advanced by this section.
