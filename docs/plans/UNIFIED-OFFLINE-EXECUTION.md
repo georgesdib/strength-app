@@ -634,7 +634,7 @@ explicitly requested.
 
 ## 22. Follow-up: offline gaps and the execution-package plan (audit 2026-12-13)
 
-**Status: open; P6, P0–P3 and P3b-1 implemented 2026-12-13; P3b-2 and P4–P5 not started.** This section began as a WP0-style
+**Status: open; P6, P0–P3, P3b-1 and P3b-2 implemented 2026-12-13; P4–P5 not started.** This section began as a WP0-style
 record for a read-only audit and now carries the first delivered package. It changes nothing in
 §1–§21 except the recorded deviation in §22.6; it carries its own owner gate (§22.7), and no
 submodule pointer moves with it.
@@ -915,7 +915,18 @@ stays unheld because it is the safety valve that is only meaningful once the ser
 Acceptance: finish on the wrist with the phone offline, then both devices online — one completion,
 earliest `ended_at` wins, the queued finish drains, and no duplicate HealthKit write from the phone.
 
-**P3b-2 — watch reads that degrade.** `today` and `reconcile` read the server directly with the
+**P3b-2 — watch reads that degrade (verified 2026-12-13; only the wording changed).** The audit
+assumed the wrist blocked on a failed read. It does not: `reconcile` treats a transport failure as
+a sync status (`HomeNetworkPolicy` marks the watch offline on the first failure, and the screen
+says "Offline — changes stay on the watch"), the local session and its sets are untouched, and a
+snapshot reporting `completed` ends the session with an explicit reason. Two tests now pin that
+behaviour — a failed read keeps the session, reports offline and raises no action error; a
+completed snapshot ends the phase — and the completed reason was reworded to "Ended on your
+iPhone" to name the device that finished it. **No new machinery was needed**, which is the honest
+result of checking before building. Device acceptance is still outstanding. Original assumption
+follows.
+
+`today` and `reconcile` read the server directly with the
 watch credential, so the phone relay cannot help them: when the server is unreachable the wrist
 shows a spinner or an error while it is the device running the session. They should fall back to
 the stored session record, gated on the status heartbeat so a session the phone has finished shows
