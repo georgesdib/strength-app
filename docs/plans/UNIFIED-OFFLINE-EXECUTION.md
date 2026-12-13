@@ -634,7 +634,7 @@ explicitly requested.
 
 ## 22. Follow-up: offline gaps and the execution-package plan (audit 2026-12-13)
 
-**Status: open; P6 and P0–P3 implemented 2026-12-13, P3b planned, P4–P5 not started.** This section began as a WP0-style
+**Status: open; P6, P0–P3 and P3b-1 implemented 2026-12-13; P3b-2 and P4–P5 not started.** This section began as a WP0-style
 record for a read-only audit and now carries the first delivered package. It changes nothing in
 §1–§21 except the recorded deviation in §22.6; it carries its own owner gate (§22.7), and no
 submodule pointer moves with it.
@@ -896,7 +896,14 @@ zero compiler warnings.
 **P3b — the two gaps P3 left (planned 2026-12-13).** Accept-and-hold covers sets, form ratings and
 event batches. Two device-level gaps remain, and both are visible in the gym rather than in tests.
 
-**P3b-1 — a held finish.** A finish pressed on the watch while the phone cannot commit currently
+**P3b-1 — a held finish (implemented 2026-12-13).** `held: Bool?` joined the relay response; the
+phone queues a watch finish through its own finish path on transport or 5xx and answers "owned, no
+body"; the watch path tolerates that answer and keeps its local finished state; the phone treats
+the watch as the Health owner, so it writes no second record. Tests cover a held finish, a held
+set, and the two refusals that must never be held. Device acceptance (finish on the wrist with the
+phone offline, then both online) is still outstanding. Original problem statement follows.
+
+A finish pressed on the watch while the phone cannot commit currently
 stays on the wrist. Holding it needs a reply shape the protocol does not have: "the phone owns
 this, no body". The phone cannot fabricate the completed workout either — status, `ended_at` and
 the session totals are the server's, and the client may not compute training analytics. So:
