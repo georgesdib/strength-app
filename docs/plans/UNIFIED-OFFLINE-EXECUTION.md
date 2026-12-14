@@ -610,6 +610,14 @@ The phone and watch were installed from the same build and user-tested against t
 server. Physical-device user testing was owner-confirmed on 2026-11-25; no itemised scenario log
 is retained here.
 
+**2026-12-14 — §22 follow-up deployed.** The ODROID checkout was fast-forwarded to server
+`development` @ `6ff3213` (P4 plus the 46 commits that had accumulated on the branch) by the
+owner; the service restarted active, and the pre-deploy copy is
+`backups/coach-before-p4-20261214T070901Z.db` on the host. The client side of the follow-up
+(P6, P0–P3, P3b-1) is committed on client `development` and `scripts/ci.sh` is green, but the
+installed phone build predates it: a fresh install is needed before the device pass. The
+`WindowClosed` 409 fix found by P5 landed after this deployment and needs the next one.
+
 **Rollback**
 
 - The app build can be held back independently.
@@ -634,7 +642,8 @@ explicitly requested.
 
 ## 22. Follow-up: offline gaps and the execution-package plan (audit 2026-12-13)
 
-**Status: open; P6, P0–P3, P3b and P4 implemented or verified by 2026-12-14; P5 not started.** This section began as a WP0-style
+**Status: open; P6, P0–P4 and P3b implemented or verified by 2026-12-14, P5 close-out done;
+the §16 device acceptance is the only open item.** This section began as a WP0-style
 record for a read-only audit and now carries the first delivered package. It changes nothing in
 §1–§21 except the recorded deviation in §22.6; it carries its own owner gate (§22.7), and no
 submodule pointer moves with it.
@@ -968,6 +977,30 @@ set for a session completed on the web UI reaching an open window instead of ref
 manual refresh: it sends a queued set ahead of the backoff and reports the outcome, and it returns
 a state rather than a timeout while offline.
 
+**P5 — tests and close-out (implemented 2026-12-14).** The acceptance below is proven by named
+tests on both sides rather than by a device pass; the device items stay open.
+
+| Acceptance | Where it is proven |
+|---|---|
+| Edit and remove a server-confirmed set offline, then replay | `testOfflineCorrectionQueuesAppliesAndReplays`, `testOfflineRemovalDropsTheRowAndReplays` |
+| Correct a set that has not synced yet | `testCorrectingAPendingSetRewritesTheQueuedAdd` |
+| Substitution and addition queue offline | `testOfflineSubstitutionQueuesAndReplays`, `testOfflineAdditionsDoNotCoalesce` |
+| A queued addition after the session completed | `testAQueuedAdditionIsAttemptedAfterTheCompletion`, plus the HTTP tests below |
+| History and detail from the bundle with no server | `testOfflineHistoryComesFromTheCapturedBundle`, `testOfflineDetailComesFromTheCapturedBundle` |
+| Watch set held while the phone is offline, flushed once | `testAHeldWatchSetIsFlushedOnceOnReconnect`, `WatchRelayGatewayTests.testAPhoneThatCannotReachTheServerHoldsTheSet` |
+| No duplicate and no reordering across a reconnect | `testChangeReplaysInTheOrderTheAthleteAuthoredIt`, `testRepeatedOfflineSubstitutionsCoalesceForTheSameSlot`, `testRepeatedOfflineCorrectionsCoalesceIntoOne` |
+| A set for a session completed on the web UI reaches the open window | `testQueuedSetIsAttemptedAfterTheWorkoutCompletedElsewhere`, late-set reconciliation tests |
+| A late addition is accepted, refused after the window, idempotent, and never a substitution | five tests in `test_execution_changes.py`, two HTTP tests in `test_ios_workflow.py` |
+
+**A bug found by the close-out.** The closed-window addition answered `400 validation_failed`
+instead of the contract's `409 reconciliation_window_closed`: `WindowClosed` subclasses
+`ValueError`, and the execution handler's `except ValueError` caught it before the mutation
+wrapper could preserve the arrival. The handler now re-raises `WindowClosed` ahead of that branch,
+and the HTTP test pins both the 409 and the preserved `late_rejected` event.
+
+**Status after P5: open, deliberately.** The §16 device acceptance has not been re-run, and P3b-1's
+held finish is proven in the simulator only. Status closes when those pass, per §22.7.
+
 ### 22.6 Recorded deviations and corrections to the closed text
 
 Evidence, not preference. Each is a place where the implementation and the text above differ.
@@ -998,7 +1031,8 @@ Evidence, not preference. Each is a place where the implementation and the text 
 
 ### 22.7 Change control
 
-- P6, P0–P3, P3b and P4 are implemented or verified; P5 is not. The owner gate passed on 2026-12-13 for O2, O3, O6, O9–O12 and O10's move to `development`; O1,
+- P6, P0–P4 and P3b are implemented or verified, and P5's test and close-out work is done;
+  the device acceptance remains outstanding. The owner gate passed on 2026-12-13 for O2, O3, O6, O9–O12 and O10's move to `development`; O1,
   O4, O5, O7 and O8 are recorded implementer defaults and may be revised cheaply. P4 still needs
   the cross-repo gate and a contract row for the late addition.
 - Order is §22.5; each package lands with its own tests and its own rollback to the previous
