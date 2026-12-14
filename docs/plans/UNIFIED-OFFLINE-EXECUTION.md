@@ -644,8 +644,8 @@ explicitly requested.
 ## 22. Follow-up: offline gaps and the execution-package plan (audit 2026-12-13)
 
 **Status: open; P6, P0–P4 and P3b implemented or verified by 2026-12-14, P5 close-out and the
-post-P5 review fixes done, P0c planned; the §16 device acceptance is the only open item from the
-delivered work.** This section began as a WP0-style
+post-P5 review fixes done, P0c server half implemented and its client half pending; the §16 device
+acceptance is the only open item from the delivered work.** This section began as a WP0-style
 record for a read-only audit and now carries the first delivered package. It changes nothing in
 §1–§21 except the recorded deviation in §22.6; it carries its own owner gate (§22.7), and no
 submodule pointer moves with it.
@@ -1073,6 +1073,19 @@ per-exercise requests; switching Home↔Away issues none and reuses the bundle; 
 inside `as_of` issues none (or a 304/delta in phase 2); a failed download leaves the previous bundle
 intact; server tests cover the bundle shape, its caching, and the delta. The contract row lands with
 the implementation, not before it.
+
+
+**Implemented 2026-12-14 — server half.** Migration `0094` adds `server_identity`, a UUID minted
+once with the database; `/pair` and `/bootstrap` return it. `GET /api/ios/v1/reference-bundle`
+serves the whole bundle from a background builder: one thread assembles it with the same
+`exercise_reference` builders the single-exercise routes now delegate to (no second
+implementation), an entry is rebuilt only when its own sets, the configuration digest or the server
+date moved, and a request that arrives before the first build gets `503 bundle_building` with
+`Retry-After`. A measured build is ~48 s for 144 exercises, dominated by the per-exercise e1RM
+pass, which is exactly why it cannot run inside a request; stale-while-revalidate keeps the phone
+off the wait after the first build. Tests: the wait state, per-entry rebuild (one logged set
+rebuilds one entry), `server_id` agreement with `/pair` and `/bootstrap`, and auth. **The client
+half is not implemented**: until it is, the phone keeps its sweep and the new route is unused.
 
 ### 22.6 Recorded deviations and corrections to the closed text
 
