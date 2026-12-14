@@ -643,9 +643,9 @@ explicitly requested.
 
 ## 22. Follow-up: offline gaps and the execution-package plan (audit 2026-12-13)
 
-**Status: open; P6, P0–P4 and P3b implemented or verified by 2026-12-14, P5 close-out and the
-post-P5 review fixes done, P0c implemented on both sides (its delta phase pending); the §16 device
-acceptance is the only open item from the delivered work.** This section began as a WP0-style
+**Status: open; P6, P0–P4 and P3b implemented or verified by 2026-12-14, P5 close-out, the
+post-P5 review fixes and the drain fixes done, P0c implemented on both sides (its delta phase
+pending); the §16 device acceptance is the only open item from the delivered work.** This section began as a WP0-style
 record for a read-only audit and now carries the first delivered package. It changes nothing in
 §1–§21 except the recorded deviation in §22.6; it carries its own owner gate (§22.7), and no
 submodule pointer moves with it.
@@ -1127,6 +1127,19 @@ Evidence, not preference. Each is a place where the implementation and the text 
   ledger enum keeps the kinds, which is why the watch engine answers them with a refusal instead of
   a silent default.
 - **This section's first draft.** The picker/cache and reps-fallback corrections listed in §22.1.
+- **Retry payloads, refusals and the scene alert (fixed 2026-12-14).** An offline session could
+  start but not drain. A start that failed in transport was retried under the same idempotency key
+  with a `started_at` the first attempt had omitted, so the server answered
+  `409 idempotency_conflict`; the value is now frozen before the first attempt and the retry
+  repeats it. That 409 — and every definitive 4xx — both marked the operation conflicted and
+  **stopped the loop**, which is the §22.1.1 finding that one conflicted entry stops the whole
+  outbox: a refusal is preserved as unsent and the entries behind it replay. `correctPendingSet`
+  refused an add that had merely been *attempted*, so a set that never reached the server could not
+  be corrected offline; it is correctable again unless a replay is in flight, where the rewrite
+  would race its own acknowledgement. The Home scene confirmation was attached to the workout view
+  as well as the root, so it was dismissed with that view when the start transition replaced Today
+  and the unanswered request re-appeared after the first exercise; the root owns it now, and the
+  report sheet keeps its own because a root alert cannot cover a sheet.
 
 ### 22.7 Change control
 
@@ -1138,6 +1151,9 @@ Evidence, not preference. Each is a place where the implementation and the text 
   remaining item is its scenario in the §16 device pass (checklist 14, "P4 — a late addition").
   O4 is resolved (2026-12-14, §22.6): the age windows are deleted, and the cap is a 256-entry
   per-workout guard that flushes once before refusing, with the refusal naming the manual refresh.
+  The 2026-12-14 retry, refusal, correction and scene-alert fixes are covered by the client gate
+  (`scripts/ci.sh`: 777 passed, 4 skipped, zero warnings, both schemes); the §16 device pass has
+  not been re-run.
 - Order is §22.5; each package lands with its own tests and its own rollback to the previous
   behaviour without data loss.
 - Status changes only with evidence: code merged, tests green, and the affected §16 scenarios
