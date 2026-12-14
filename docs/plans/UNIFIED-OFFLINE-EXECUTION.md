@@ -644,7 +644,8 @@ explicitly requested.
 ## 22. Follow-up: offline gaps and the execution-package plan (audit 2026-12-13)
 
 **Status: open; P6, P0–P4 and P3b implemented or verified by 2026-12-14, P5 close-out and the
-post-P5 review fixes done; the §16 device acceptance is the only open item.** This section began as a WP0-style
+post-P5 review fixes done, P0c planned; the §16 device acceptance is the only open item from the
+delivered work.** This section began as a WP0-style
 record for a read-only audit and now carries the first delivered package. It changes nothing in
 §1–§21 except the recorded deviation in §22.6; it carries its own owner gate (§22.7), and no
 submodule pointer moves with it.
@@ -775,6 +776,7 @@ Three independent causes, not one:
 | O10 | P4 branch | **`development`**, with the contract row moving in the same change. Superseded the earlier `rust-port` choice on 2026-12-13: server changes belong on the branch the server is deployed from. *Owner-decided.* |
 | O11 | Release slicing | **P6 + P0 first**, then P1, then P4 and P2 together with the server first (`§20`), then P3, with P5 and the close-out last. *Owner-decided.* |
 | O12 | Extra-work reps/RIR offline | **Editable by the athlete.** The view's 8–12 at RIR 2 becomes a starting value the athlete can change, never a default recorded as if the plan supplied it. *Owner-decided.* |
+| O13 | How the client obtains reference data | **One server-built bundle with `server_id`, not a per-exercise sweep, and no fallback for older servers** — the owner upgrades both sides together. `server_id` also becomes the cache identity, so Home and Away are one pairing. *Owner-decided 2026-12-14.* |
 
 ### 22.4.1 Sync triggers, including a manual refresh
 
@@ -1034,6 +1036,43 @@ step before this section can be closed.
 
 Evidence: client `scripts/ci.sh` 768 passed, 4 skipped, zero warnings; server `check.sh full`
 2816 passed, ruff clean.
+
+
+**P0c — one server-built reference bundle (planned 2026-12-14).** P0 captures the library by
+sweeping the per-exercise endpoints: about two requests per catalogue exercise, round-trip bound,
+and keyed by URL so Home and Away are two caches for one server. The server already ships a
+server-built artefact for loads; reference data should have the same shape.
+
+**Shape.** `GET /api/ios/v1/reference-bundle` returns
+`{bundle_version: "reference-bundle/v1", server_id, as_of, entries: {exerciseId: {detail, history}}}`
+for the whole catalogue, built server-side and cached by catalogue version plus history watermark
+(the existing programme-cache pattern), so a repeated plan issue does not rebuild it.
+
+**Identity.** `server_id` is a UUID generated once with the server's data and returned here, and by
+`/pair` and `/bootstrap`. The client keys the reference bundle **and** the exercise catalogue by it,
+so one pairing has one cache whichever address it is reached through. An address answering with a
+different `server_id` is a different server and must not reuse the cache. This is what removes the
+Home/Away re-capture P0 inherited.
+
+**Phase 2 — delta.** `?since=<as_of>` returns only entries whose detail or history changed, with
+`If-None-Match` for the no-change case. `as_of` becomes the freshness marker, so the client's
+seven-day TTL goes away.
+
+**Failure semantics.** One download, one atomic swap: the client stages the bundle and renames it, so
+a failed download leaves the previous bundle exactly as it was. All-or-nothing is acceptable because
+a partial reference bundle is not worth showing as if it were current; if the server needs bounded
+responses, it pages by a fixed exercise count within the same version.
+
+**No fallback.** The owner upgrades client and server together, so the client assumes the endpoint
+exists. The per-exercise endpoints stay for installed builds and for the watch's own reads, but the
+capture sweep is removed from the client. P0's sweep remains recorded as delivered history, not as
+the end state.
+
+**Acceptance.** A fresh install's plan download issues exactly one bundle request and no
+per-exercise requests; switching Home↔Away issues none and reuses the bundle; a second plan download
+inside `as_of` issues none (or a 304/delta in phase 2); a failed download leaves the previous bundle
+intact; server tests cover the bundle shape, its caching, and the delta. The contract row lands with
+the implementation, not before it.
 
 ### 22.6 Recorded deviations and corrections to the closed text
 
