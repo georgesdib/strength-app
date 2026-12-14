@@ -1001,6 +1001,12 @@ and the HTTP test pins both the 409 and the preserved `late_rejected` event.
 **Status after P5: open, deliberately.** The §16 device acceptance has not been re-run, and P3b-1's
 held finish is proven in the simulator only. Status closes when those pass, per §22.7.
 
+**The device checklist is written and waiting:**
+`StrengthApp/docs/acceptance/device/14-offline-execution.md` §22 follow-up lists the P6, P0–P4 and
+P3b scenarios with their build and server prerequisites — client `0b872a1` or later, server
+`48c410fb` or later (the deployed `6ff3213` lacks the 409 fix). Ticking that list is the last
+step before this section can be closed.
+
 ### 22.6 Recorded deviations and corrections to the closed text
 
 Evidence, not preference. Each is a place where the implementation and the text above differ.
