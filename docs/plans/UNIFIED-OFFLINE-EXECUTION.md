@@ -123,9 +123,10 @@ the action, and is replayed in order. It does not replace or duplicate server ta
 - Device ledger entries map to existing server writes: `start`, `add_set`, `execution_events`,
   `execution_change`, `complete`. Two markers are new: `late_reconciliation` and
   `reconciliation_closed`, both plain `workout_event` rows.
-- Ledger entries are never aged out or capped before acknowledgement. The existing 16-entry journal
-  and 28-day replay window are queue semantics and must not be inherited. *Recorded deviation: the
-  shipped store does cap at 128 entries and declares an unread 28-day window — see §22.6.*
+- Ledger entries are never aged out before acknowledgement; the queue is bounded by a capacity
+  guard, never by time. The existing 16-entry journal and 28-day replay window are queue semantics
+  and must not be inherited. *Recorded deviation: the shipped store has a 256-entry per-workout
+  guard, ages nothing out, and flushes one attempt before refusing — see §22.6.*
 - The materialised device state is the existing session snapshot extended with the catalogue
   version, the plan's execution ID, and per-device reconciliation status. It is rebuilt from the
   ledger on launch.
@@ -765,7 +766,7 @@ Three independent causes, not one:
 | O1 | What counts as "known offline" for a short-circuit | `offlineCaptureActive` plus a transport failure within 60 s, so the first action after leaving Wi-Fi does not pay the timeout. Applied to start, substitution, history and detail together (P6). *Implementer default.* |
 | O2 | Phone-side identity for a pending set | **Correctable offline.** One domain: the ledger's negative `Int` (`OfflineCapture.swift:70`); `LocalSetMap` is keyed by `deviceId` + `String` for the watch relay (`SetMerge.swift:99–115`), so the phone gets its own keying. Correcting a pending set rewrites the queued `addSet` payload rather than enqueuing a dependent update. *Owner-decided.* |
 | O3 | A late execution change after completion | **Accepted in-window.** The server takes an `addition` inside an open window through P4; a late `substitution` stays refused, which is what DEC-RESOLVER-42 decided. A genuine conflict stays 400 `validation_failed` (`server.py:3375`) and the client skips and continues. *Owner-decided; needs the P4 contract row.* |
-| O4 | Ledger capacity | 256 with a test, or a per-workout bound. Make `retention`/`replayWindow` real or delete them: a declared-but-unread limit is worse than none. *Implementer default.* |
+| O4 | Ledger capacity | 256 with a test, or a per-workout bound. Make `retention`/`replayWindow` real or delete them: a declared-but-unread limit is worse than none. *Implementer default.* **Resolved 2026-12-14 (§22.6): the windows are deleted, the bound is 256 per active workout, and a full queue is flushed once before it refuses.** |
 | O5 | Capture format when kinds are added | Unknown entries must decode opaquely so an older build keeps the file; if that cannot be done, bump to v3 with a D14-style in-place migration. Test the downgrade, not only the upgrade. *Implementer default.* |
 | O6 | P0 scope | **Phone-only bundle for every catalogue exercise, last 5 sessions each, refreshed incrementally** with a 7-day TTL per entry. Widened from plan items only on 2026-12-13: a substitution can land on any exercise, and an incremental cache makes the first library-wide sweep the only expensive one. Staged and written atomically, backup-excluded through `URLResourceValues`. *Owner-decided.* |
 | O7 | P3 acknowledgement semantics | Hold-and-ack on transport and 5xx only; a definitive 4xx still returns to the watch as a rejection. Ack-before-commit (D2) remains the point, not extra durability: the watch already persists. *Implementer default.* |
@@ -1038,12 +1039,16 @@ Evidence: client `scripts/ci.sh` 768 passed, 4 skipped, zero warnings; server `c
 
 Evidence, not preference. Each is a place where the implementation and the text above differ.
 
-- **§6 and the ledger cap.** §6 says entries are "never aged out or capped before acknowledgement".
-  The shipped store caps at 128 (`OfflineCapture.swift:223`) and declares a 30-day retention and
-  a 28-day replay window (`:224–225`) that no production code reads; replayability is
-  `state == .pending` alone (`:93`). The intent holds — the cap is a capacity bound, not a queue
-  policy — but it is a bound, and the declared window is not enforced, so the 28-day messages in
-  the UI (`AppModel.swift:4880`) describe something that does not happen.
+- **§6 and the ledger cap (resolved 2026-12-14).** §6 says entries are "never aged out or capped
+  before acknowledgement". Neither half held as written: the store capped the queue and declared a
+  30-day retention and 28-day replay window that nothing read. The windows are deleted — an entry
+  stays replayable until it is acknowledged or discarded — and the cap is now a deliberate runaway
+  guard rather than an unstated one: **256 per active workout**, the only scope the queue can hold,
+  because the store refuses an entry for another workout (`OfflineCapture.swift:764`) and refuses a
+  workout switch while work is queued (`:287–294`). Reaching the guard is no longer a dead end: the
+  offline write paths flush the queue once before queueing, and a queue that is still full refuses
+  with a message that names the manual refresh (`makeQueueRoom`, `AppModel.swift:5456`). §6's
+  sentence is superseded by this entry, as it was for the journal split below.
 - **§6 and the journal/ledger split (resolved 2026-12-13).** Substitution and addition lived in
   the `MutationJournal` (16 entries, 28-day window) as a second mechanism. P2 moved them into the
   ledger: the request is sent with journaling off and a failure queues it. The journal kind remains
@@ -1065,9 +1070,13 @@ Evidence, not preference. Each is a place where the implementation and the text 
 ### 22.7 Change control
 
 - P6, P0–P4 and P3b are implemented or verified, and P5's test and close-out work is done;
-  the device acceptance remains outstanding. The owner gate passed on 2026-12-13 for O2, O3, O6, O9–O12 and O10's move to `development`; O1,
-  O4, O5, O7 and O8 are recorded implementer defaults and may be revised cheaply. P4 still needs
-  the cross-repo gate and a contract row for the late addition.
+  the device acceptance remains outstanding. The owner gate passed on 2026-12-13 for O2, O3, O6,
+  O9–O12 and O10's move to `development`; O1, O4, O5, O7 and O8 are recorded implementer defaults
+  and may be revised cheaply. P4 is no longer gated: O3 and O10 decided the late addition and its
+  branch, the contract row landed with the implementation on 2026-12-14, and the package's only
+  remaining item is its scenario in the §16 device pass (checklist 14, "P4 — a late addition").
+  O4 is resolved (2026-12-14, §22.6): the age windows are deleted, and the cap is a 256-entry
+  per-workout guard that flushes once before refusing, with the refusal naming the manual refresh.
 - Order is §22.5; each package lands with its own tests and its own rollback to the previous
   behaviour without data loss.
 - Status changes only with evidence: code merged, tests green, and the affected §16 scenarios
