@@ -642,8 +642,8 @@ explicitly requested.
 
 ## 22. Follow-up: offline gaps and the execution-package plan (audit 2026-12-13)
 
-**Status: open; P6, P0–P4 and P3b implemented or verified by 2026-12-14, P5 close-out done;
-the §16 device acceptance is the only open item.** This section began as a WP0-style
+**Status: open; P6, P0–P4 and P3b implemented or verified by 2026-12-14, P5 close-out and the
+post-P5 review fixes done; the §16 device acceptance is the only open item.** This section began as a WP0-style
 record for a read-only audit and now carries the first delivered package. It changes nothing in
 §1–§21 except the recorded deviation in §22.6; it carries its own owner gate (§22.7), and no
 submodule pointer moves with it.
@@ -1006,6 +1006,33 @@ held finish is proven in the simulator only. Status closes when those pass, per 
 P3b scenarios with their build and server prerequisites — client `0b872a1` or later, server
 `48c410fb` or later (the deployed `6ff3213` lacks the 409 fix). Ticking that list is the last
 step before this section can be closed.
+
+
+**Post-P5 review (2026-12-14).** Three findings from an external review, all fixed with tests.
+
+1. **Late watch work could not be held after a finish.** The relay hooks required an active
+   workout, and a queued finish clears it, so a set the wrist still held for a session the phone
+   had just finished was declined forever: the watch cannot commit it directly (403) and the phone
+   had no identity to queue it against. The phone now persists `lastCompletedWorkoutId`, the hooks
+   take the relayed`workoutId`, hold a set, form rating or telemetry batch against a finished
+   session, and answer "held" with no body when there is no snapshot to hand back. Replay no longer
+   requires an active workout, and a completed answer never reopens the session on screen. Tests:
+   `testAHeldWatchSetAfterTheFinishIsCommittedOnce`, `testAHeldFormAndTelemetryAfterTheFinishAreHeld`,
+   plus the held-aware add-set and form calls in the watch engine.
+2. **Ledger transitions were several writes.** `queueUpdateSet`, `queueRemoveSet`,
+   `queueExecutionChange` and `correctPendingSet` removed the earlier operation and recorded the
+   replacement in two steps, and replay acknowledged an operation and published its snapshot in
+   two; a failure between them could lose the original. The store gained `replace`,
+   `acknowledge` and `acknowledgeCompletion`, each one save, and the callers use them. Test:
+   `testAFailedReplacementKeepsTheOriginalOperation` — a validation-failing replacement leaves the
+   original operation exactly where it was.
+3. **A correction did not count as activity.** `update_set` appended its event without
+   `_touch()`, so a session whose last action was a fix could look idle to the warning and
+   abandonment sweep. It touches now, like `add_set` and `remove_set`. Test:
+   `test_a_correction_counts_as_activity`.
+
+Evidence: client `scripts/ci.sh` 768 passed, 4 skipped, zero warnings; server `check.sh full`
+2816 passed, ruff clean.
 
 ### 22.6 Recorded deviations and corrections to the closed text
 
