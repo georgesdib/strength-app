@@ -644,7 +644,7 @@ explicitly requested.
 ## 22. Follow-up: offline gaps and the execution-package plan (audit 2026-12-13)
 
 **Status: open; P6, P0–P4 and P3b implemented or verified by 2026-12-14, P5 close-out and the
-post-P5 review fixes done, P0c server half implemented and its client half pending; the §16 device
+post-P5 review fixes done, P0c implemented on both sides (its delta phase pending); the §16 device
 acceptance is the only open item from the delivered work.** This section began as a WP0-style
 record for a read-only audit and now carries the first delivered package. It changes nothing in
 §1–§21 except the recorded deviation in §22.6; it carries its own owner gate (§22.7), and no
@@ -1084,8 +1084,17 @@ date moved, and a request that arrives before the first build gets `503 bundle_b
 `Retry-After`. A measured build is ~48 s for 144 exercises, dominated by the per-exercise e1RM
 pass, which is exactly why it cannot run inside a request; stale-while-revalidate keeps the phone
 off the wait after the first build. Tests: the wait state, per-entry rebuild (one logged set
-rebuilds one entry), `server_id` agreement with `/pair` and `/bootstrap`, and auth. **The client
-half is not implemented**: until it is, the phone keeps its sweep and the new route is unused.
+rebuilds one entry), `server_id` agreement with `/pair` and `/bootstrap`, and auth.
+
+**Client half implemented 2026-12-14.** `downloadReferenceBundle` replaces the sweep: one
+request, staged and swapped atomically, with a 503 `bundle_building` retried (up to 20 attempts,
+three seconds apart) rather than treated as a failure. The cache is keyed by `server_id`, so
+Home and Away are one bundle; a six-hour freshness window stops a plan download re-fetching one
+that is still current; the manual refresh forces. The exercise catalogue cache follows the same
+identity, which removes its own Home/Away refetch. Tests: one download then detail and history
+served offline, no re-download inside the window, a failed download leaves the previous bundle
+untouched, the wait state is retried, and a live detail read refreshes its entry. `scripts/ci.sh`:
+773 passed, 4 skipped, zero warnings. The delta phase remains open.
 
 ### 22.6 Recorded deviations and corrections to the closed text
 
