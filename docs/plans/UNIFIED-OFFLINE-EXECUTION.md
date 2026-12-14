@@ -1094,7 +1094,9 @@ that is still current; the manual refresh forces. The exercise catalogue cache f
 identity, which removes its own Home/Away refetch. Tests: one download then detail and history
 served offline, no re-download inside the window, a failed download leaves the previous bundle
 untouched, the wait state is retried, and a live detail read refreshes its entry. `scripts/ci.sh`:
-773 passed, 4 skipped, zero warnings. The delta phase remains open.
+773 passed, 4 skipped, zero warnings.
+
+**Delta phase implemented 2026-12-14.** `?since=<as_of>` returns only the entries rebuilt after the caller's bundle, plus the ids the catalogue no longer has; an `as_of` the server does not remember falls back to the full bundle. `If-None-Match` matching the served bundle answers 304 with no body, and the client sends its held `as_of` on every plan download — its own six-hour TTL is gone, because a conditional read is cheaper than a clock. A delta merges into the held bundle: changed entries replace, `removed` ids drop, everything unnamed stays. Two defects surfaced while testing: invalidation read database file metadata, which the builder's own WAL connection changed, so the bundle looked stale right after each build; and second-precision `as_of` let two builds in one second share an identity. The signal is now row counts and ids, and entries carry a build sequence with millisecond `as_of`. Tests: 304, a one-entry delta, the fallback and the client merge. Server `check.sh full` 2816 passed; client `scripts/ci.sh` 777 passed, 4 skipped, zero warnings.
 
 ### 22.6 Recorded deviations and corrections to the closed text
 
