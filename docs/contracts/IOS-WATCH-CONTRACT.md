@@ -14,7 +14,7 @@ device may start, execution writes are phone-committed, and the watch token is r
 See §14.1 for the applied amendments and the canonical
 [plan](../plans/UNIFIED-OFFLINE-EXECUTION.md). Physical-device user testing was done and owner-confirmed 2026-11-25.
 The plan's §22 (2026-12-13 audit) records three client-side gaps still open against that objective;
-nothing in this contract changes until its P4, which would add a late-addition row to §14.
+P4 added the late-addition row to §14 on 2026-12-14.
 
 ## 2026-11-19 amendment — frozen plan and execution substitutions
 
@@ -724,6 +724,7 @@ editable throughout.
 | `POST /api/ios/v1/workouts/{id}/update-set` | One correction event on the same `set_id`, so a correction keeps the set's identity instead of a remove-and-re-add; a late correction inside the window appends a superseding `clean_set` row, and one after a removal is `409 late_event_rejected`. **Implemented 2026-11-23.** |
 | `POST /api/ios/v1/workouts/{id}/remove-set` | A removal may arrive after completion inside the open window; it appends a `clean_set` tombstone (supersedes the row, itself voided) and refreshes the totals. A late correction of a removed set is `409 late_event_rejected`, preserved and never resurrected. **Implemented 2026-11-23.** |
 | `POST /api/ios/v1/workouts/{id}/execution-events` | Telemetry stays observational and timestamp-bounded, so a completed session accepts it without the reconciliation window applying. **Implemented 2026-11-23.** |
+| `POST /api/ios/v1/workouts/{id}/execution` | An **addition** may arrive after completion inside the open reconciliation window: it is recorded normally with `late: true`, so work the athlete did before the phone finished is not discarded. A **substitution** after completion is still refused (`409 workout_not_active`), and a closed window preserves the addition as a rejected arrival with `409 reconciliation_window_closed`. A live session is unaffected. **Implemented 2026-12-14.** |
 | `POST /api/ios/v1/workouts/{id}/sets` | A set may arrive after completion inside the open window: it is applied with its original timestamp, written into `clean_set` and the session totals are recomputed, with a `late_set` event. Carries optional `origin_device_id`; the server validates it belongs to the workout's pairing and persists it separately from the committing phone, without changing the set key. After the window the arrival is preserved as a `late_rejected` event and the response is `409 reconciliation_window_closed`. **Implemented 2026-11-23.** |
 | `GET /api/ios/v1/workouts/{id}/summary` | Gains `reconciliation: {state: none|open|closed, pending_devices, closes_at}`; `pending_devices` reports only the devices still outstanding. **Implemented 2026-11-23.** |
 | `POST /api/ios/v1/workouts/{id}/reconciliation` | `{device_id}` records that an expected device has nothing left to send, so a synced watch settles the window early instead of leaving it open for seven days. Idempotent; unknown device is a no-op. **Implemented 2026-11-23.** |

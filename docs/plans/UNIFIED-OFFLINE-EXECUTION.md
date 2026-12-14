@@ -634,7 +634,7 @@ explicitly requested.
 
 ## 22. Follow-up: offline gaps and the execution-package plan (audit 2026-12-13)
 
-**Status: open; P6, P0–P3, P3b-1 and P3b-2 implemented 2026-12-13; P4–P5 not started.** This section began as a WP0-style
+**Status: open; P6, P0–P3, P3b and P4 implemented or verified by 2026-12-14; P5 not started.** This section began as a WP0-style
 record for a read-only audit and now carries the first delivered package. It changes nothing in
 §1–§21 except the recorded deviation in §22.6; it carries its own owner gate (§22.7), and no
 submodule pointer moves with it.
@@ -949,6 +949,16 @@ update, remove and the set half of addition: no migration. Two gaps remain.
 Repository note: it lands on `development` (O10), and the shared contract row for the late
 addition moves with it.
 
+**Implemented 2026-12-14 on `development`.** `record_execution_change` now routes a completed
+session through `_late_window` for an `addition` only: the event is recorded with `late: true`,
+a closed window raises `WindowClosed` so the mutation wrapper preserves the arrival as a
+`late_rejected` event with `409 reconciliation_window_closed`, and a session with no window keeps
+the old `409 workout_not_active`. A `substitution` after completion is unchanged. The execution
+route passes `allow_completed` only for an addition, so no other execution write can reach a
+completed session. No migration. Tests: `test_execution_changes.py` (accepted in-window,
+idempotent replay, preserved after close, refused with no window, substitution still refused) and
+an HTTP test in `test_ios_workflow.py`; `check.sh full` 2815 passed, ruff clean.
+
 **P5 — tests.** One per new path, plus the two the replay findings imply: edit and remove a
 server-confirmed set offline, then replay; correct a pending set offline (payload rewrite); offline
 substitution and add-exercise, including replay after completion (skip-and-continue); history and
@@ -988,7 +998,7 @@ Evidence, not preference. Each is a place where the implementation and the text 
 
 ### 22.7 Change control
 
-- Only P6, P0–P3 and P3b are implemented or verified. The owner gate passed on 2026-12-13 for O2, O3, O6, O9–O12 and O10's move to `development`; O1,
+- P6, P0–P3, P3b and P4 are implemented or verified; P5 is not. The owner gate passed on 2026-12-13 for O2, O3, O6, O9–O12 and O10's move to `development`; O1,
   O4, O5, O7 and O8 are recorded implementer defaults and may be revised cheaply. P4 still needs
   the cross-repo gate and a contract row for the late addition.
 - Order is §22.5; each package lands with its own tests and its own rollback to the previous
