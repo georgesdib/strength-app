@@ -1256,11 +1256,13 @@ Neither lost a set or a workout; both sat outside the tests the ODroid added.
   *unsent* execution events for that workout instead of discarding them, and both finish paths
   queue the owed batch against the finished workout id (`queueCompletionsAfterFinish`). The
   outbox delivers it because replay works from the operation's workout id and the server accepts a
-  late event for a finished session. A capture that cannot be written at all still cannot preserve
-  the batch — nothing in the phone can write — and the failure is surfaced through
-  `offlineTelemetryError` instead of being silent. Tests:
+  late event for a finished session, and a queued finish now sends the telemetry it owed in the
+  same replay pass instead of reporting it as work needing attention. A capture that cannot be
+  written at all still cannot preserve the batch — nothing in the phone can write — and the
+  failure is surfaced through `offlineTelemetryError` instead of being silent. Tests:
   `testACompletionTheFinishCouldNotRecordIsQueuedAfterTheSessionEnds`,
-  `testClearingAfterAFinishKeepsUndeliveredExecutionEvents`.
+  `testClearingAfterAFinishKeepsUndeliveredExecutionEvents`,
+  `testAQueuedFinishDeliversTheCompletionItOwedInTheSameReplay`.
 - **A derived completion id cannot enter one batch twice.** The id is stable across launches
   (SHA256 of the visit key and its start), which is what makes a retry idempotent, but
   `appendExecutionEvents` merged a retried event into the newest batch without checking ids, and
