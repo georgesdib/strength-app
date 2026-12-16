@@ -890,6 +890,21 @@ entries replay as authored, which is "earlier sets, then the change, then the se
 The add-exercise flow asks for reps and RIR (O12), and discarding a queued change removes its row.
 `scripts/ci.sh`: 756 passed, 4 skipped, zero compiler warnings.
 
+**Follow-up fixed 2026-12-16 (review P1).** Replacing a queued substitution replaced the operation
+but not its optimistic `ExecutionChange`; the merge applies local changes in array order, so the
+superseded entry outlived its replacement and, once the replacement was acknowledged, overrode the
+server's substitution for that slot. Every later set in the slot was then attributed to the wrong
+exercise, and the add-set route does not check the exercise against the slot, so nothing refused
+it. `OfflineCaptureStore.replace` now drops overlay entries whose operation it removed in the same
+save, and the public `load()` drops any pending entry whose operation is gone, which also repairs
+captures written by an older build. Tests: `testReplacingASubstitutionDropsItsOptimisticChange`
+(store) and `testReplacingAnOfflineSubstitutionKeepsTheReplacementEffective` (A to B offline, replay
+B, relaunch; the row stays B). Client verification is pending an Apple toolchain: this change was
+made on the ODroid, which has no Xcode.
+One residual is not fixed: a substitution that `queueExecutionChange` refuses before storing (offline
+recovery needs attention, or a finish is already queued) still leaves a pending overlay for the rest
+of the session; the next launch prunes it, but until then it overrides the server view.
+
 **P3 — watch accept-and-hold.** When the phone's commit POST fails on transport or 5xx, enqueue
 the watch op into the phone's capture, acknowledge the watch, and flush independently (O7). Watch
 reads (`reconcile`, `today`, `bootstrap`) stay server-backed but must degrade instead of blocking
@@ -1098,6 +1113,15 @@ untouched, the wait state is retried, and a live detail read refreshes its entry
 
 **Delta phase implemented 2026-12-14.** `?since=<as_of>` returns only the entries rebuilt after the caller's bundle, plus the ids the catalogue no longer has; an `as_of` the server does not remember falls back to the full bundle. `If-None-Match` matching the served bundle answers 304 with no body, and the client sends its held `as_of` on every plan download — its own six-hour TTL is gone, because a conditional read is cheaper than a clock. A delta merges into the held bundle: changed entries replace, `removed` ids drop, everything unnamed stays. Two defects surfaced while testing: invalidation read database file metadata, which the builder's own WAL connection changed, so the bundle looked stale right after each build; and second-precision `as_of` let two builds in one second share an identity. The signal is now row counts and ids, and entries carry a build sequence with millisecond `as_of`. Tests: 304, a one-entry delta, the fallback and the client merge. Server `check.sh full` 2816 passed; client `scripts/ci.sh` 777 passed, 4 skipped, zero warnings.
 
+**Follow-up fixed 2026-12-16 (review).** `delta()` answered with a fresh `as_of` that it never
+registered, so the phone's next `since` was unknown and the following refresh fell back to the
+whole bundle; the fresh token also never matched the served bundle's ETag, so that fallback could
+not even be a 304. The delta now names the served bundle's own `as_of` — the registered build
+identity, and the ETag value — so one delta is a valid baseline for the next.
+`test_the_reference_bundle_is_one_download` now asserts the token equality, a 304 after a delta,
+and a second delta from the first delta's token after a different exercise changed.
+`tests/test_ios_workflow.py -k reference`: 3 passed.
+
 ### 22.6 Recorded deviations and corrections to the closed text
 
 Evidence, not preference. Each is a place where the implementation and the text above differ.
@@ -1163,3 +1187,55 @@ Evidence, not preference. Each is a place where the implementation and the text 
   substitution, offline start latency).
 - Amend §22 with evidence; do not mark this document closed while §22 is open. No submodule pointer
   is advanced by this section.
+
+### 22.8 Review follow-ups fixed on 2026-12-16
+
+Two client-side findings from the 2026-12-16 review were fixed the same day. Neither is a
+workout-set loss. Client verification is pending an Apple toolchain: this checkout is the ODroid,
+which has no Xcode, so the client gate and the affected §16 device scenarios still have to run on
+the MacBook.
+
+- **Exercise completion telemetry could be lost when its write failed (fixed 2026-12-16).**
+  `endExercise()` committed the visit ledger and removed the active exercise whether or not
+  `recordExecutionEvents()` stored the completion event; the method returned `Void`, and its
+  storage-failure catch only set `offlineSyncError`. The ended visit then suppressed any retry and
+  the completion was gone from analytics. The same failure mode applied to every open exercise in
+  `endAllExercises()`. The fix makes the write the durable step:
+  - `recordExecutionEvents()` returns whether the batch is in the outbox, and both end paths
+    commit the ledger and the active list only after a true result.
+  - The completion event id is derived from the visit key and its start (`OperationID.derived`),
+    so a retry after a failed ledger commit replays the same event instead of recording a second
+    end.
+  - `endAllExercises()` appends every completion in one batch and clears only when that batch is
+    durable; a failed batch leaves every unrecorded exercise open.
+  - The phone visit ledger still lives in `UserDefaults`, so this is an ordered write, not a
+    transaction. True atomicity would move the ledger into the capture file (a version bump).
+  *Tests:* `OfflineRecoveryTests` makes the capture directory unwritable, asserts the exercise and
+  visit stay open (for one and for several), then repairs it and asserts exactly one accepted
+  completion per exercise.
+- **The watch could not learn that the phone removed a set (fixed 2026-12-16).** The payload
+  carried the phone's server-confirmed rows and the watch unioned them by identity, which
+  preserved unacknowledged watch work but could not express a deletion; the empty-array guard also
+  refused a snapshot with no sets left. The fix transmits the deletion explicitly:
+  - `RemoteExecutionPayload` gains an additive optional `removed_set_ids` (no schema bump: an
+    older phone sends none, an older watch ignores it).
+  - The phone accumulates the ids in `OfflineCapture.removedServerSetIds`, records a confirmed
+    removal in the same save that acknowledges it (a direct online removal is immediate), repeats
+    them in every push, and clears them when the workout switches or finishes. An offline removal
+    is therefore told to the watch when the server accepts the replay, not while it is queued: a
+    refusal must not hide a set the server kept. A relaunch re-pushes the confirmed ids, so a lost
+    nudge or a new launch cannot leave the wrist showing a removed row.
+  - The watch drops exactly those ids after merging the snapshot, and its own pending rows keep
+    negative local ids, so unacknowledged watch work survives. An empty snapshot with removals is
+    now applied instead of refused.
+  *Not the fix:* replacing the confirmed portion from the phone snapshot. The phone can lag the
+  watch (the watch writes to the server directly while the phone is unreachable; status messages
+  carry visits, ratings and pending counts, not sets), so absence cannot distinguish a removal
+  from a row the phone has not seen.
+  *Residual:* a delayed payload that arrives after a removal can re-add the row until the next
+  push; WatchConnectivity queues user info in order and every later push repeats the ids, so the
+  window is bounded by one delivery. Server tombstones keyed by an execution revision remain the
+  durable alternative if that window matters.
+  *Tests:* the watch drops a removed set and the last set with an empty snapshot, and round-trips
+  the field; the coordinator carries it; a phone removal pushes it online at once and offline when
+  the replay is acknowledged; the store records it and resets it for a new workout.
