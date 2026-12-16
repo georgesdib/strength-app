@@ -899,8 +899,9 @@ it. `OfflineCaptureStore.replace` now drops overlay entries whose operation it r
 save, and the public `load()` drops any pending entry whose operation is gone, which also repairs
 captures written by an older build. Tests: `testReplacingASubstitutionDropsItsOptimisticChange`
 (store) and `testReplacingAnOfflineSubstitutionKeepsTheReplacementEffective` (A to B offline, replay
-B, relaunch; the row stays B). Client verification is pending an Apple toolchain: this change was
-made on the ODroid, which has no Xcode.
+B, relaunch; the row stays B). Client gate verified on the MacBook 2026-12-16 at `StrengthApp`
+`ef4d502`: `scripts/ci.sh` — both schemes built, 789 passed, 4 skipped, zero compiler warnings,
+and all six P1 tests above among the run.
 One residual is not fixed: a substitution that `queueExecutionChange` refuses before storing (offline
 recovery needs attention, or a finish is already queued) still leaves a pending overlay for the rest
 of the session; the next launch prunes it, but until then it overrides the server view.
@@ -1191,9 +1192,11 @@ Evidence, not preference. Each is a place where the implementation and the text 
 ### 22.8 Review follow-ups fixed on 2026-12-16
 
 Two client-side findings from the 2026-12-16 review were fixed the same day. Neither is a
-workout-set loss. Client verification is pending an Apple toolchain: this checkout is the ODroid,
-which has no Xcode, so the client gate and the affected §16 device scenarios still have to run on
-the MacBook.
+workout-set loss. The fixes were authored on the ODroid, which has no Xcode. **The client gate ran
+on the MacBook on 2026-12-16 against `StrengthApp` `ef4d502`:** `scripts/ci.sh` built both schemes
+with zero compiler warnings and ran 789 tests with 4 skipped and 0 failures, including every new
+regression test in both bullets below. **The affected §16 device scenarios have not been re-run on
+physical devices**, so they remain outstanding; a simulator pass is not device evidence.
 
 - **Exercise completion telemetry could be lost when its write failed (fixed 2026-12-16).**
   `endExercise()` committed the visit ledger and removed the active exercise whether or not
