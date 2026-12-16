@@ -1299,10 +1299,9 @@ gap. No evidence of a failing question was recorded (chat turns are not traced),
 speculatively was explicitly excluded. Reopening it needs a real question that the menu could not
 answer and a new decision; there is no backlog entry for it.
 
-**Follow-ups (open, not scheduled).**
-
-1. **Portfolio submodule pointer** waits for an explicit consolidation instruction, per the
-   standing rule.
+**Closed 2026-12-16: portfolio submodule pointer.** On the owner's consolidation instruction,
+the portfolio records the published `development` tips of the backend and iPhone repositories in
+one commit. No follow-up remains open in this phase.
 
 ### INT-7 — Siri, App Intents and Shortcuts (stable APIs only)
 
