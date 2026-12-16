@@ -1242,3 +1242,23 @@ physical devices**, so they remain outstanding; a simulator pass is not device e
   *Tests:* the watch drops a removed set and the last set with an empty snapshot, and round-trips
   the field; the coordinator carries it; a phone removal pushes it online at once and offline when
   the replay is acknowledged; the store records it and resets it for a new workout.
+
+**Residuals found while reviewing the fixes at the MacBook gate (2026-12-16).** Neither loses a
+set or a workout, and both sit outside the tests added above.
+
+- **The finish path discards the new durability result.** `completeWorkoutWithOutcome` calls
+  `endAllExercises()` and ignores its `Bool` before the completion POST, so a batch that cannot be
+  written leaves the exercises open only until `refresh()` replaces the ledger; the completion
+  events are then lost, because `recordExecutionEvents` needs an active workout to queue them.
+  The bullet above is therefore true of the method and not of the finish, which is where the
+  hardening matters most. Gating the finish on the result, or writing the completion into the
+  capture so it can flush after the workout ends, are the two candidate fixes; both change finish
+  behaviour and are unapproved.
+- **A derived completion id can land twice in one batch.** The id is stable across launches (SHA256
+  of the visit key and its start), which is what makes a retry idempotent. But
+  `appendExecutionEvents` merges a retried event into the newest pending batch without checking
+  event ids, and the server rejects a repeated id *inside* one batch (`409 event_conflict`) while
+  accepting it across requests. Reaching it needs the app to die after a successful completion
+  write and before `persistActiveExercises()`, and the athlete to end the exercise again on
+  relaunch; the batch is then marked conflicted and both completions are dropped. Filtering the
+  batch by event id on merge is a one-line fix that is not applied here.
