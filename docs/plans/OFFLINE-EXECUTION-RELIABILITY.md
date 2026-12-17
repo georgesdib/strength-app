@@ -7,8 +7,9 @@ amends that plan's §7 acknowledgement rule and the transport wording in
 routes, request/response schemas, authentication, set identity and late-reconciliation rule do
 not change: Python stays authoritative, and the phone stays the only server committer (D3/D12).
 
-**Status:** **draft for owner decision, 2026-12-16.** No implementation has started. §4 is the
-approval gate for the client architectural change. The
+**Status:** **approved by the owner on 2026-12-16 with the recommended options; WP0 (the
+contract amendments) is applied. WP1/WP2 implementation has not started.** The Swift changes cannot
+be compiled or tested on this ODROID; the MacBook client gate will be required. The
 [Unified offline workout execution](UNIFIED-OFFLINE-EXECUTION.md) plan remains open at §22; its
 device acceptance is still outstanding and is not closed by this plan.
 
@@ -103,19 +104,22 @@ same execution view. No mutation waits on the network to become locally durable 
 - No claim that WatchConnectivity delivery is immediate: background delivery timing is controlled
   by the OS and is a device-acceptance item.
 
-## 4. Proposed decisions (owner gate)
+## 4. Decisions (approved 2026-12-16)
 
-None of these is in force until the owner approves. Recommended defaults are marked.
+Approved by the owner on 2026-12-16: D-R1 to D-R5 as proposed; D-R6 as per-operation
+`transferUserInfo` with `transferFile` only over the measured limit; D-R7 as handoff and watch
+coverage first, with the phone local-first refactor in the following release. The rows below are
+the decision record.
 
-| ID | Decision | Recommendation |
+| ID | Decision | Resolution |
 |---|---|---|
-| D-R1 | One local-first write path on each device: every execution mutation (start, set, correction, removal, form, telemetry, finish, abandon, phone-authored execution change) is appended to the durable local ledger and applied optimistically before any network attempt. The network drain is the only place that talks to the server; `knownOffline` remains for UI only. | Approve |
-| D-R2 | The watch-to-phone execution handoff is durable and asynchronous: operations are transferred over WatchConnectivity with a queued transfer, acknowledged by the phone, re-sent until acknowledged, and deduplicated by operation identity. The watch never waits for reachability to record or finish a set. | Approve |
-| D-R3 | The phone remains the only server committer and the watch remains read-only for server execution writes (D3/D12 unchanged). | Approve (no change) |
-| D-R4 | The phone acknowledges an operation only after it is durably accepted (in the phone's own outbox or already committed). `held` counts as accepted; transient failures are `retry`; definitive rejections are `rejected` and preserved. A lost acknowledgement causes a re-send, which the idempotency key absorbs. | Approve |
-| D-R5 | Amend UNIFIED-OFFLINE-EXECUTION §7: local capture is immediately durable; the phone acknowledgement confirms ownership and index mapping, not whether the set happened. The live relay may remain as an optional latency fast path but must never gate the local write or the UI. | Approve |
-| D-R6 | WatchConnectivity handoff unit. | Per-operation `transferUserInfo` (FIFO, no reply needed), with `transferFile` batching only if a measured payload exceeds the message limit |
-| D-R7 | Whether the phone local-first refactor (WP3) ships in the same client release as the durable handoff (WP1/WP2) and watch ledger coverage (WP4). | Recommended: handoff and watch coverage first, phone refactor in the immediately following release |
+| D-R1 | One local-first write path on each device: every execution mutation (start, set, correction, removal, form, telemetry, finish, abandon, phone-authored execution change) is appended to the durable local ledger and applied optimistically before any network attempt. The network drain is the only place that talks to the server; `knownOffline` remains for UI only. | Approved |
+| D-R2 | The watch-to-phone execution handoff is durable and asynchronous: operations are transferred over WatchConnectivity with a queued transfer, acknowledged by the phone, re-sent until acknowledged, and deduplicated by operation identity. The watch never waits for reachability to record or finish a set. | Approved |
+| D-R3 | The phone remains the only server committer and the watch remains read-only for server execution writes (D3/D12 unchanged). | Approved (no change) |
+| D-R4 | The phone acknowledges an operation only after it is durably accepted (in the phone's own outbox or already committed). `held` counts as accepted; transient failures are `retry`; definitive rejections are `rejected` and preserved. A lost acknowledgement causes a re-send, which the idempotency key absorbs. | Approved |
+| D-R5 | Amend UNIFIED-OFFLINE-EXECUTION §7: local capture is immediately durable; the phone acknowledgement confirms ownership and index mapping, not whether the set happened. The live relay may remain as an optional latency fast path but must never gate the local write or the UI. | Approved |
+| D-R6 | WatchConnectivity handoff unit. | Approved: per-operation `transferUserInfo` (FIFO, no reply needed), with `transferFile` batching only if a measured payload exceeds the message limit |
+| D-R7 | Whether the phone local-first refactor (WP3) ships in the same client release as the durable handoff (WP1/WP2) and watch ledger coverage (WP4). | Approved: handoff and watch ledger coverage first; phone local-first refactor in the immediately following release |
 
 ## 5. Target architecture
 
@@ -289,7 +293,7 @@ work arrives; a rejected operation being visible; and a queue-full refusal.
 
 ## 9. Status and change control
 
-Status stays **draft** until the owner answers §4 and WP0 records the approval. Implementation
+Status: **approved 2026-12-16; WP0 applied. WP1/WP2 implementation has not started.** Implementation
 status is updated per work package only with code merged and tests green; completion requires the
 MacBook client gate and the WP6 device record. When closed, update UNIFIED §22 and move this plan
 to `history/` only after it stops being the source of truth. No submodule pointer is advanced by

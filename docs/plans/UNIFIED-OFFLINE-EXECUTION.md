@@ -137,6 +137,12 @@ the action, and is replayed in order. It does not replace or duplicate server ta
 phone's acknowledgement before it treats the set as indexed. No acknowledgement within 3 s means
 the watch proceeds as offline. This is what makes "if both are logging, they are connected" true.
 
+**Amended 2026-12-16 by the [offline execution reliability plan](OFFLINE-EXECUTION-RELIABILITY.md)
+(D-R5).** The watch records the set in its durable ledger before any phone attempt; the phone's
+acknowledgement confirms ownership and index mapping, not whether the set happened. When the phone
+is reachable, the live relay may still be used as a latency fast path, but no acknowledgement
+window decides whether the local set exists. The phone remains the only server committer (D3/D12).
+
 **At merge the phone:**
 
 1. Reads its own committed sets for the workout.
@@ -651,8 +657,8 @@ record for a read-only audit and now carries the first delivered package. It cha
 submodule pointer moves with it.
 
 **Follow-up 2026-12-16:** [Offline execution reliability](OFFLINE-EXECUTION-RELIABILITY.md) is the
-owner-gated plan for a durable watch-to-phone handoff and a single local-first write path. It does
-not change this section's status: the §16 device acceptance for §22 remains outstanding.
+approved plan for a durable watch-to-phone handoff and a single local-first write path. It does not
+change this section's status: the §16 device acceptance for §22 remains outstanding.
 
 **Summary.** The original plan closed the offline **continuity** machinery: device-independent
 start, the client ledger with the phone as sole committer, never-reject merge, the load catalogue,

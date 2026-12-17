@@ -94,14 +94,23 @@ if both devices save a workout, the athlete deletes a duplicate in Health. The w
 device on the same LAN as the server.
 
 The watch sends its queued execution operations to the phone over WatchConnectivity for commit
-(phone-commit transport); it does not notify the phone to auto-open the app. The phone discovers
-a watch-started session through its normal foreground refresh. WatchConnectivity also carries the
-phone→watch credential/config handoff and the plan nudge in section 10.
+(phone-commit transport) by durable, acknowledged transfer as well as the live relay; it does not
+notify the phone to auto-open the app. The phone discovers a watch-started session through its
+normal foreground refresh. WatchConnectivity also carries the phone→watch credential/config
+handoff and the plan nudge in section 10.
 
 Offline start is implemented: the watch starts from its cached plan and binds the execution at
 first sync. The phone-commit transport lets the phone perform set/event/finish with its own token;
 the watch token is read-only for execution. The watch performs no Home/Away switching and never
 follows the phone's Away route.
+
+**Amended 2026-12-16 — durable handoff and local-first writes.** The watch records each operation
+in its durable ledger before any phone attempt, and the handoff uses a system-queued transfer
+(per-operation `transferUserInfo`, with `transferFile` for an oversize payload) that the phone
+acknowledges after durable acceptance; unacknowledged operations are re-sent. Recording and
+finishing never wait for phone reachability. The live relay may remain an optional latency fast
+path. The phone remains the only server committer and the watch token remains read-only for
+execution. See the [offline execution reliability plan](../plans/OFFLINE-EXECUTION-RELIABILITY.md).
 
 ## 4. Locked decisions
 
@@ -435,8 +444,10 @@ of the extraction.
 
 When the watch regains connectivity with pending work:
 
-1. Flush pending set/form/telemetry operations in their original order, each with its original
-   idempotency key and timestamps.
+1. Hand off pending set/form/telemetry operations in their original order, each with its original
+   idempotency key and timestamps, by durable WatchConnectivity transfer (or the live relay as a
+   fast path); the watch keeps each operation until the phone acknowledges it. A reconnect never
+   requires the phone app to be open at that instant.
 2. If any flush step fails, stop. Do not fetch or apply a snapshot while the queue still holds
    unacknowledged work; keep the local state and expose retry/error status.
 3. Fetch `GET .../execution`.
