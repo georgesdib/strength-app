@@ -9,14 +9,15 @@ not change: Python stays authoritative, and the phone stays the only server comm
 
 **Status:** **approved by the owner on 2026-12-16 with the recommended options; WP0 (the
 contract amendments), WP1/WP2 (durable watch handoff sender and phone receiver), WP3 (phone single
-local-first write path) and WP4 (full watch ledger coverage, D-R8) are applied. WP5 and WP6 remain
-outstanding.** WP1/WP2 landed in `StrengthApp` commit `818c9b4`, WP3 in `ccd6548` and WP4 in
-`442ea59` on client `development`. Each passed the MacBook client gate with both schemes built,
-zero compiler warnings and 0 failures: `scripts/ci.sh` ran 850 tests (4 known simulator skips) at
-WP1/WP2, 918 (4 known skips) at WP3 and 914 (4 known skips) at WP4. The handoff and
-ledger suites now hold 136 tests (protocol 14, sender 15, receiver 42, round-trip 3, watch ledger
-coverage 37, relay gateway 10, capture ledger 15). This is automated evidence only: the §7
-physical-device acceptance (WP6) is outstanding. The
+local-first write path), WP4 (full watch ledger coverage, D-R8) and WP5 (fault-injection harness
+and automated matrix) are applied. WP6 remains outstanding.** WP1/WP2 landed in `StrengthApp`
+commit `818c9b4`, WP3 in `ccd6548`, WP4 in `442ea59` and WP5 in `280f3ca` on client
+`development`. Each passed the MacBook client gate with both schemes built, zero compiler warnings
+and 0 failures: `scripts/ci.sh` ran 850 tests (4 known simulator skips) at WP1/WP2, 918 (4 known
+skips) at WP3, 914 (4 known skips) at WP4 and 939 (4 known skips) at WP5. The handoff and ledger
+suites hold 136 tests (protocol 14, sender 15, receiver 42, round-trip 3, watch ledger coverage
+37, relay gateway 10, capture ledger 15), and WP5 adds 21 fault-matrix tests. This is automated
+evidence only: the §7 physical-device acceptance (WP6) is outstanding. The
 [Unified offline workout execution](UNIFIED-OFFLINE-EXECUTION.md) plan remains open at §22; its
 device acceptance is still outstanding and is not closed by this plan.
 
@@ -311,6 +312,21 @@ idempotent replay and the late window are the reference; add a server test only 
 Exit: the matrix is automated, the MacBook gate is green at a recorded commit, and no test needs
 Apple devices for the automated portion.
 
+**Implemented 2026-12-17 (client `development`, `StrengthApp` `280f3ca`).**
+`StrengthAppTests/FaultInjectionSupport.swift` adds the shared `TestClock`, `FaultWatchConnectivity`,
+`FaultHTTPTransport`, the promoted `FaultServerTransport`/`FaultTestData` with an injected clock
+and seven-day late window, and `CaptureStoreHarness`; `FaultMatrixHarness.swift` supplies the
+phone/watch stacks. `OfflineFaultMatrixTransportTests`, `OfflineFaultMatrixLifecycleTests` and
+`OfflineFaultMatrixServerStateTests` add 21 deterministic tests covering every §7 row with
+event-driven waits and no Apple devices. The matrix uncovered a replay bug: a watch add-set held
+after a failed commit attempt was renumbered against the server's already-committed set under the
+same idempotency key. `WatchPairingCoordinator.onHandoffOperationAttempted` now marks the held
+outbox entry attempted so the replay keeps the body and the server's stored receipt absorbs it.
+No server, schema, OfflineCapture v3 or handoff v1 change. Automated evidence: the 21 new tests,
+the existing handoff/ledger/recovery suites, and the full MacBook client gate (939 tests, 4 known
+simulator skips, 0 failures, both schemes, zero compiler warnings). Physical-device acceptance
+remains WP6.
+
 **WP6 — Physical-device acceptance and close-out.** Run the device scenarios in §7 on iPhone and
 Apple Watch, record evidence in the client's device-acceptance document, and only then update
 UNIFIED §22's status. Exit: scenarios pass and are recorded; owner confirmation; plan status updated.
@@ -367,11 +383,12 @@ work arrives; a rejected operation being visible; and a queue-full refusal.
 
 ## 9. Status and change control
 
-Status: **approved 2026-12-16; WP0, WP1/WP2, WP3 and WP4 applied. WP5 and WP6 outstanding.**
+Status: **approved 2026-12-16; WP0, WP1/WP2, WP3, WP4 and WP5 applied. WP6 outstanding.**
 Implementation status is updated per work package only with code merged and tests green;
 completion requires the MacBook client gate and the WP6 device record. WP1/WP2 are merged on
-client `development` at `StrengthApp` `818c9b4`, WP3 at `ccd6548` and WP4 at `442ea59`; the
-MacBook client gate is green at all three (both schemes, zero compiler warnings; 850 tests / 4
-known skips at WP1/WP2, 918 / 4 at WP3 and 914 / 4 at WP4, 0 failures). Completion still requires
-the WP6 device record. When closed, update UNIFIED §22 and move this plan to `history/` only after
-it stops being the source of truth. No submodule pointer is advanced by this plan.
+client `development` at `StrengthApp` `818c9b4`, WP3 at `ccd6548`, WP4 at `442ea59` and WP5 at
+`280f3ca`; the MacBook client gate is green at all four (both schemes, zero compiler warnings; 850
+tests / 4 known skips at WP1/WP2, 918 / 4 at WP3, 914 / 4 at WP4 and 939 / 4 at WP5, 0 failures).
+Completion still requires the WP6 device record. When closed, update UNIFIED §22 and move this plan
+to `history/` only after it stops being the source of truth. No submodule pointer is advanced by
+this plan.
