@@ -8,11 +8,12 @@ routes, request/response schemas, authentication, set identity and late-reconcil
 not change: Python stays authoritative, and the phone stays the only server committer (D3/D12).
 
 **Status:** **approved by the owner on 2026-12-16 with the recommended options; WP0 (the
-contract amendments), WP1/WP2 (durable watch handoff sender and phone receiver) and WP4 (full
-watch ledger coverage, D-R8) are applied. WP3, WP5 and WP6 remain outstanding.** WP1/WP2 landed in
-`StrengthApp` commit `818c9b4` and WP4 in `442ea59` on client `development`. Both passed the MacBook
-client gate with both schemes built, zero compiler warnings and 0 failures: `scripts/ci.sh` ran 850
-tests (4 known simulator skips) at WP1/WP2 and 914 tests (4 known skips) at WP4. The handoff and
+contract amendments), WP1/WP2 (durable watch handoff sender and phone receiver), WP3 (phone single
+local-first write path) and WP4 (full watch ledger coverage, D-R8) are applied. WP5 and WP6 remain
+outstanding.** WP1/WP2 landed in `StrengthApp` commit `818c9b4`, WP3 in `ccd6548` and WP4 in
+`442ea59` on client `development`. Each passed the MacBook client gate with both schemes built,
+zero compiler warnings and 0 failures: `scripts/ci.sh` ran 850 tests (4 known simulator skips) at
+WP1/WP2, 918 (4 known skips) at WP3 and 914 (4 known skips) at WP4. The handoff and
 ledger suites now hold 136 tests (protocol 14, sender 15, receiver 42, round-trip 3, watch ledger
 coverage 37, relay gateway 10, capture ledger 15). This is automated evidence only: the §7
 physical-device acceptance (WP6) is outstanding. The
@@ -257,6 +258,24 @@ mutation decisions (`knownOffline` stays for UI); keep optimistic views and erro
 with the transport blackholed, each mutation is locally recorded and later committed or preserved;
 tests cover every mutation kind.
 
+**Implemented 2026-12-17 (client `development`, `StrengthApp` `ccd6548`).**
+`StrengthCore/Offline/OfflineMutation.swift` defines `OfflineMutation` and
+`OfflineWorkoutProjection`; `OfflineCaptureStore.recordMutation(_:)` is the single atomic durable
+entry for start, add-set, correction, removal, form rating, telemetry, finish, abandon and
+phone-authored execution change. It mints local ids, fills provenance, applies the kind's
+coalescing rule and writes the optimistic workout or execution-change overlay in one save.
+`AppModel` converts every network-first call site, removes mutation `knownOffline` and
+`forceNetwork` gates (keeping `knownOffline` for UI and read shortcuts), publishes the optimistic
+view and schedules one serialized drain that is the only server caller. A transport/5xx failure
+stays pending for retry; a definitive 4xx is preserved as a conflict/failed entry with its message
+and never deleted. Finish returns as durably queued and the server confirmation arrives from the
+drain. `appendHandoffOperation` moved from the app target into `StrengthCore`, and watch handoff
+operations keep their keys, timestamps and provenance. The capture schema stays version 3 and no
+server or watch protocol changes. Automated evidence: transport-blackholed tests for start, every
+phone mutation kind and abandon, preserved-rejection coverage, updated existing tests and the full
+MacBook client gate (918 tests, 4 known simulator skips, 0 failures, both schemes, zero compiler
+warnings).
+
 **WP4 — Watch ledger coverage (full watch coverage, D-R8).** Move correction and removal into the
 ledger, remove the direct execution-write calls from `WatchExecutionController`, and bring online
 start and abandon onto the same durable local-first path (D-R1) without adding substitution or
@@ -348,11 +367,11 @@ work arrives; a rejected operation being visible; and a queue-full refusal.
 
 ## 9. Status and change control
 
-Status: **approved 2026-12-16; WP0, WP1/WP2 and WP4 applied. WP3, WP5 and WP6 outstanding.**
+Status: **approved 2026-12-16; WP0, WP1/WP2, WP3 and WP4 applied. WP5 and WP6 outstanding.**
 Implementation status is updated per work package only with code merged and tests green;
 completion requires the MacBook client gate and the WP6 device record. WP1/WP2 are merged on
-client `development` at `StrengthApp` `818c9b4` and WP4 at `442ea59`; the MacBook client gate is
-green at both (both schemes, zero compiler warnings; 850 tests / 4 known skips at WP1/WP2 and 914
-tests / 4 known skips at WP4, 0 failures). Completion still requires the WP6 device record. When
-closed, update UNIFIED §22 and move this plan to `history/` only after it stops being the source
-of truth. No submodule pointer is advanced by this plan.
+client `development` at `StrengthApp` `818c9b4`, WP3 at `ccd6548` and WP4 at `442ea59`; the
+MacBook client gate is green at all three (both schemes, zero compiler warnings; 850 tests / 4
+known skips at WP1/WP2, 918 / 4 at WP3 and 914 / 4 at WP4, 0 failures). Completion still requires
+the WP6 device record. When closed, update UNIFIED §22 and move this plan to `history/` only after
+it stops being the source of truth. No submodule pointer is advanced by this plan.
