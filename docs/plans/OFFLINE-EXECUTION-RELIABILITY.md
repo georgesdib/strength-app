@@ -8,12 +8,13 @@ routes, request/response schemas, authentication, set identity and late-reconcil
 not change: Python stays authoritative, and the phone stays the only server committer (D3/D12).
 
 **Status:** **approved by the owner on 2026-12-16 with the recommended options; WP0 (the
-contract amendments) and WP1/WP2 (durable watch handoff sender and phone receiver) are applied.
-WP4 scope is confirmed as full watch coverage (D-R8, 2026-12-17). WP3–WP6 remain outstanding and
-WP4/WP3 implementation has not started.** WP1/WP2 landed in `StrengthApp` commit `818c9b4` on client
-`development` and passed the MacBook client gate: both schemes built with zero compiler warnings
-and `scripts/ci.sh` ran 850 tests (4 known simulator skips, 0 failures), including 57 new handoff
-tests (protocol 12, sender 15, receiver 28, round-trip 2). This is automated evidence only: the §7
+contract amendments), WP1/WP2 (durable watch handoff sender and phone receiver) and WP4 (full
+watch ledger coverage, D-R8) are applied. WP3, WP5 and WP6 remain outstanding.** WP1/WP2 landed in
+`StrengthApp` commit `818c9b4` and WP4 in `442ea59` on client `development`. Both passed the MacBook
+client gate with both schemes built, zero compiler warnings and 0 failures: `scripts/ci.sh` ran 850
+tests (4 known simulator skips) at WP1/WP2 and 914 tests (4 known skips) at WP4. The handoff and
+ledger suites now hold 136 tests (protocol 14, sender 15, receiver 42, round-trip 3, watch ledger
+coverage 37, relay gateway 10, capture ledger 15). This is automated evidence only: the §7
 physical-device acceptance (WP6) is outstanding. The
 [Unified offline workout execution](UNIFIED-OFFLINE-EXECUTION.md) plan remains open at §22; its
 device acceptance is still outstanding and is not closed by this plan.
@@ -270,6 +271,20 @@ corrections, removals and abandon are locally durable and hand off with the phon
 execution writes are gone from `WatchExecutionController`; relaunch tests pass; mixed-pair
 capability handling preserves unsent work rather than losing it.
 
+**Implemented 2026-12-17 (client `development`, `StrengthApp` `442ea59`).** Corrections and
+removals are watch ledger operations (`.updateSet`/`.removeSet`) with optimistic rows and
+stale-receipt-safe acknowledgement handling; the watch keeps the last-confirmed-set-only UI (no
+fallback, pending sets undo-only). Online start persists a full plan snapshot from the phone push
+or the watch's ready server read and always starts locally first when a matching snapshot exists;
+a refused start clears the optimistic session. Abandon queues a durable `.abandon` operation
+(capture schema version 3 with in-place migration) before clearing the local session, preserves
+earlier unsent work and drains on relaunch. The handoff capability advertises the full operation
+set while an older phone keeps the baseline v1 set; update/remove stay unsent (not lost) on a mixed
+pair and abandon falls back to the live relay. Automated evidence: `WatchLedgerCoverageTests`
+(37), `WatchHandoffRoundTripTests` (3), `WatchHandoffReceiverTests` (42),
+`WatchRelayGatewayTests` (10), updated protocol/engine/today tests and the full MacBook client gate
+at that commit.
+
 **WP5 — Fault-injection harness and automated matrix.** Add injectable transports (WatchConnectivity
 and HTTP), clock and store to the client tests; automate the §7 matrix; run the client gate
 (`StrengthApp/scripts/ci.sh`) on the MacBook. The server is unchanged, so existing server tests for
@@ -333,11 +348,11 @@ work arrives; a rejected operation being visible; and a queue-full refusal.
 
 ## 9. Status and change control
 
-Status: **approved 2026-12-16; WP0 and WP1/WP2 applied; WP4 scope confirmed 2026-12-17 as full
-watch coverage (D-R8), implementation not started. WP3–WP6 outstanding.** Implementation
-status is updated per work package only with code merged and tests green; completion requires the
-MacBook client gate and the WP6 device record. WP1/WP2 are merged on client `development` at
-`StrengthApp` `818c9b4`, and the MacBook client gate is green there (both schemes, zero compiler
-warnings; 850 tests, 4 known skips, 0 failures; 57 new handoff tests). Completion still requires
-the WP6 device record. When closed, update UNIFIED §22 and move this plan to `history/` only
-after it stops being the source of truth. No submodule pointer is advanced by this plan.
+Status: **approved 2026-12-16; WP0, WP1/WP2 and WP4 applied. WP3, WP5 and WP6 outstanding.**
+Implementation status is updated per work package only with code merged and tests green;
+completion requires the MacBook client gate and the WP6 device record. WP1/WP2 are merged on
+client `development` at `StrengthApp` `818c9b4` and WP4 at `442ea59`; the MacBook client gate is
+green at both (both schemes, zero compiler warnings; 850 tests / 4 known skips at WP1/WP2 and 914
+tests / 4 known skips at WP4, 0 failures). Completion still requires the WP6 device record. When
+closed, update UNIFIED §22 and move this plan to `history/` only after it stops being the source
+of truth. No submodule pointer is advanced by this plan.

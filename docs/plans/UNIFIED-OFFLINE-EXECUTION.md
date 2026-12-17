@@ -660,7 +660,8 @@ submodule pointer moves with it.
 approved plan for a durable watch-to-phone handoff and a single local-first write path. It does not
 change this section's status: the §16 device acceptance for §22 remains outstanding. WP1/WP2 of
 that plan (durable watch handoff sender and phone receiver) were implemented in `StrengthApp`
-`818c9b4` on 2026-12-17 and passed the MacBook client gate; WP3–WP6 remain open.
+`818c9b4` and WP4 (full watch ledger coverage: corrections, removals, online start and abandon) in
+`442ea59` on 2026-12-17; both passed the MacBook client gate. WP3, WP5 and WP6 remain open.
 
 **Summary.** The original plan closed the offline **continuity** machinery: device-independent
 start, the client ledger with the phone as sole committer, never-reject merge, the load catalogue,
