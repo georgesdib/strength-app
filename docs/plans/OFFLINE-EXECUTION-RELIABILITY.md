@@ -8,8 +8,12 @@ routes, request/response schemas, authentication, set identity and late-reconcil
 not change: Python stays authoritative, and the phone stays the only server committer (D3/D12).
 
 **Status:** **approved by the owner on 2026-12-16 with the recommended options; WP0 (the
-contract amendments) is applied. WP1/WP2 implementation has not started.** The Swift changes cannot
-be compiled or tested on this ODROID; the MacBook client gate will be required. The
+contract amendments) and WP1/WP2 (durable watch handoff sender and phone receiver) are applied.
+WP3–WP6 remain outstanding.** WP1/WP2 landed in `StrengthApp` commit `818c9b4` on client
+`development` and passed the MacBook client gate: both schemes built with zero compiler warnings
+and `scripts/ci.sh` ran 850 tests (4 known simulator skips, 0 failures), including 57 new handoff
+tests (protocol 12, sender 15, receiver 28, round-trip 2). This is automated evidence only: the §7
+physical-device acceptance (WP6) is outstanding. The
 [Unified offline workout execution](UNIFIED-OFFLINE-EXECUTION.md) plan remains open at §22; its
 device acceptance is still outstanding and is not closed by this plan.
 
@@ -208,6 +212,15 @@ reachable without depending on a live relay reply; unit tests use a fake WatchCo
 transport; no loss on send or relaunch. Rollback: the existing live relay remains available behind
 the capability handshake.
 
+**Implemented 2026-12-17 (client `development`, `StrengthApp` `818c9b4`).** The versioned
+handoff protocol lives in `StrengthCore/Execution/WatchHandoff.swift`; the engine sends after
+local appends and on launch/activation/retry, marks entries attempted before sending, batches an
+oversize payload into one `transferFile`, and removes operations only on `accepted` while the
+controller keeps honest queued/synced state. The live relay remains while the phone has not
+advertised support. Automated evidence: `WatchHandoffSenderTests` (15),
+`WatchHandoffProtocolTests` (12), `WatchHandoffRoundTripTests` (2) and the full MacBook client
+gate at that commit.
+
 **WP2 — Phone durable receiver and acknowledgement.** Add the durable inbound handler in
 `StrengthApp/Core/WatchPairing.swift`, live-device/pairing verification, de-duplication by
 operation identity, ordered append to the phone outbox with original keys and provenance, reuse of
@@ -217,6 +230,15 @@ glue), `StrengthCore/Sources/StrengthCore/Execution/WatchRelayModels.swift`. Exi
 delivery, lost ack, phone kill before/after commit, and server-unavailable cases each produce
 exactly one committed operation or preserve it unsent; ordering with the phone's own operations is
 tested.
+
+**Implemented 2026-12-17 (client `development`, `StrengthApp` `818c9b4`).**
+`WatchPairingCoordinator` drains user-info and file handoffs in one FIFO queue, verifies the live
+pairing, deduplicates by operation identity, commits through the existing relay/held path or
+appends to the phone outbox with the original key, timestamps and provenance, and acknowledges
+accepted/held, retry or rejected with code and message. A boundary-safe inbox covers a cold
+background wake before `AppModel` exists; replay renumbers never-attempted add-sets through the
+shared merge rule. Automated evidence: `WatchHandoffReceiverTests` (28),
+`WatchHandoffRoundTripTests` (2) and the full MacBook client gate at that commit.
 
 **WP3 — Phone single local-first write path.** Introduce one durable mutation entry point in the
 phone's capture store for start, set, correction, removal, form, telemetry, finish, abandon and
@@ -293,8 +315,10 @@ work arrives; a rejected operation being visible; and a queue-full refusal.
 
 ## 9. Status and change control
 
-Status: **approved 2026-12-16; WP0 applied. WP1/WP2 implementation has not started.** Implementation
+Status: **approved 2026-12-16; WP0 and WP1/WP2 applied. WP3–WP6 outstanding.** Implementation
 status is updated per work package only with code merged and tests green; completion requires the
-MacBook client gate and the WP6 device record. When closed, update UNIFIED §22 and move this plan
-to `history/` only after it stops being the source of truth. No submodule pointer is advanced by
-this plan.
+MacBook client gate and the WP6 device record. WP1/WP2 are merged on client `development` at
+`StrengthApp` `818c9b4`, and the MacBook client gate is green there (both schemes, zero compiler
+warnings; 850 tests, 4 known skips, 0 failures; 57 new handoff tests). Completion still requires
+the WP6 device record. When closed, update UNIFIED §22 and move this plan to `history/` only
+after it stops being the source of truth. No submodule pointer is advanced by this plan.

@@ -658,7 +658,9 @@ submodule pointer moves with it.
 
 **Follow-up 2026-12-16:** [Offline execution reliability](OFFLINE-EXECUTION-RELIABILITY.md) is the
 approved plan for a durable watch-to-phone handoff and a single local-first write path. It does not
-change this section's status: the §16 device acceptance for §22 remains outstanding.
+change this section's status: the §16 device acceptance for §22 remains outstanding. WP1/WP2 of
+that plan (durable watch handoff sender and phone receiver) were implemented in `StrengthApp`
+`818c9b4` on 2026-12-17 and passed the MacBook client gate; WP3–WP6 remain open.
 
 **Summary.** The original plan closed the offline **continuity** machinery: device-independent
 start, the client ledger with the phone as sole committer, never-reject merge, the load catalogue,
