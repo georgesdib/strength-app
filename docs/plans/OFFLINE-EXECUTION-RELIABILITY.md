@@ -9,7 +9,8 @@ not change: Python stays authoritative, and the phone stays the only server comm
 
 **Status:** **approved by the owner on 2026-12-16 with the recommended options; WP0 (the
 contract amendments) and WP1/WP2 (durable watch handoff sender and phone receiver) are applied.
-WP3–WP6 remain outstanding.** WP1/WP2 landed in `StrengthApp` commit `818c9b4` on client
+WP4 scope is confirmed as full watch coverage (D-R8, 2026-12-17). WP3–WP6 remain outstanding and
+WP4/WP3 implementation has not started.** WP1/WP2 landed in `StrengthApp` commit `818c9b4` on client
 `development` and passed the MacBook client gate: both schemes built with zero compiler warnings
 and `scripts/ci.sh` ran 850 tests (4 known simulator skips, 0 failures), including 57 new handoff
 tests (protocol 12, sender 15, receiver 28, round-trip 2). This is automated evidence only: the §7
@@ -113,7 +114,7 @@ same execution view. No mutation waits on the network to become locally durable 
 Approved by the owner on 2026-12-16: D-R1 to D-R5 as proposed; D-R6 as per-operation
 `transferUserInfo` with `transferFile` only over the measured limit; D-R7 as handoff and watch
 coverage first, with the phone local-first refactor in the following release. The rows below are
-the decision record.
+the decision record. D-R8 was added by owner decision on 2026-12-17.
 
 | ID | Decision | Resolution |
 |---|---|---|
@@ -124,6 +125,7 @@ the decision record.
 | D-R5 | Amend UNIFIED-OFFLINE-EXECUTION §7: local capture is immediately durable; the phone acknowledgement confirms ownership and index mapping, not whether the set happened. The live relay may remain as an optional latency fast path but must never gate the local write or the UI. | Approved |
 | D-R6 | WatchConnectivity handoff unit. | Approved: per-operation `transferUserInfo` (FIFO, no reply needed), with `transferFile` batching only if a measured payload exceeds the message limit |
 | D-R7 | Whether the phone local-first refactor (WP3) ships in the same client release as the durable handoff (WP1/WP2) and watch ledger coverage (WP4). | Approved: handoff and watch ledger coverage first; phone local-first refactor in the immediately following release |
+| D-R8 | WP4 scope and watch correction/removal UI. | Approved 2026-12-17: full watch coverage — corrections, removals, online start and abandon all enter the watch ledger under D-R1. The watch keeps its last-confirmed-set-only correction/removal UI (no fallback to older confirmed sets; pending sets remain undo-only and are not rewritten after handoff). The phone's per-set editing and removal scope is unchanged. |
 
 ## 5. Target architecture
 
@@ -179,6 +181,13 @@ The watch's correction and removal of the last confirmed set move into the same 
 finish, using the shared `updateSet`/`removeSet` operation bodies and the stored server set-id
 mapping. The direct-network methods in `WatchExecutionController` are removed or routed through
 the ledger. The watch keeps its current scope: no substitution and no add-exercise authoring.
+
+**Owner decision 2026-12-17 (D-R8): full watch coverage.** WP4 covers the whole watch action set,
+not only correction and removal. Online start and abandon also enter the same ledger under D-R1,
+so every watch execution mutation is locally durable before any network attempt; the live relay
+remains the mixed-pair and latency path. The watch UI keeps the current correction/removal scope:
+only the newest confirmed set can be edited or removed, there is no fallback to older sets, and a
+still-pending set remains undo-only. The phone's per-set editing and removal scope is unchanged.
 
 ### 5.4 Failure semantics
 
@@ -247,10 +256,19 @@ mutation decisions (`knownOffline` stays for UI); keep optimistic views and erro
 with the transport blackholed, each mutation is locally recorded and later committed or preserved;
 tests cover every mutation kind.
 
-**WP4 — Watch ledger coverage.** Move correction and removal into the ledger, remove the direct
-network calls from `WatchExecutionController`, and make the watch's operation handling match the
-shared mutation model without adding substitution or add-exercise authoring. Exit: corrections and
-removals queue and hand off with the phone absent; relaunch tests pass.
+**WP4 — Watch ledger coverage (full watch coverage, D-R8).** Move correction and removal into the
+ledger, remove the direct execution-write calls from `WatchExecutionController`, and bring online
+start and abandon onto the same durable local-first path (D-R1) without adding substitution or
+add-exercise authoring. Corrections and removals keep the watch's last-confirmed-set-only UI (no
+fallback; pending sets undo-only) and use the shared `updateSet`/`removeSet` bodies and stored
+server set-id mapping; the handoff protocol is extended additively for those bodies and for
+abandon. Online start uses the locally held plan snapshot (the phone-pushed cache or the latest
+ready plan read), creates the session and start operation optimistically, and drains through
+handoff or the live relay; abandon is queued durably before the local session is cleared and
+drains the same way. Any capture-schema change follows the plan's migration rules. Exit: start,
+corrections, removals and abandon are locally durable and hand off with the phone absent; direct
+execution writes are gone from `WatchExecutionController`; relaunch tests pass; mixed-pair
+capability handling preserves unsent work rather than losing it.
 
 **WP5 — Fault-injection harness and automated matrix.** Add injectable transports (WatchConnectivity
 and HTTP), clock and store to the client tests; automate the §7 matrix; run the client gate
@@ -315,7 +333,8 @@ work arrives; a rejected operation being visible; and a queue-full refusal.
 
 ## 9. Status and change control
 
-Status: **approved 2026-12-16; WP0 and WP1/WP2 applied. WP3–WP6 outstanding.** Implementation
+Status: **approved 2026-12-16; WP0 and WP1/WP2 applied; WP4 scope confirmed 2026-12-17 as full
+watch coverage (D-R8), implementation not started. WP3–WP6 outstanding.** Implementation
 status is updated per work package only with code merged and tests green; completion requires the
 MacBook client gate and the WP6 device record. WP1/WP2 are merged on client `development` at
 `StrengthApp` `818c9b4`, and the MacBook client gate is green there (both schemes, zero compiler
