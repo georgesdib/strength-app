@@ -650,6 +650,10 @@ record for a read-only audit and now carries the first delivered package. It cha
 §1–§21 except the recorded deviation in §22.6; it carries its own owner gate (§22.7), and no
 submodule pointer moves with it.
 
+**Follow-up 2026-12-16:** [Offline execution reliability](OFFLINE-EXECUTION-RELIABILITY.md) is the
+owner-gated plan for a durable watch-to-phone handoff and a single local-first write path. It does
+not change this section's status: the §16 device acceptance for §22 remains outstanding.
+
 **Summary.** The original plan closed the offline **continuity** machinery: device-independent
 start, the client ledger with the phone as sole committer, never-reject merge, the load catalogue,
 7-day late reconciliation and ownership removal. Audited against the §1 objective — "during a
