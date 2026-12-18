@@ -6,10 +6,12 @@
 > [Rust resolver port plan](https://github.com/georgesdib/strength-training-app/blob/development/docs/plans/RUST-RESOLVER-PORT.md)
 > §12; this plan records the data track that does not depend on it.
 
-**Status:** Draft for owner approval; owner decisions recorded 2026-12-18; no implementation
-started. Until cutover the server remains the canonical training record and the current
-offline-execution plans and contracts remain in force. This plan supersedes none of them; P3
-amends the sections it affects.
+**Status:** **Deferred 2026-12-18.** The owner deferred the on-device prescription engine; this
+data track and its contract are not active and no work package should start. The owner decisions
+below are retained as the target design if the engine is resumed. Current behaviour is
+server-canonical: the server is the training record and the phone remains an offline execution
+client under the existing offline-execution plans and contracts. This plan supersedes none of
+them.
 
 **Owner:** the athlete. **Branch:** `development` in all three repositories.
 
@@ -35,10 +37,12 @@ is unchanged until the separate engine decision amends it.
 | D6 | The existing server history is seeded to the phone once before cutover; there is no further server-to-phone training-record transfer. |
 | D7 | Apart from that one-time seed, no server-created training record or prescription reaches the phone. The server retains its own prescription and analysis capability; its records stay server-only. |
 
-**Engine dependency.** The full cutover (P3) also requires a phone-side prescription engine. With
-D7 the phone cannot obtain fresh prescriptions from the server after it becomes the sole writer;
-the engine choice remains the backend Rust resolver port plan §12. P0, P1, P2 and P4 can proceed
-before that decision.
+**Engine dependency and deferral.** The full cutover (P3) requires a phone-side prescription
+engine: with D7 the phone cannot obtain fresh prescriptions from the server after it becomes the
+sole writer. The owner deferred the on-device engine on 2026-12-18, so this plan and its contract
+are deferred in full and no work package should start. The engine choice remains the backend Rust
+resolver port plan §12. If the engine direction resumes, P0, P1, P2 and P4 could proceed before
+that decision; P3 could not.
 
 ## 3. Relationship to existing plans
 
@@ -50,7 +54,7 @@ before that decision.
   [iOS/watchOS contract](../contracts/IOS-WATCH-CONTRACT.md) keep their current authority until
   that amendment.
 - The backend [Rust resolver port plan](https://github.com/georgesdib/strength-training-app/blob/development/docs/plans/RUST-RESOLVER-PORT.md)
-  §12 records the independent phone-engine decision. The config-delivery, seed and
+  §12 records the deferred phone-engine direction. The config-delivery, seed and
   no-server-data rules above are owned by this plan and its contract.
 - The [iOS client plan](IOS-CLIENT-PLAN.md) remains the current client phase record; its
   statement that fresh offline prescriptions are unavailable stays true until the engine
@@ -83,6 +87,9 @@ and privacy. This plan owns the work packages and acceptance.
 
 ## 6. Work packages
 
+The on-device engine is deferred (2026-12-18); none of these work packages is active. They are
+retained for sequencing if the engine direction resumes.
+
 | WP | Deliverable | Exit gate |
 |---|---|---|
 | P0 — Schema and contract | Freeze the versioned record, export, seed and config-bundle schemas; stable identity rules; validation and provenance rules; settle §7 | Owner approves the contract; schema round-trip and validation tests |
@@ -92,8 +99,8 @@ and privacy. This plan owns the work packages and acceptance.
 | P4 — Export and config bundle | Phone export action; server config-bundle publication; phone read-only fetch/cache with bundled fallback; provenance versions on every record | Export/import round trip; offline fallback; config version recorded |
 | P5 — Acceptance and docs | End-to-end acceptance, tests, rollback notes and documentation updates across both repositories | §8 acceptance evidence |
 
-P1 can be built against synthetic snapshots before the phone work. P2 and P4 can proceed after P0.
-P3 is gated by the engine dependency in §2 and by the cutover design.
+If resumed, P1 can be built against synthetic snapshots before the phone work. P2 and P4 could
+proceed after P0. P3 remains gated by the engine decision and by the cutover design.
 
 ## 7. Open questions
 

@@ -5,8 +5,11 @@
 
 # Phone training record and export — contract
 
-**Status:** Draft for owner approval; owner decisions recorded 2026-12-18; no implementation
-started. The governing plan is [PHONE-TRAINING-RECORD.md](../plans/PHONE-TRAINING-RECORD.md).
+**Status:** **Deferred 2026-12-18; not in force.** The owner deferred the on-device engine.
+Owner decisions are recorded, no implementation has started, and current behaviour remains
+server-canonical under the existing offline-execution contracts. This contract is retained for
+the future if the engine direction resumes. The governing plan is
+[PHONE-TRAINING-RECORD.md](../plans/PHONE-TRAINING-RECORD.md).
 
 ## 1. Roles and directions
 
