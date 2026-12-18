@@ -109,8 +109,9 @@ catalogue. It is provisioned separately and is not part of the training record.
 
 ## 7. Security and privacy
 
-- The record, export, seed and config bundle contain personal health data. The export file and
-  phone store must be protected at rest and in transfer.
+- The record, export and seed contain personal health data, and the config bundle may contain
+  personal settings and policy. Treat the export file, phone store and bundles as private:
+  protect them at rest and in transfer.
 - A transfer stays on the trusted home network or another owner-controlled path; the server is
   never exposed publicly. Transport details are settled in P0.
 - The import must not log the full record or health values. Tests and fixtures use synthetic
