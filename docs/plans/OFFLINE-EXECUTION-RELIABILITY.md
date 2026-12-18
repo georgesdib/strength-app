@@ -7,19 +7,21 @@ amends that plan's §7 acknowledgement rule and the transport wording in
 routes, request/response schemas, authentication, set identity and late-reconciliation rule do
 not change: Python stays authoritative, and the phone stays the only server committer (D3/D12).
 
-**Status:** **approved by the owner on 2026-12-16 with the recommended options; WP0 (the
-contract amendments), WP1/WP2 (durable watch handoff sender and phone receiver), WP3 (phone single
-local-first write path), WP4 (full watch ledger coverage, D-R8) and WP5 (fault-injection harness
-and automated matrix) are applied. WP6 remains outstanding.** WP1/WP2 landed in `StrengthApp`
-commit `818c9b4`, WP3 in `ccd6548`, WP4 in `442ea59` and WP5 in `280f3ca` on client
-`development`. Each passed the MacBook client gate with both schemes built, zero compiler warnings
-and 0 failures: `scripts/ci.sh` ran 850 tests (4 known simulator skips) at WP1/WP2, 918 (4 known
-skips) at WP3, 914 (4 known skips) at WP4 and 939 (4 known skips) at WP5. The handoff and ledger
-suites hold 136 tests (protocol 14, sender 15, receiver 42, round-trip 3, watch ledger coverage
-37, relay gateway 10, capture ledger 15), and WP5 adds 21 fault-matrix tests. This is automated
-evidence only: the §7 physical-device acceptance (WP6) is outstanding. The
-[Unified offline workout execution](UNIFIED-OFFLINE-EXECUTION.md) plan remains open at §22; its
-device acceptance is still outstanding and is not closed by this plan.
+**Status:** **closed 2026-12-18: WP0–WP6 complete; WP6 physical-device acceptance owner-confirmed
+closed.** WP0 (the contract amendments), WP1/WP2 (durable watch handoff sender and phone receiver),
+WP3 (phone single local-first write path), WP4 (full watch ledger coverage, D-R8), WP5
+(fault-injection harness and automated matrix) and WP6 (physical-device acceptance and close-out)
+are complete. WP1/WP2 landed in `StrengthApp` commit `818c9b4`, WP3 in `ccd6548`, WP4 in
+`442ea59` and WP5 in `280f3ca` on client `development`. Each passed the MacBook client gate with
+both schemes built, zero compiler warnings and 0 failures: `scripts/ci.sh` ran 850 tests (4 known
+simulator skips) at WP1/WP2, 918 (4 known skips) at WP3, 914 (4 known skips) at WP4 and 939 (4
+known skips) at WP5. The handoff and ledger suites hold 136 tests (protocol 14, sender 15,
+receiver 42, round-trip 3, watch ledger coverage 37, relay gateway 10, capture ledger 15), and WP5
+adds 21 fault-matrix tests. WP6 was closed by owner decision on 2026-12-18; the closure note is
+[record 21](https://github.com/georgesdib/StrengthApp/blob/development/docs/acceptance/device/21-offline-execution-reliability.md)
+and records no itemised physical-device scenario results. The
+[Unified offline workout execution](UNIFIED-OFFLINE-EXECUTION.md) plan remains open at §22; its own
+§16 device acceptance is still outstanding and is not closed by this plan.
 
 **Owner:** the athlete.
 
@@ -84,9 +86,10 @@ Facts read from the working tree on 2026-12-16:
   (`WATCH_READ_ONLY_ACTIONS` in `strength-training-app/strength_coach/web/server.py`), only the
   phone may write, and the server already implements idempotent receipts and the 7-day late
   reconciliation window used by the phone-held path.
-- **Device acceptance is outstanding.** The client gate passed on the MacBook on 2026-12-16, but
-  the affected §16 scenarios for UNIFIED §22 have not been re-run on physical devices; the ODROID
-  cannot run the Swift gate.
+- **UNIFIED §22 device acceptance is outstanding.** The client gate passed on the MacBook on
+  2026-12-16, but the affected §16 scenarios for UNIFIED §22 have not been re-run on physical
+  devices; the ODROID cannot run the Swift gate. This plan's own WP6 was closed by owner decision
+  on 2026-12-18.
 
 ## 3. Goal and non-goals
 
@@ -325,11 +328,13 @@ outbox entry attempted so the replay keeps the body and the server's stored rece
 No server, schema, OfflineCapture v3 or handoff v1 change. Automated evidence: the 21 new tests,
 the existing handoff/ledger/recovery suites, and the full MacBook client gate (939 tests, 4 known
 simulator skips, 0 failures, both schemes, zero compiler warnings). Physical-device acceptance
-remains WP6.
+was WP6, closed by owner decision on 2026-12-18.
 
-**WP6 — Physical-device acceptance and close-out.** Run the device scenarios in §7 on iPhone and
-Apple Watch, record evidence in the client's device-acceptance document, and only then update
-UNIFIED §22's status. Exit: scenarios pass and are recorded; owner confirmation; plan status updated.
+**WP6 — Physical-device acceptance and close-out. Closed by owner decision 2026-12-18.** The owner
+directed this work package and plan closed; the client closure note is
+[record 21](https://github.com/georgesdib/StrengthApp/blob/development/docs/acceptance/device/21-offline-execution-reliability.md).
+The §7 scenarios remain the definition of the acceptance; no itemised scenario results were
+recorded for this closure. UNIFIED §22's own §16 device acceptance remains outstanding.
 
 Sequence: WP0 → WP1 + WP2 (protocol and both ends together) → WP4 (watch coverage, using WP1) →
 WP3 (phone refactor) → WP5 → WP6. WP3 may run in parallel with WP1/WP2 if D-R7 ships them together.
@@ -383,12 +388,12 @@ work arrives; a rejected operation being visible; and a queue-full refusal.
 
 ## 9. Status and change control
 
-Status: **approved 2026-12-16; WP0, WP1/WP2, WP3, WP4 and WP5 applied. WP6 outstanding.**
-Implementation status is updated per work package only with code merged and tests green;
-completion requires the MacBook client gate and the WP6 device record. WP1/WP2 are merged on
-client `development` at `StrengthApp` `818c9b4`, WP3 at `ccd6548`, WP4 at `442ea59` and WP5 at
-`280f3ca`; the MacBook client gate is green at all four (both schemes, zero compiler warnings; 850
-tests / 4 known skips at WP1/WP2, 918 / 4 at WP3, 914 / 4 at WP4 and 939 / 4 at WP5, 0 failures).
-Completion still requires the WP6 device record. When closed, update UNIFIED §22 and move this plan
-to `history/` only after it stops being the source of truth. No submodule pointer is advanced by
-this plan.
+Status: **closed by the owner on 2026-12-18; WP0–WP6 complete; WP6 owner-confirmed closed.**
+Implementation status was updated per work package only with code merged and tests green. WP1/WP2
+are merged on client `development` at `StrengthApp` `818c9b4`, WP3 at `ccd6548`, WP4 at `442ea59`
+and WP5 at `280f3ca`; the MacBook client gate is green at all four (both schemes, zero compiler
+warnings; 850 tests / 4 known skips at WP1/WP2, 918 / 4 at WP3, 914 / 4 at WP4 and 939 / 4 at WP5,
+0 failures). The WP6 closure note is client device-acceptance record 21; no itemised scenario
+results were recorded. UNIFIED §22 remains open for its own §16 device acceptance. This closed
+record remains in `plans/`; move it to `history/` only if it later stops being the source of truth
+for this work. No submodule pointer is advanced by this plan.

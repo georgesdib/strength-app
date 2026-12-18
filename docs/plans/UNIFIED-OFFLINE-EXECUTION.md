@@ -656,12 +656,12 @@ record for a read-only audit and now carries the first delivered package. It cha
 §1–§21 except the recorded deviation in §22.6; it carries its own owner gate (§22.7), and no
 submodule pointer moves with it.
 
-**Follow-up 2026-12-16:** [Offline execution reliability](OFFLINE-EXECUTION-RELIABILITY.md) is the
-approved plan for a durable watch-to-phone handoff and a single local-first write path. It does not
-change this section's status: the §16 device acceptance for §22 remains outstanding. WP1/WP2 of
-that plan (durable watch handoff sender and phone receiver) were implemented in `StrengthApp`
-`818c9b4` and WP4 (full watch ledger coverage: corrections, removals, online start and abandon) in
-`442ea59` on 2026-12-17; both passed the MacBook client gate. WP3, WP5 and WP6 remain open.
+**Follow-up 2026-12-16 (closed 2026-12-18):**
+[Offline execution reliability](OFFLINE-EXECUTION-RELIABILITY.md) is the approved plan for a
+durable watch-to-phone handoff and a single local-first write path. It is now closed: WP1/WP2,
+WP3, WP4 and WP5 are applied and WP6 was owner-confirmed closed on 2026-12-18; the client closure
+record carries no itemised device scenario results. It does not change this section's status: the
+§16 device acceptance for §22 remains outstanding.
 
 **Summary.** The original plan closed the offline **continuity** machinery: device-independent
 start, the client ledger with the phone as sole committer, never-reject merge, the load catalogue,
