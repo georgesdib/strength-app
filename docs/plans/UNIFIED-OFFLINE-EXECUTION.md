@@ -1,18 +1,20 @@
 # Unified offline workout execution
 
-**Status:** **§1–§21 closed 2026-11-23; §22 open.** The offline-continuity work is deployed and
+**Status:** **§1–§22 closed:** §1–§21 closed 2026-11-23; §22 closed by owner decision on
+2026-12-18 with its §16 physical-device pass waived. The offline-continuity work is deployed and
 owner-confirmed: server `development` at `34e7f29` on the ODROID (2469 passed, 1 skipped), client
 `development` at `4032561` through `scripts/ci.sh` (569 tests, 1 skipped), C1, C2, S5 and the
 audit implemented on both sides, follow-up findings 1, 2, 3 and 5 fixed, and physical-device user
 testing owner-confirmed on 2026-11-25
 (`StrengthApp/docs/acceptance/device/14-offline-execution.md`); the server was deployed first on
 2026-11-23. The 2026-12-13 gap audit reopened the §1 objective: three during-workout behaviours
-still reach for the server. **§22 is an open follow-up plan whose first package (P6) landed on
-2026-12-13**, so this document is not closed while §22 stands unbuilt.
+still reach for the server. §22 followed with P6, P0–P4, P3b and P0c implemented and the post-P5
+fixes in place; the owner closed §22 on 2026-12-18 and waived its remaining physical-device pass,
+so this document is closed.
 **Gate:** §1–§21 are the WP0 record required by `AGENTS.md` before the refactor and record what
 was built and why. §22 is a WP0-style record for the follow-up and carries its own owner gate.
 **Owner decisions are recorded in §4.** The contract amendments in §13 are applied; the watch contract §14.1 is the canonical statement.
-**Follow-up gap audit 2026-12-13 (read-only, not yet implemented):** §22 records the verified gaps
+**Follow-up gap audit 2026-12-13 (implemented under §22; closed by owner decision 2026-12-18):** §22 records the verified gaps
 against the original acceptance — server-confirmed set edit and remove are hard-blocked offline, a
 start and a substitution/add-exercise each pay a ~10 s transport timeout before the local fallback,
 a pending set cannot be corrected, and nothing caches per-exercise history or detail. It also
@@ -643,16 +645,19 @@ installed phone build predates it: a fresh install is needed before the device p
 
 This document is the canonical cross-repository statement for offline execution. Component
 implementation detail belongs in `strength-training-app/docs/` and `StrengthApp/docs/`; the
-contracts stay canonical here. Status changes only with evidence: code merged, tests green, and the
-§16 device acceptance recorded. No submodule pointer is advanced as part of this work unless
-explicitly requested.
+contracts stay canonical here. Status normally changes with evidence: code merged, tests green,
+and the §16 device acceptance recorded; an explicit owner decision may close a plan with a missing
+device pass waived and recorded in the plan. No submodule pointer is advanced as part of this work
+unless explicitly requested.
 
 ## 22. Follow-up: offline gaps and the execution-package plan (audit 2026-12-13)
 
-**Status: open; P6, P0–P4 and P3b implemented or verified by 2026-12-14, P5 close-out, the
-post-P5 review fixes and the drain fixes done, P0c implemented on both sides (its delta phase
-pending); the §16 device acceptance is the only open item from the delivered work.** This section began as a WP0-style
-record for a read-only audit and now carries the first delivered package. It changes nothing in
+**Status: closed by owner decision 2026-12-18; the §16 physical-device pass was waived and not
+run.** P6, P0–P4 and P3b are implemented or verified, P5 close-out and the post-P5 review and drain
+fixes are done, and P0c including its delta phase is implemented on both sides. The
+[client acceptance checklist](https://github.com/georgesdib/StrengthApp/blob/development/docs/acceptance/device/14-offline-execution.md)
+§22 follow-up remains an unrun checklist; the owner closed §22 without it. This section began as a
+WP0-style record for a read-only audit and now carries the delivered package. It changes nothing in
 §1–§21 except the recorded deviation in §22.6; it carries its own owner gate (§22.7), and no
 submodule pointer moves with it.
 
@@ -660,8 +665,8 @@ submodule pointer moves with it.
 [Offline execution reliability](OFFLINE-EXECUTION-RELIABILITY.md) is the approved plan for a
 durable watch-to-phone handoff and a single local-first write path. It is now closed: WP1/WP2,
 WP3, WP4 and WP5 are applied and WP6 was owner-confirmed closed on 2026-12-18; the client closure
-record carries no itemised device scenario results. It does not change this section's status: the
-§16 device acceptance for §22 remains outstanding.
+record carries no itemised device scenario results. The §22 physical-device pass was not run; the
+owner closed §22 by decision on 2026-12-18 with that pass waived.
 
 **Summary.** The original plan closed the offline **continuity** machinery: device-independent
 start, the client ledger with the phone as sole committer, never-reject merge, the load catalogue,
@@ -943,7 +948,8 @@ phone queues a watch finish through its own finish path on transport or 5xx and 
 body"; the watch path tolerates that answer and keeps its local finished state; the phone treats
 the watch as the Health owner, so it writes no second record. Tests cover a held finish, a held
 set, and the two refusals that must never be held. Device acceptance (finish on the wrist with the
-phone offline, then both online) is still outstanding. Original problem statement follows.
+phone offline, then both online) was outstanding; it was waived when §22 closed on 2026-12-18.
+Original problem statement follows.
 
 A finish pressed on the watch while the phone cannot commit currently
 stays on the wrist. Holding it needs a reply shape the protocol does not have: "the phone owns
@@ -965,8 +971,8 @@ snapshot reporting `completed` ends the session with an explicit reason. Two tes
 behaviour — a failed read keeps the session, reports offline and raises no action error; a
 completed snapshot ends the phase — and the completed reason was reworded to "Ended on your
 iPhone" to name the device that finished it. **No new machinery was needed**, which is the honest
-result of checking before building. Device acceptance is still outstanding. Original assumption
-follows.
+result of checking before building. Device acceptance was outstanding; it was waived when §22
+closed on 2026-12-18. Original assumption follows.
 
 `today` and `reconcile` read the server directly with the
 watch credential, so the phone relay cannot help them: when the server is unreachable the wrist
@@ -1010,7 +1016,8 @@ manual refresh: it sends a queued set ahead of the backoff and reports the outco
 a state rather than a timeout while offline.
 
 **P5 — tests and close-out (implemented 2026-12-14).** The acceptance below is proven by named
-tests on both sides rather than by a device pass; the device items stay open.
+tests on both sides rather than by a device pass; the device items were waived when §22 closed on
+2026-12-18.
 
 | Acceptance | Where it is proven |
 |---|---|
@@ -1030,14 +1037,15 @@ instead of the contract's `409 reconciliation_window_closed`: `WindowClosed` sub
 wrapper could preserve the arrival. The handler now re-raises `WindowClosed` ahead of that branch,
 and the HTTP test pins both the 409 and the preserved `late_rejected` event.
 
-**Status after P5: open, deliberately.** The §16 device acceptance has not been re-run, and P3b-1's
-held finish is proven in the simulator only. Status closes when those pass, per §22.7.
+**Status after P5: closed by owner decision 2026-12-18.** The §16 device acceptance was never
+re-run, and P3b-1's held finish was proven in the simulator only; the owner waived that pass when
+closing §22. This closure does not claim physical-device results.
 
-**The device checklist is written and waiting:**
+**The device checklist remains unrun:**
 `StrengthApp/docs/acceptance/device/14-offline-execution.md` §22 follow-up lists the P6, P0–P4 and
 P3b scenarios with their build and server prerequisites — client `0b872a1` or later, server
-`48c410fb` or later (the deployed `6ff3213` lacks the 409 fix). Ticking that list is the last
-step before this section can be closed.
+`48c410fb` or later (the deployed `6ff3213` lacks the 409 fix). Ticking that list was the remaining
+step; the owner closed §22 without ticking it on 2026-12-18.
 
 
 **Post-P5 review (2026-12-14).** Three findings from an external review, all fixed with tests.
@@ -1183,24 +1191,26 @@ Evidence, not preference. Each is a place where the implementation and the text 
 
 ### 22.7 Change control
 
-- P6, P0–P4 and P3b are implemented or verified, and P5's test and close-out work is done;
-  the device acceptance remains outstanding. The owner gate passed on 2026-12-13 for O2, O3, O6,
+- P6, P0–P4 and P3b are implemented or verified, and P5's test and close-out work is done. The
+  owner gate passed on 2026-12-13 for O2, O3, O6,
   O9–O12 and O10's move to `development`; O1, O4, O5, O7 and O8 are recorded implementer defaults
   and may be revised cheaply. P4 is no longer gated: O3 and O10 decided the late addition and its
   branch, the contract row landed with the implementation on 2026-12-14, and the package's only
-  remaining item is its scenario in the §16 device pass (checklist 14, "P4 — a late addition").
+  remaining item was its scenario in the §16 device pass (checklist 14, "P4 — a late addition");
+  the owner waived that pass when closing §22.
   O4 is resolved (2026-12-14, §22.6): the age windows are deleted, and the cap is a 256-entry
   per-workout guard that flushes once before refusing, with the refusal naming the manual refresh.
   The 2026-12-14 retry, refusal, correction and scene-alert fixes are covered by the client gate
-  (`scripts/ci.sh`: 777 passed, 4 skipped, zero warnings, both schemes); the §16 device pass has
-  not been re-run.
+  (`scripts/ci.sh`: 777 passed, 4 skipped, zero warnings, both schemes); the §16 device pass was
+  not re-run. The owner closed §22 on 2026-12-18 with that pass waived.
 - Order is §22.5; each package lands with its own tests and its own rollback to the previous
   behaviour without data loss.
-- Status changes only with evidence: code merged, tests green, and the affected §16 scenarios
-  re-run on physical devices where the behaviour is user-visible (edit/remove offline, offline
-  substitution, offline start latency).
-- Amend §22 with evidence; do not mark this document closed while §22 is open. No submodule pointer
-  is advanced by this section.
+- Status changes on evidence: code merged, tests green, and the affected §16 scenarios re-run on
+  physical devices where the behaviour is user-visible (edit/remove offline, offline substitution,
+  offline start latency), or by an explicit owner decision that waives the missing pass and is
+  recorded in this section.
+- Amend §22 with evidence. §22 is closed by owner decision on 2026-12-18; the physical-device pass
+  was waived. No submodule pointer is advanced by this section.
 
 ### 22.8 Review follow-ups fixed on 2026-12-16
 
@@ -1209,7 +1219,8 @@ workout-set loss. The fixes were authored on the ODroid, which has no Xcode. **T
 on the MacBook on 2026-12-16 against `StrengthApp` `ef4d502`:** `scripts/ci.sh` built both schemes
 with zero compiler warnings and ran 789 tests with 4 skipped and 0 failures, including every new
 regression test in both bullets below. **The affected §16 device scenarios have not been re-run on
-physical devices**, so they remain outstanding; a simulator pass is not device evidence.
+physical devices**; a simulator pass is not device evidence. They were waived when the owner
+closed §22 on 2026-12-18.
 
 - **Exercise completion telemetry could be lost when its write failed (fixed 2026-12-16).**
   `endExercise()` committed the visit ledger and removed the active exercise whether or not

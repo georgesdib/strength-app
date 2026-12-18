@@ -20,8 +20,8 @@ receiver 42, round-trip 3, watch ledger coverage 37, relay gateway 10, capture l
 adds 21 fault-matrix tests. WP6 was closed by owner decision on 2026-12-18; the closure note is
 [record 21](https://github.com/georgesdib/StrengthApp/blob/development/docs/acceptance/device/21-offline-execution-reliability.md)
 and records no itemised physical-device scenario results. The
-[Unified offline workout execution](UNIFIED-OFFLINE-EXECUTION.md) plan remains open at §22; its own
-§16 device acceptance is still outstanding and is not closed by this plan.
+[Unified offline workout execution](UNIFIED-OFFLINE-EXECUTION.md) plan's §22 was later closed by
+owner decision on 2026-12-18 with its §16 device acceptance waived.
 
 **Owner:** the athlete.
 
@@ -86,10 +86,11 @@ Facts read from the working tree on 2026-12-16:
   (`WATCH_READ_ONLY_ACTIONS` in `strength-training-app/strength_coach/web/server.py`), only the
   phone may write, and the server already implements idempotent receipts and the 7-day late
   reconciliation window used by the phone-held path.
-- **UNIFIED §22 device acceptance is outstanding.** The client gate passed on the MacBook on
-  2026-12-16, but the affected §16 scenarios for UNIFIED §22 have not been re-run on physical
-  devices; the ODROID cannot run the Swift gate. This plan's own WP6 was closed by owner decision
-  on 2026-12-18.
+- **UNIFIED §22 device acceptance was not run; the owner waived it.** The client gate passed on
+  the MacBook on 2026-12-16, but the affected §16 scenarios for UNIFIED §22 were not re-run on
+  physical devices; the ODROID cannot run the Swift gate. UNIFIED §22 was closed by owner decision
+  on 2026-12-18 with that pass waived. This plan's own WP6 was closed by owner decision on
+  2026-12-18.
 
 ## 3. Goal and non-goals
 
@@ -334,7 +335,8 @@ was WP6, closed by owner decision on 2026-12-18.
 directed this work package and plan closed; the client closure note is
 [record 21](https://github.com/georgesdib/StrengthApp/blob/development/docs/acceptance/device/21-offline-execution-reliability.md).
 The §7 scenarios remain the definition of the acceptance; no itemised scenario results were
-recorded for this closure. UNIFIED §22's own §16 device acceptance remains outstanding.
+recorded for this closure. UNIFIED §22 was closed by owner decision on 2026-12-18 with its §16
+device acceptance waived.
 
 Sequence: WP0 → WP1 + WP2 (protocol and both ends together) → WP4 (watch coverage, using WP1) →
 WP3 (phone refactor) → WP5 → WP6. WP3 may run in parallel with WP1/WP2 if D-R7 ships them together.
@@ -383,8 +385,8 @@ work arrives; a rejected operation being visible; and a queue-full refusal.
 - **Scope risk:** WP3 touches many phone call sites. Keep it client-only and land it behind the
   existing tests; do not combine it with policy or API changes.
 - **Verification risk:** all Swift verification and device acceptance require the MacBook; the
-  ODROID cannot run them. The outstanding §22 device acceptance is not replaced by this plan's
-  tests.
+  ODROID cannot run them. UNIFIED §22's device acceptance was waived when the owner closed §22 on
+  2026-12-18 and is not replaced by this plan's tests.
 
 ## 9. Status and change control
 
@@ -394,6 +396,6 @@ are merged on client `development` at `StrengthApp` `818c9b4`, WP3 at `ccd6548`,
 and WP5 at `280f3ca`; the MacBook client gate is green at all four (both schemes, zero compiler
 warnings; 850 tests / 4 known skips at WP1/WP2, 918 / 4 at WP3, 914 / 4 at WP4 and 939 / 4 at WP5,
 0 failures). The WP6 closure note is client device-acceptance record 21; no itemised scenario
-results were recorded. UNIFIED §22 remains open for its own §16 device acceptance. This closed
-record remains in `plans/`; move it to `history/` only if it later stops being the source of truth
-for this work. No submodule pointer is advanced by this plan.
+results were recorded. UNIFIED §22 is closed by owner decision 2026-12-18 with its §16 device
+acceptance waived. This closed record remains in `plans/`; move it to `history/` only if it later
+stops being the source of truth for this work. No submodule pointer is advanced by this plan.
