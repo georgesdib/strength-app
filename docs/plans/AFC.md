@@ -432,6 +432,11 @@ number is inspected: a 12-week window, at least 20 comparable sessions, and succ
 criteria written in advance. It produces a report, never a proposal, and it may start now because
 it changes nothing.
 
+**Draft pre-registration:** [AFC-5A-PREREGISTRATION.md](AFC-5A-PREREGISTRATION.md) — prepared
+2026-12-18, awaiting owner approval; no e1RM outcome analysis has been run. The draft explicitly
+records that no counterfactual exists in the stored record and proposes a candidate-opportunity
+scope; the owner must confirm that scope before approval.
+
 **Stagnation definition (inherited from AFC-3, written before use).** A lift is stagnant when its
 e1RM shows no positive trend over 12 weeks while median RIR stayed inside the engine's tolerance,
 with at least 8 comparable sessions. Fewer sessions or an effort drift means *unknown*, never
@@ -478,7 +483,8 @@ beside or after them, but never before AFC-2.
   and `afc_5a_historical` (AFC-5a historical analysis; the app reminder is set for
   2027-01-23, the day after the planned Phase 5A gate). Neither starts work by itself; the first
   is a checklist and the second is a precondition. The Phase 5A gate closed early on 2026-12-18,
-  but AFC-5 remains separately gated.
+  but AFC-5 remains separately gated. A draft pre-registration is ready for owner review at
+  [AFC-5A-PREREGISTRATION.md](AFC-5A-PREREGISTRATION.md); it is not approved or run.
 - **Interpretation caveat for the gate.** A declared break depresses `attendance.pct` and can
   raise `ATTENDANCE_LOW` in the Phase 5A read-out. This is expected behaviour under
   `DEC-W7-01`, not a defect. Note it when reading the Phase 5A review (closed 2026-12-18).
