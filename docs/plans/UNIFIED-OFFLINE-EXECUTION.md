@@ -672,8 +672,8 @@ owner closed §22 by decision on 2026-12-18 with that pass waived.
 start, the client ledger with the phone as sole committer, never-reject merge, the load catalogue,
 7-day late reconciliation and ownership removal. Audited against the §1 objective — "during a
 workout the phone and watch need no server except to generate and later save the workout" — three
-behaviours the §14 work packages did not close remain. Two replay-path findings (§22.1.1) constrain
-how the fix has to be built; the decisions still open are listed in §22.4.
+behaviours the §14 work packages had not closed. Two replay-path findings (§22.1.1) constrained
+how the fix had to be built; the decisions then open were listed in §22.4.
 
 ### 22.1 Verified gaps
 

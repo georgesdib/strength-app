@@ -40,8 +40,8 @@ is unchanged until the separate engine decision amends it.
 **Engine dependency and deferral.** The full cutover (P3) requires a phone-side prescription
 engine: with D7 the phone cannot obtain fresh prescriptions from the server after it becomes the
 sole writer. The owner deferred the on-device engine on 2026-12-18, so this plan and its contract
-are deferred in full and no work package should start. The engine choice remains the backend Rust
-resolver port plan §12. If the engine direction resumes, P0, P1, P2 and P4 could proceed before
+are deferred in full and no work package should start. The engine direction is recorded in the backend Rust
+resolver port plan §12 and is deferred there. If the engine direction resumes, P0, P1, P2 and P4 could proceed before
 that decision; P3 could not.
 
 ## 3. Relationship to existing plans
