@@ -1,7 +1,7 @@
 # Whole-repository backup
 
 The portfolio owns the tool that archives all three repositories:
-[scripts/backup_app.py](../scripts/backup_app.py). A full run writes one
+[scripts/backup_app.py](../../scripts/backup_app.py). A full run writes one
 restorable archive of the portfolio repository, the Python server repository
 (`strength-training-app/`) and the iOS/watchOS repository (`StrengthApp/`).
 

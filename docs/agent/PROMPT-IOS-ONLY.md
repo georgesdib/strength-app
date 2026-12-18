@@ -37,8 +37,8 @@ Do not inspect or modify `strength-training-app/` unless explicitly instructed.
 
 ## Invariants
 
-- The server is authoritative for readiness, prescriptions, loads, sets, and
-  training decisions.
+- The server is authoritative for prescriptions, loads, sets, and training
+  decisions.
 - Do not introduce client-side training policy or computation.
 - Preserve Keychain token handling, idempotency keys, offline journal semantics,
   bounded retries, and server-origin restrictions.

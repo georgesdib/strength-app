@@ -13,6 +13,8 @@ execution replaces the target/ownership gate and the phone relay: a plan belongs
 device may start, execution writes are phone-committed, and the watch token is read-only for them.
 See §14.1 for the applied amendments and the canonical
 [plan](../plans/UNIFIED-OFFLINE-EXECUTION.md). Physical-device user testing was done and owner-confirmed 2026-11-25.
+The plan's §22 (2026-12-13 audit) records three client-side gaps still open against that objective;
+P4 added the late-addition row to §14 on 2026-12-14.
 
 ## 2026-11-19 amendment — frozen plan and execution substitutions
 
@@ -37,7 +39,7 @@ contract as follows; where they differ, this block wins.
 
 ## 2026-11-22 note — per-rep motion capture withdrawn
 
-The [watch motion metrics plan](../plans/WATCH-MOTION-METRICS.md) proposed an amendment adding
+The [watch motion metrics plan](../history/WATCH-MOTION-METRICS.md) proposed an amendment adding
 100 Hz accelerometer, gyroscope and gravity capture per rep. It was approved and implemented on
 unmerged branches, then withdrawn when the plan closed as a failed project: rep segmentation could
 not be validated without labelled captures. **No motion-capture amendment is in force.** The
@@ -92,14 +94,23 @@ if both devices save a workout, the athlete deletes a duplicate in Health. The w
 device on the same LAN as the server.
 
 The watch sends its queued execution operations to the phone over WatchConnectivity for commit
-(phone-commit transport); it does not notify the phone to auto-open the app. The phone discovers
-a watch-started session through its normal foreground refresh. WatchConnectivity also carries the
-phone→watch credential/config handoff and the plan nudge in section 10.
+(phone-commit transport) by durable, acknowledged transfer as well as the live relay; it does not
+notify the phone to auto-open the app. The phone discovers a watch-started session through its
+normal foreground refresh. WatchConnectivity also carries the phone→watch credential/config
+handoff and the plan nudge in section 10.
 
 Offline start is implemented: the watch starts from its cached plan and binds the execution at
 first sync. The phone-commit transport lets the phone perform set/event/finish with its own token;
 the watch token is read-only for execution. The watch performs no Home/Away switching and never
 follows the phone's Away route.
+
+**Amended 2026-12-16 — durable handoff and local-first writes.** The watch records each operation
+in its durable ledger before any phone attempt, and the handoff uses a system-queued transfer
+(per-operation `transferUserInfo`, with `transferFile` for an oversize payload) that the phone
+acknowledges after durable acceptance; unacknowledged operations are re-sent. Recording and
+finishing never wait for phone reachability. The live relay may remain an optional latency fast
+path. The phone remains the only server committer and the watch token remains read-only for
+execution. See the [offline execution reliability plan](../plans/OFFLINE-EXECUTION-RELIABILITY.md).
 
 ## 4. Locked decisions
 
@@ -405,15 +416,38 @@ of the extraction.
   WatchConnectivity as a queued `transferUserInfo` nudge; the single-slot application context stays
   reserved for the credential handshake. This is a nudge, not the source of truth: the watch also
   refreshes on foreground, after each set and on demand.
+- The same channel announces a phone-started workout. The payload carries the workout id, the
+  server's start instant, the plan and the execution view; a watch with no live session adopts the
+  running workout (phase active) and reconciles its recorded sets from the server. It never starts
+  a second session, and it never replaces a live session or queued work. A delayed push that
+  arrives after the phone finished the session is reconciled first: the watch starts no liveness
+  and saves no second Health workout for a session it never ran.
+- The channel is local to the two devices and works without the home server. A phone that starts
+  a workout offline still starts it on the watch. A phone that finishes or abandons sends a
+  session-end message. When the watch holds the live Health builder, the message carries
+  `ended_at` and `save_health`; the watch saves its heart-rate/energy workout and the phone does
+  not, and the message is sent even with unsent watch work because the watch then retries those
+  sets into the server's late window. Without a live builder the message is sent only when the
+  phone knows the watch has no unsent work.
 - The payload carries `plan_revision`; the watch applies it only when it is equal to or newer than
   its snapshot, and only at an idle point (10.4).
+- The payload carries `removed_set_ids`, the server ids the phone has confirmed as removed from
+  the session. A queued offline removal is named only when its replay is acknowledged, so a
+  refused removal never hides a set the server kept. The watch merges the set snapshot as a union
+  (to keep unacknowledged work) and then drops exactly those ids; its own pending sets keep
+  negative local ids and survive. The phone repeats the ids on every push for the rest of the
+  session and clears them when the workout switches or finishes, so a relaunch or a dropped nudge
+  cannot resurrect a removed row. Additive and optional: an older phone sends none, an older watch
+  ignores it. **Implemented 2026-12-16 (client; gate pending).**
 
 ### 10.3 Reconnect order
 
 When the watch regains connectivity with pending work:
 
-1. Flush pending set/form/telemetry operations in their original order, each with its original
-   idempotency key and timestamps.
+1. Hand off pending set/form/telemetry operations in their original order, each with its original
+   idempotency key and timestamps, by durable WatchConnectivity transfer (or the live relay as a
+   fast path); the watch keeps each operation until the phone acknowledges it. A reconnect never
+   requires the phone app to be open at that instant.
 2. If any flush step fails, stop. Do not fetch or apply a snapshot while the queue still holds
    unacknowledged work; keep the local state and expose retry/error status.
 3. Fetch `GET .../execution`.
@@ -573,9 +607,20 @@ acknowledged; without a mapping it sends none. Payloads stay minimal: `set_index
 - At start, generate a `sessionUUID`, persist it **before** starting the HK session, and use it
   as the HK workout metadata external UUID (`HKMetadataKeyExternalUUID`). The workout is
   `traditionalStrengthTraining` with the real start and end dates.
-- The watch saves one workout when it ran the session. The phone saves one when it finishes a
-  session. Both may save, and the athlete deletes a duplicate in Health. The app never deletes,
-  merges or rewrites HealthKit records automatically (D11).
+- The device holding the live builder owns the save. The watch saves one workout whenever it ran
+  the session. When the phone finishes a session the watch recorded, the phone sends the local
+  session-end message with `ended_at`; the watch ends its live builder at that instant (keeping
+  the heart-rate and energy samples) and the phone **does not** write a sample-less record. The
+  phone writes one only when the watch was not recording, or when it cannot hand the save to the
+  watch: no watch session, no live builder, no workout-write permission, a stale heartbeat, or an
+  end message that could not be queued. A watch whose save was replaced by the phone's fallback
+  says **Saved on iPhone without heart rate**, not **Saved to Health**. The phone fallback uses the
+  watch session's external UUID so the watch's own existence check can recognise it, and the watch
+  holds a manual retry briefly until the acknowledgement so the retry cannot race the fallback. The session-end message is local and queued, so this works with the
+  home server offline.
+- Both devices may still save if both finish independently before either learns of the other. The
+  athlete deletes a duplicate in Health, and the app never deletes, merges or rewrites HealthKit
+  records automatically (D11).
 
 ### 12.2 Finish protocol
 
@@ -584,6 +629,10 @@ acknowledged; without a mapping it sends none. Payloads stay minimal: `set_index
 3. On success, persist `hkState: saved`. On failure, leave `pending` and retry on the next
    launch/foreground.
 4. Independently enqueue the server finish. A server retry never triggers a second HK save.
+5. A **phone** finish is not a watch finish intent. The watch persists a remote Health
+   finalisation carrying the phone's `ended_at` and sRPE, finishes the live builder, and retries a
+   failed save on the next launch/foreground. The phone already committed the server finish, so the
+   watch never re-finishes the server record.
 
 ### 12.3 Crash and relaunch during finalisation
 
@@ -604,7 +653,13 @@ acknowledged; without a mapping it sends none. Payloads stay minimal: `set_index
 
 ### 12.4 Permissions
 
-- Workout authorisation is required to start (§11.2). HR read denial only removes the HR display.
+- Workout write authorisation is required to start (§11.2). The watch also needs workout **read**
+  authorisation for the finaliser's external-UUID existence check; write access alone does not
+  permit that query. HR read denial only removes the HR display. Effort write is **optional**: a
+  denied effort grant still saves the workout, omits the effort sample and reports the partial
+  state on the watch.
+- Only write authorisation is queryable. Read denial is inferred from missing data, never from
+  `authorizationStatus` or from a completed request.
 - If authorisation is revoked mid-session, HR collection stops; the finish save may fail. The app
   reports it once, keeps the server session intact, and does not retry in a loop.
 - Abandon ends the HK session without saving a workout; if a workout was already saved (only
@@ -688,7 +743,9 @@ editable throughout.
 | `POST /api/ios/v1/workouts/{id}/update-set` | One correction event on the same `set_id`, so a correction keeps the set's identity instead of a remove-and-re-add; a late correction inside the window appends a superseding `clean_set` row, and one after a removal is `409 late_event_rejected`. **Implemented 2026-11-23.** |
 | `POST /api/ios/v1/workouts/{id}/remove-set` | A removal may arrive after completion inside the open window; it appends a `clean_set` tombstone (supersedes the row, itself voided) and refreshes the totals. A late correction of a removed set is `409 late_event_rejected`, preserved and never resurrected. **Implemented 2026-11-23.** |
 | `POST /api/ios/v1/workouts/{id}/execution-events` | Telemetry stays observational and timestamp-bounded, so a completed session accepts it without the reconciliation window applying. **Implemented 2026-11-23.** |
+| `POST /api/ios/v1/workouts/{id}/execution` | An **addition** may arrive after completion inside the open reconciliation window: it is recorded normally with `late: true`, so work the athlete did before the phone finished is not discarded. A **substitution** after completion is still refused (`409 workout_not_active`), and a closed window preserves the addition as a rejected arrival with `409 reconciliation_window_closed`. A live session is unaffected. **Implemented 2026-12-14.** |
 | `POST /api/ios/v1/workouts/{id}/sets` | A set may arrive after completion inside the open window: it is applied with its original timestamp, written into `clean_set` and the session totals are recomputed, with a `late_set` event. Carries optional `origin_device_id`; the server validates it belongs to the workout's pairing and persists it separately from the committing phone, without changing the set key. After the window the arrival is preserved as a `late_rejected` event and the response is `409 reconciliation_window_closed`. **Implemented 2026-11-23.** |
+| `GET /api/ios/v1/reference-bundle` | bearer, any device. One server-built bundle of exercise detail (with the e1RM series) and the first five history sessions for every catalogued exercise: `{bundle_version: reference-bundle/v1, server_id, as_of, entries, stale?}`. Assembled in the background and cached by server identity + data revision + configuration; while the first build runs it answers `503 bundle_building` with `Retry-After`; a served bundle being rebuilt carries `stale: true`. `server_id` (a UUID minted once with the database) is also returned by `/pair` and `/bootstrap`. **Implemented 2026-12-14 on both sides.** An `If-None-Match` matching the served bundle answers 304 with no body, but only while the bundle is current: a bundle that is behind its data starts its rebuild and answers `503 bundle_building` instead, so a phone can never be told "unchanged" about a copy that is not. `?since=<as_of>` returns only the entries rebuilt after that bundle plus `removed` ids, falling back to the full bundle when the as_of is not remembered. A delta carries the served bundle's own `as_of`, which is the value `If-None-Match` and the next `since` name, so a delta is a valid baseline for the next one (fixed 2026-12-16). |
 | `GET /api/ios/v1/workouts/{id}/summary` | Gains `reconciliation: {state: none|open|closed, pending_devices, closes_at}`; `pending_devices` reports only the devices still outstanding. **Implemented 2026-11-23.** |
 | `POST /api/ios/v1/workouts/{id}/reconciliation` | `{device_id}` records that an expected device has nothing left to send, so a synced watch settles the window early instead of leaving it open for seven days. Idempotent; unknown device is a no-op. **Implemented 2026-11-23.** |
 

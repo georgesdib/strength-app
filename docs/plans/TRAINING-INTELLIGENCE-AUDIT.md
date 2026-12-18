@@ -259,5 +259,5 @@ The intelligence layer should be a **composition layer**, exactly as AFC is (`DE
 - [Training Intelligence plan](TRAINING-INTELLIGENCE.md)
 - [Training Intelligence contract](../contracts/TRAINING-INTELLIGENCE-CONTRACT.md)
 - [Architecture decision records](../decisions/TRAINING-INTELLIGENCE-ADR.md)
-- [Backend LLM integration plan](https://github.com/georgesdib/strength-training-app/blob/development/docs/LLM-INTEGRATION-PLAN.md)
+- [Backend LLM integration plan](https://github.com/georgesdib/strength-training-app/blob/development/docs/plans/LLM-INTEGRATION-PLAN.md)
 - [Documentation ownership](../DOCUMENTATION.md)

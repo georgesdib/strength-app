@@ -719,8 +719,12 @@ verified backup and one restore drill before the first such migration.
 
 ## 11. Open items
 
-- **O-1** What the export actually contains (metadata, dense HR, `AverageMETs`, VO₂max coverage) —
-  answered by C0, and it can invalidate C5's tier order.
+- **O-1** *Closed.* C0 measured what the export contains: 1,431 workouts and 3.2 M records,
+  `AverageMETs` on 80 % of strength workouts but only 8 % of running and 21 % of cycling, workout
+  heart-rate statistics on 835 workouts, 399 VO₂max samples, and Apple exercise minutes only from
+  2021. It did invalidate the expected tier order for running and cycling, so classification uses
+  the amended `DEC-CARDIO-05` cascade (METs → heart rate → unclassified; 90.7 % coverage); the
+  remaining consequence is vendor-model drift (`LIM-68`, `LIM-69`).
 - **O-2** *Closed.* `cardio-policy/v4` §4 fixes retention from the audited volume: workout-window
   samples plus the 10-minute recovery tail (≈52 k samples, ≈6 MB) are kept, ≈502 k background
   samples are dropped, and samples are stored at full recorded resolution with no downsampling.

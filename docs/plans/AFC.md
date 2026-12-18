@@ -84,7 +84,7 @@ Out of scope, permanently or until a separate approved decision:
 - **Prescription adaptation.** AFC-5 is a separate, gated initiative and does not block
   AFC-1 to AFC-4.
 - **Prescription nudges.** A "nudge" in AFC is informative only. The completion-based volume nudge
-  discussed in [`FREQUENCY-AND-VOLUME.md`](https://github.com/georgesdib/strength-training-app/blob/development/docs/FREQUENCY-AND-VOLUME.md) would change a prescription
+  discussed in [`FREQUENCY-AND-VOLUME.md`](https://github.com/georgesdib/strength-training-app/blob/development/docs/technical/methodology/FREQUENCY-AND-VOLUME.md) would change a prescription
   and remains training-engine scope, not AFC.
 - **Native iOS or watchOS calculation.** AFC-2i renders the AFC-2 report on the iPhone; it adds
   no Swift calculation, no new capture, no watchOS report and no change to any endpoint's
@@ -249,7 +249,7 @@ is a concise report, not an analytics dashboard and not a Progress replacement.
 - the calculations and interpretations owned by `adherence.py`, `vbt_analysis.py`,
   `session_feedback.py` and the other services in section 2.
 
-The payload is documented in [`docs/API.md`](https://github.com/georgesdib/strength-training-app/blob/development/docs/API.md) under "Prescription adherence" and in
+The payload is documented in [`docs/API.md`](https://github.com/georgesdib/strength-training-app/blob/development/docs/technical/reference/API.md) under "Prescription adherence" and in
 section 6 above.
 
 **Scope.**
@@ -483,11 +483,11 @@ beside or after them, but never before AFC-2.
 ## 10. Related
 
 - [ROADMAP](https://github.com/georgesdib/strength-training-app/blob/development/ROADMAP.md) section 4.33 — roadmap summary of this plan.
-- [LLM-INTEGRATION-PLAN.md](https://github.com/georgesdib/strength-training-app/blob/development/docs/LLM-INTEGRATION-PLAN.md) — the shared context and evidence layer.
-- [API.md](https://github.com/georgesdib/strength-training-app/blob/development/docs/API.md) "Prescription adherence" — the completed-workout summary payload and its
+- [LLM-INTEGRATION-PLAN.md](https://github.com/georgesdib/strength-training-app/blob/development/docs/plans/LLM-INTEGRATION-PLAN.md) — the shared context and evidence layer.
+- [API.md](https://github.com/georgesdib/strength-training-app/blob/development/docs/technical/reference/API.md) "Prescription adherence" — the completed-workout summary payload and its
   stable fields.
-- [DECISIONS.md](https://github.com/georgesdib/strength-training-app/blob/development/docs/DECISIONS.md) — `DEC-W7-01`, `DEC-AFC-01`, `DEC-AFC-02`, `DEC-AFC-03`.
+- [DECISIONS.md](https://github.com/georgesdib/strength-training-app/blob/development/docs/technical/decisions/DECISIONS.md) — `DEC-W7-01`, `DEC-AFC-01`, `DEC-AFC-02`, `DEC-AFC-03`.
 - [iOS client plan](IOS-CLIENT-PLAN.md)
   — the shared iOS phase plan AFC-2i's client work would sit beside (cross-repository, portfolio
   canonical).
-- [LIMITATIONS-REGISTER.md](https://github.com/georgesdib/strength-training-app/blob/development/docs/LIMITATIONS-REGISTER.md) — `LIM-05`, unchanged.
+- [LIMITATIONS-REGISTER.md](https://github.com/georgesdib/strength-training-app/blob/development/docs/technical/reference/LIMITATIONS-REGISTER.md) — `LIM-05`, unchanged.

@@ -1,5 +1,9 @@
 > **Canonical shared contract.** Relocated from `georgesdib/strength-training-app/docs/design/IOS-PHASE-1-CONTRACT.md`. Contract substance and acceptance requirements are preserved; backend implementation remains in the backend repository.
 
+> **Readiness retirement, 2026-12-06.** The readiness block in the bootstrap/Today payload and
+> the readiness fields this contract describes were removed; Today now carries the illness episode
+> at the top level instead. Readiness references below are historical.
+
 # iOS Phase 1 — Native Foundation and Read-Only Views: implementation contract
 
 **Status:** approved 2026-11-07; **implemented and accepted 2026-11-07** (iPhone 18 Pro
@@ -311,11 +315,11 @@ Settled at approval (2026-11-07):
 ## 12. References
 
 - [`IOS-CLIENT-PLAN.md`](https://github.com/georgesdib/StrengthApp/blob/development/docs/IOS-CLIENT-PLAN.md) — phase boundary, invariants, rollback gates.
-- [`API.md`](https://github.com/georgesdib/strength-training-app/blob/development/docs/API.md) — existing routes, body limits, error behaviour, date semantics.
-- [`READINESS.md`](https://github.com/georgesdib/strength-training-app/blob/development/docs/READINESS.md), [`READINESS-SCORE.md`](https://github.com/georgesdib/strength-training-app/blob/development/docs/READINESS-SCORE.md) — readiness
+- [`API.md`](https://github.com/georgesdib/strength-training-app/blob/development/docs/technical/reference/API.md) — existing routes, body limits, error behaviour, date semantics.
+- [`READINESS.md`](https://github.com/georgesdib/strength-training-app/blob/development/docs/READINESS.md), [`READINESS-SCORE.md`](https://github.com/georgesdib/strength-training-app/blob/development/docs/archive/readiness/READINESS-SCORE.md) — readiness
   payload, score status and override rules.
-- [`DATA-MODEL.md`](https://github.com/georgesdib/strength-training-app/blob/development/docs/DATA-MODEL.md) — append-only records and schema conventions.
-- [`PRIVACY.md`](https://github.com/georgesdib/strength-training-app/blob/development/docs/PRIVACY.md) — no personal data in the public repository.
+- [`DATA-MODEL.md`](https://github.com/georgesdib/strength-training-app/blob/development/docs/technical/architecture/DATA-MODEL.md) — append-only records and schema conventions.
+- [`PRIVACY.md`](https://github.com/georgesdib/strength-training-app/blob/development/docs/technical/reference/PRIVACY.md) — no personal data in the public repository.
 
 ## 13. Completion record (2026-11-07)
 

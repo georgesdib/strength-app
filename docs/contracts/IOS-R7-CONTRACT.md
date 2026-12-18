@@ -1,5 +1,10 @@
 > **Canonical shared contract.** Relocated from `georgesdib/strength-training-app/docs/design/IOS-R7-CONTRACT.md`. Contract substance and acceptance requirements are preserved; backend implementation remains in the backend repository.
 
+> **Readiness retirement, 2026-12-06.** `readiness_ack` is removed from the request: sending it
+> returns an `unknown_field` error, and migration `0092` dropped its column.
+> `readiness_required` is never returned; the plan state no longer carries a readiness block.
+> Remaining readiness mentions are historical.
+
 # iOS R7 — Asynchronous prescription request with workout settings
 
 **Status:** **approved and implemented 2026-11-08.** Migration `0056`, the bounded dispatcher
@@ -19,8 +24,11 @@ contract as follows.
 - The plan payload carries the frozen `top_set` outcome
   `{status, reason_code, reason, top_set_load_kg?, top_set_rir?, backoff_load_kg?}`. Statuses are
   `applied`, `not_applicable`, `fallback` and `unsatisfied`; reason codes are `intent_off`,
-  `applied`, `blocked_by_design`, `no_usable_load`, `fewer_than_two_sets`, `not_eligible` and
-  `outside_policy`. A plan issued before the change may omit the block.
+  `applied`, `blocked_by_design`, `no_usable_load`, `fewer_than_two_sets`, `not_eligible`,
+  `outside_policy` and `safety_override`. `safety_override` is a `fallback`: an active-region
+  injury preference kept a lower-load primary lift that is not top-set eligible, so the top set
+  is waived rather than reported as a failure (`DEC-RESOLVER-40`). A plan issued before the
+  change may omit the block.
 - A plan is frozen at start. Plan editing is removed; substitutions and additions are append-only
   execution events on the workout, and `substitutes_plan_item_index` annotates the performed set.
 - The plan payload carries ordered `set_groups` with `group_index` (the list position),
@@ -41,9 +49,12 @@ contract as follows.
 - A set may carry `substitutes_plan_item_index`; a substitution stores the same slot in
   `plan_item_index` and the annotation. A stale `plan_item_index` is preserved as extra work and
   `409 plan_item_mismatch` is retired. A client never sends a prefill load.
-- A substitution is accepted only before any set is attributed to the plan slot. Once a set
-  exists for the slot the request is rejected; the athlete continues the original item or logs
-  extra work. The replacement never takes over a partly completed slot.
+- A substitution is accepted before any set is attributed to the plan slot. It is also accepted
+  late, after its own sets, when every set already attributed to the slot is an annotated
+  substitution to the same exercise; the event is recorded normally with
+  `late_confirmation: true`. If any set on the slot is the planned exercise or a different
+  substitute, the request is rejected; the athlete continues the original item or logs extra
+  work. The replacement never takes over a partly completed slot.
 - A set's identity is `(exercise_id, set_index)`, so the next index is allocated per performed
   exercise, not per plan slot. Reusing an index with a different payload is rejected instead of
   being treated as an idempotent retry.
@@ -58,25 +69,42 @@ contract as follows.
 > `POST /api/ios/v1/deload/postpone` route are retired: a scheduled deload now uses persisted
 > accept/defer/dismiss decisions. Migration-0085 `scheduled_deload_postponement` rows remain
 > historical schedule re-anchors and are still read when the effective anchor is derived.
+>
+> **Restored 2026-12-09 as the fourth standing choice** (`DEC-PROGRAMME-20`). The route is back on
+> both surfaces — `POST /api/deload/postpone` and `POST /api/ios/v1/deload/postpone`, body
+> `{event_id, postponed_until}` — and it keeps its original meaning: it moves the deload week and
+> re-anchors the cycle, unlike defer, which spends one prescription. Migration-0085 stays the only
+> storage; no new table.
 
 ## 2026-11-28 amendment — persistent scheduled-deload decisions
 
 Scheduled deloads have explicit, event-scoped **Accept**, **Defer** and **Dismiss** decisions.
 Defer skips the deload for the prescription issued with that decision and asks again at the next
 eligible prescription issuance; it is not a time-based snooze. Dismiss closes only that scheduled
-block. Accepted decisions apply to the scheduled event. Reactive deloads remain automatic and
-override scheduled decisions. The backend persists the decision and freezes it into the async
+block. Accepted decisions apply to the scheduled event. Reactive deloads remain automatic; the
+clause that made them override scheduled decisions is superseded by the 2026-12-09 precedence rule
+in §4.1 and §4.1a. The backend persists the decision and freezes it into the async
 request snapshot; programme status and nudges reflect the decision without sharing their own
 suppression state with prescription policy.
 
 **Why R7 exists.** Phase 2 issues a prescription by calling `build_prescription` synchronously
 inside the request handler ([server.py](https://github.com/georgesdib/strength-training-app/blob/development/strength_coach/web/server.py) `_ios_prescription`).
 With Settings → Resolver enabled the build takes **35–46 s** on the ODROID-C4
-([`PERFORMANCE-PROFILE.md`](https://github.com/georgesdib/strength-training-app/blob/development/docs/PERFORMANCE-PROFILE.md) §2), while the Swift client times out every
+([`PERFORMANCE-PROFILE.md`](https://github.com/georgesdib/strength-training-app/blob/development/docs/technical/architecture/PERFORMANCE-PROFILE.md) §2), while the Swift client times out every
 request at **10 s**. The phone therefore reports a transport failure for a request the server
 completes successfully ~30 s later, leaves a pending journal entry, and blocks further mutations
 until it is replayed. R7 removes the blocking call and adds the workout settings the owner asked
 for. It supersedes and absorbs the deferred R2 (unstarted issued-plan recovery).
+
+## 2026-12-12 amendment — late substitution confirmation
+
+A substitution whose response was lost can arrive after the sets it already produced. It is
+confirmed, not rejected, when every set attributed to the slot is already an annotated
+substitution to the same exercise; the recorded event carries `late_confirmation: true`. A set
+on the slot that is the planned exercise, or is annotated to a different substitute, still
+rejects the event: the replacement never takes over a partly completed slot. The client replays
+the R1 journal on launch, foreground and network recovery, always before the offline outbox, so
+the phone does not create the race itself.
 
 ## 1. Scope
 
@@ -140,8 +168,7 @@ CREATE TABLE ios_issued_plan_new (
     prescription_id         TEXT REFERENCES prescription(prescription_id),  -- set at start
     for_date                TEXT NOT NULL,          -- server-local YYYY-MM-DD
     plan_json               TEXT,                   -- exact plan; NULL until ready
-    readiness_json          TEXT,                   -- validated readiness for workout.start
-    readiness_ack           INTEGER NOT NULL DEFAULT 0 CHECK (readiness_ack IN (0, 1)),
+    readiness_json          TEXT,                   -- legacy; always '{}'
     created_at              TEXT NOT NULL,          -- UTC ISO-8601
     building_started_at     TEXT,                   -- slot acquired, build began
     ready_at                TEXT,                   -- plan published
@@ -254,8 +281,7 @@ pre-`0056` file restores the exact Phase 2 table, including rows R7 never produc
 Body (closed schema; unknown fields rejected):
 
 ```json
-{"readiness_ack": false,
- "confirmations": {"drop": true},
+{"confirmations": {"drop": true},
  "scheduled_deload_decision": {
    "event_id": "scheduled:2026-01-01:2026-02-05",
    "decision": "defer",
@@ -275,20 +301,25 @@ Body (closed schema; unknown fields rejected):
   ([`minimum-session.v1.yaml`](https://github.com/georgesdib/strength-training-app/blob/development/config/minimum-session.v1.yaml)).
 - `confirmations` contains only the independent `drop` boolean. Scheduled deload uses the explicit
   decision object, never the legacy boolean.
-- If an event has no decision, or its prior decision was deferred, and no reactive trigger is
-  active, the server returns
+- If an event has no decision, or its prior decision was deferred, the server returns
   `409 confirmation_required` with `details.scheduled_deload` including the stable event id,
-  latest decision id, reason and window. A required volume-drop confirmation is independently
-  returned as `details.drop`; the client chooses each outcome separately.
+  latest decision id, reason and window **regardless of whether a reactive trigger is also
+  active**. A required volume-drop confirmation is independently returned as `details.drop`; the
+  client chooses each outcome separately. The reason names the local deload already in force,
+  because a local decision reduces fewer items at the same depth, not more.
 - `accept` applies the deload from the prescription issued with that decision on, for the rest of
   that scheduled deload week. A new scheduled block has a new event id and asks again.
-- A reactive trigger proceeds automatically without waiting for scheduled confirmation and
-  overrides the scheduled decision for that prescription.
+- A reactive trigger still proceeds automatically and needs no confirmation. It no longer
+  suppresses the scheduled question, and it no longer outranks an accepted scheduled decision:
+  when the owner has accepted the event, the full-scope scheduled decision is the one applied for
+  that issuance, because full scope subsumes local scope. Deferred and dismissed decisions leave
+  the reactive decision in place. Only one decision reaches the reducer, so the overlapping lift is
+  reduced once.
 - The decision object is accepted only for the current event and expected decision id. The
   `Idempotency-Key` is also the decision operation id. Decision persistence and plan-request
   enqueueing share one transaction; failed gates create neither a decision nor a plan.
-- The server keeps the readiness score/acknowledgement gate. Reactive deloads remain automatic and
-  do not need confirmation.
+- Readiness no longer gates a request: the score and `readiness_ack` were removed on 2026-12-06.
+  Reactive deloads remain automatic and do not need confirmation.
 - Validation coupling is preserved and transported unchanged: an accessories-only minimum session
   without an explicit session type is the existing 400, with `fields` naming the problem.
 
@@ -331,7 +362,30 @@ Re-presentation is decided by issuance identity, never by elapsed time: the pers
 `reconsider_after_issuance_id` names the issuance the deferral already answered, so every other
 issuance asks again. `programme_header.deload` describes state rather than a request and reports a
 deferral in force as `status: none` with `decision: deferred`; it is not an actionable suggestion
-until the next issuance. Header, nudge and issuance share one rule, so they cannot disagree.
+until the next issuance. **Exception:** when a reactive local deload is also active the header keeps
+`status: active` with `trigger: reactive_local` and `reason` from the reactive decision, while
+`decision` still reports `deferred` — an active deload must not be described as `none`. An
+accepted scheduled decision takes the header instead, as `trigger: scheduled` with
+`decision: accepted`. Header, nudge and issuance share one rule, so they cannot disagree; the
+nudge stays silent while any deload is active.
+
+An open event is decided from the standing card as well as at issuance. `POST
+/api/ios/v1/deload/decision` takes `{event_id, decision, expected_decision_id}` with a required
+`Idempotency-Key` and returns `{ok, decision_id, event_id, decision}`; the web route is
+`POST /api/deload/decision` with the operation id in the body. The decision needs no issuance: a
+deferral recorded this way is stored against the sentinel issuer `unissued` and is spent by the
+next prescription, which appends the consumption row in the append-only ledger. Accepted applies
+from the next prescription for the rest of the window; dismissed is final for the block; web and
+phone share the same rules and the same persisted rows. The same standing card carries **Postpone
+to this date**, which re-anchors the schedule instead of recording a decision, and also needs no
+issuance.
+
+A due event is also standing state. `programme_header.deload.scheduled` is present whenever an
+event is open, as `{event_id, window_starts_on, window_ends_on, decision, pending}`, with
+`pending: true` only while no decision exists. That lets both clients show "scheduled deload due"
+without issuing a prescription. While a reactive deload is active the header `reason` appends the
+due window, so a client that renders only the reason still surfaces it; the additive block is
+ignored by clients that do not decode it.
 The additive `evaluation: {status, failures}` object reports the reactive deload evaluation
 itself (`active`, `not_activated`, `failed` or `disabled`), so a failed safety check is
 distinguishable from a clean "none"; `failures` is non-empty only when `status` is `failed`.
@@ -342,9 +396,12 @@ never presented again.
 
 The async worker uses the frozen event and decision in `build_inputs_json`; it does not re-read a
 new scheduled choice while building. It still evaluates reactive triggers and applies a reactive
-deload automatically, regardless of the frozen scheduled state. The old date-based postponement
-route is retired. Existing migration-0085 postponement rows remain historical schedule re-anchors;
-they are not used for new deferrals.
+deload automatically, regardless of the frozen scheduled state. The date-based postponement route
+was retired on 2026-11-28 and restored on 2026-12-09 as the fourth standing choice: `POST
+/api/deload/postpone` and `POST /api/ios/v1/deload/postpone` with `{event_id, postponed_until}`
+move the deload week and re-anchor the cycle, which is not the same as a deferral. Migration-0085
+`scheduled_deload_postponement` remains the storage, and existing rows are read when the effective
+anchor is derived.
 
 ### 4.2 `GET /api/ios/v1/plans/current` — recovery and polling read
 
@@ -607,9 +664,9 @@ Reconciliation, on every launch and every foreground activation:
 - **Today:** "Request workout" opens a settings sheet (session type picker defaulting to Auto;
   main-lift structure defaulting to Server decides; minimum-session toggle and optional target
   minutes). The server's confirmation form has independent scheduled-deload and volume-drop
-  controls. Scheduled deload offers **Accept**, **Defer one prescription** and **Dismiss for this
-  block**, with the difference explained. The client retries an ambiguous request with the exact
-  original decision body and idempotency key.
+  controls. Scheduled deload offers **Accept**, **Defer one prescription**, **Dismiss for this
+  block** and **Postpone to this date**, with the difference explained. The client retries an
+  ambiguous request with the exact original decision body and idempotency key.
 - **Generating card:** status, elapsed counter from the server, "you can leave this screen", the
   active settings, and a client-side "Stop waiting" that stops polling without claiming the request
   was cancelled.
@@ -735,10 +792,10 @@ Client (unit):
 9. **Authoritative recovery:** after a lost `202`, a supersession or an expiry, launch and
    foreground show exactly what `plans/current` reports; no cached Today or retained preview
    overrides it; an active workout still takes precedence and its timer is unaffected.
-10. A due scheduled deload offers Accept, Defer and Dismiss; deferral applies to one issued
-   prescription and is reconsidered on the next eligible issuance; dismissal is scoped to the same
-   event. The volume-drop answer is independent, reactive deloads remain automatic, and declared
-   breaks still reset the scheduled cadence.
+10. A due scheduled deload offers Accept, Defer, Dismiss and Postpone; deferral applies to one
+   issued prescription and is reconsidered on the next eligible issuance; dismissal is scoped to the
+   same event; postponement re-anchors the schedule. The volume-drop answer is independent, reactive
+   deloads remain automatic, and declared breaks still reset the scheduled cadence.
 11. Default suite, docs tests and `ruff` pass; existing Phase 2 behaviour for readiness, sets, form,
     completion and abandon is unchanged.
 
@@ -799,7 +856,7 @@ Settled by the owner on 2026-11-08:
    physical-iPhone acceptance pass is **not** required for R7 closure, unlike Phase 2 and Phase 3A.
    The device-shaped claim (tap, leave, return) is exercised on the iPhone 18 Pro simulator.
 5. **The ODROID-C4 remains the server; timing is measured against it.** The 35–46 s resolver build
-   is the deployment figure ([`PERFORMANCE-PROFILE.md`](https://github.com/georgesdib/strength-training-app/blob/development/docs/PERFORMANCE-PROFILE.md)), not a
+   is the deployment figure ([`PERFORMANCE-PROFILE.md`](https://github.com/georgesdib/strength-training-app/blob/development/docs/technical/architecture/PERFORMANCE-PROFILE.md)), not a
    historical curiosity: the phone talks to the Odroid, so every design choice here is sized for a
    build that can take most of a minute, and the polling table is built for it. A benchmark run may
    copy `data/coach.db` to a temporary path and enable the resolver on **that copy**; the live
@@ -813,7 +870,7 @@ Closed on 2026-11-17:
    editable from the web Settings panel. The earlier "keep 60 minutes and observe" recommendation
    is obsolete; an expired plan is still harmless because the app simply requests another.
 2. **Poll cadence is settled by measured builds.** The resolver takes **35.4–46.2 s on the
-   ODROID-C4** ([PERFORMANCE-PROFILE.md](https://github.com/georgesdib/strength-training-app/blob/development/docs/PERFORMANCE-PROFILE.md)
+   ODROID-C4** ([PERFORMANCE-PROFILE.md](https://github.com/georgesdib/strength-training-app/blob/development/docs/technical/architecture/PERFORMANCE-PROFILE.md)
    §2–§3), so a normal build completes inside the 1 s/2 s tiers; the 5 s/10 s tiers apply only to
    a build queued behind a web job. The 1 s → 2 s → 5 s → 10 s ladder stays. Revisit only if a
    real build is observed past 60 s; §5 already keeps the 60 s threshold as copy, not a timeout.
@@ -877,7 +934,7 @@ behaviour.
 
 | area | spec | implemented | why |
 |---|---|---|---|
-| storage | status, settings, two deadlines | adds `build_inputs_json` | The scheduled event decision, independent drop confirmation and readiness acknowledgement must be frozen at request time; the build runs seconds later in another thread. |
+| storage | status, settings, two deadlines | adds `build_inputs_json` | The scheduled event decision and independent drop confirmation must be frozen at request time; the build runs seconds later in another thread. The readiness acknowledgement was frozen too until it was retired (migration `0092`). |
 | pre-flight | "name the count and a sample id" | a CHECK/FK failure that `db.migrate` surfaces as `MigrationError` | SQLite cannot raise a custom message with a row count from a migration; the invariant is enforced and the rebuild rolls back, which is the property that matters. |
 | startup sweep | reset `building` to `queued` | same | Nothing is published before the guarded publish, so a retry is safe. |
 | settings validation | accessory coupling returns 400 at request time | accessory sessions surface as a build error (`error_code = resolver_build_failed`) | The coupling lives inside `build_prescription`, which also decides whether the resolver is enabled; pre-validating it here would duplicate a rule. |
@@ -903,4 +960,4 @@ waiting. The client's own unit tests were updated to the new API and fixtures.
 
 - [`IOS-CLIENT-PLAN.md`](https://github.com/georgesdib/StrengthApp/blob/development/docs/IOS-CLIENT-PLAN.md) — phase boundary, invariants, rollback gates.
 - [`IOS-PHASE-2-CONTRACT.md`](https://github.com/georgesdib/strength-app/blob/main/docs/contracts/IOS-PHASE-2-CONTRACT.md) — the surface this amends.
-- [`API.md`](https://github.com/georgesdib/strength-training-app/blob/development/docs/API.md), [`DATA-MODEL.md`](https://github.com/georgesdib/strength-training-app/blob/development/docs/DATA-MODEL.md) — current route and schema reference.
+- [`API.md`](https://github.com/georgesdib/strength-training-app/blob/development/docs/technical/reference/API.md), [`DATA-MODEL.md`](https://github.com/georgesdib/strength-training-app/blob/development/docs/technical/architecture/DATA-MODEL.md) — current route and schema reference.

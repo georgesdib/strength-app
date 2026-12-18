@@ -24,13 +24,15 @@ The authoritative iOS docs index is
 [`StrengthApp/docs/README.md`](https://github.com/georgesdib/StrengthApp/blob/development/docs/README.md).
 
 Start with [docs/DOCUMENTATION.md](docs/DOCUMENTATION.md) when adding or moving documentation.
-The rule is simple: one canonical copy, in the repository that owns the subject.
+Documents live on six shelves — user guides, technical, operations, plans and follow-ups, historical
+work and agent instructions — and the rule is simple: one canonical copy, in the repository that owns
+the subject. [docs/README.md](docs/README.md) is the shelf map.
 
 ## Combined documentation PDF
 
 [`scripts/docs_pdf.py`](scripts/docs_pdf.py) builds one PDF from the portfolio,
 server and iOS documentation, grouped and labelled by repository. See
-[docs/DOCUMENTATION-PDF.md](docs/DOCUMENTATION-PDF.md) for installation, usage
+[docs/DOCUMENTATION-PDF.md](docs/operations/DOCUMENTATION-PDF.md) for installation, usage
 and privacy notes.
 
 ## Whole-repository backup
@@ -38,7 +40,7 @@ and privacy notes.
 [`scripts/backup_app.py`](scripts/backup_app.py) archives the portfolio and both application
 repositories with their Git history, consistent SQLite snapshots, local exports and
 `private/` data. Secrets and build output are excluded in every mode; the archive is mode 600
-but not encrypted. See [docs/BACKUP.md](docs/BACKUP.md).
+but not encrypted. See [docs/BACKUP.md](docs/operations/BACKUP.md).
 
 ## Start here
 

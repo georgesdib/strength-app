@@ -1,5 +1,11 @@
 > **Canonical shared contract.** Relocated from `georgesdib/strength-training-app/docs/design/IOS-PHASE-2-CONTRACT.md`. Contract substance and acceptance requirements are preserved; backend implementation remains in the backend repository.
 
+> **Readiness retirement, 2026-12-06.** The readiness write route, the readiness gate and the
+> `readiness_required` error below are gone; a plan request and a workout start no longer need a
+> readiness score or `readiness_ack`, and the iPhone client sends neither; the request now
+> rejects the field and migration `0092` dropped the stored column. The readiness sections
+> are the historical Phase 2 record; current routes are in `strength-training-app/docs/API.md`.
+
 # iOS Phase 2 — Online Strength Workflow: implementation contract
 
 **Amendment, 2026-11-30 (additive, display only):** `GET /api/ios/v1/history/<id>` gains
@@ -758,10 +764,10 @@ mutations. These are config/contract values, not new training rules.
   no-plan-editing clause.
 - [`IOS-PHASE-1-CONTRACT.md`](https://github.com/georgesdib/strength-app/blob/main/docs/contracts/IOS-PHASE-1-CONTRACT.md) — accepted Phase 1 interface and
   completion record.
-- [`API.md`](https://github.com/georgesdib/strength-training-app/blob/development/docs/API.md) — existing routes, body limits, error behaviour, date semantics.
-- [`READINESS.md`](https://github.com/georgesdib/strength-training-app/blob/development/docs/READINESS.md), [`READINESS-SCORE.md`](https://github.com/georgesdib/strength-training-app/blob/development/docs/READINESS-SCORE.md) — readiness
+- [`API.md`](https://github.com/georgesdib/strength-training-app/blob/development/docs/technical/reference/API.md) — existing routes, body limits, error behaviour, date semantics.
+- [`READINESS.md`](https://github.com/georgesdib/strength-training-app/blob/development/docs/READINESS.md), [`READINESS-SCORE.md`](https://github.com/georgesdib/strength-training-app/blob/development/docs/archive/readiness/READINESS-SCORE.md) — readiness
   merge, manual precedence, score status and override rules.
-- [`DATA-MODEL.md`](https://github.com/georgesdib/strength-training-app/blob/development/docs/DATA-MODEL.md) — append-only records, workout/session tables and schema
+- [`DATA-MODEL.md`](https://github.com/georgesdib/strength-training-app/blob/development/docs/technical/architecture/DATA-MODEL.md) — append-only records, workout/session tables and schema
   conventions.
-- [`WORKOUT-GENERATION.md`](https://github.com/georgesdib/strength-training-app/blob/development/docs/WORKOUT-GENERATION.md) — deterministic prescription pipeline.
-- [`PRIVACY.md`](https://github.com/georgesdib/strength-training-app/blob/development/docs/PRIVACY.md) — public/private boundary and no personal data in the repository.
+- [`WORKOUT-GENERATION.md`](https://github.com/georgesdib/strength-training-app/blob/development/docs/technical/methodology/WORKOUT-GENERATION.md) — deterministic prescription pipeline.
+- [`PRIVACY.md`](https://github.com/georgesdib/strength-training-app/blob/development/docs/technical/reference/PRIVACY.md) — public/private boundary and no personal data in the repository.

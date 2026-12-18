@@ -100,7 +100,7 @@ HealthKit readiness (Phase 3A) and offline capture (Phase 4) were not first-rele
 | Prescription | `/api/prescribe` and existing deterministic prescription/rules stack. A new iOS facade must call it with model selection disabled, return the exact plan/warnings, and bind workout start to that server-issued plan. Do not accept client-authored loads, sets, RIR or a replacement plan. |
 | Workout lifecycle | `strength_coach/workout.py`; current routes cover start, active/detail, set add/remove/correction, end and abandon. Sets and corrections have domain validation; ending requires session RPE 1–10 or an explicit not-recorded choice. Use those services, not a Swift workout engine. |
 | History/progress | Existing history, progress and outcomes queries are descriptive. Reuse a small read-only subset; no duplicated analytics in Swift. Dates follow server-local date semantics unless a future profile/time-zone decision changes this. |
-| Session RPE and review | Workout completion accepts manual session RPE. `session_feedback.srpe` accepts 1–10 and is append-only; current schema does not preserve whether a value came from a person or Apple Health. The review route returns server-built rubric items and writes marks/feedback. Form self-ratings have existing workout/history paths. The iOS client must not compute rubric values or calibration; preserve the server's rubric version and confidence semantics (see [`RUBRIC-CALIBRATION.md`](https://github.com/georgesdib/strength-training-app/blob/development/docs/RUBRIC-CALIBRATION.md)). |
+| Session RPE and review | Workout completion accepts manual session RPE. `session_feedback.srpe` accepts 1–10 and is append-only; current schema does not preserve whether a value came from a person or Apple Health. The review route returns server-built rubric items and writes marks/feedback. Form self-ratings have existing workout/history paths. The iOS client must not compute rubric values or calibration; preserve the server's rubric version and confidence semantics (see [`RUBRIC-CALIBRATION.md`](https://github.com/georgesdib/strength-training-app/blob/development/docs/technical/methodology/RUBRIC-CALIBRATION.md)). |
 | Security | Current web server is unauthenticated HTTP on the home LAN (`LIM-57`). The iOS facade adds per-device credentials before any personal data is sent; transport stays plain HTTP on the trusted home LAN (unencrypted by design). Do not expose the port publicly. |
 | Web/CLI | These remain supported, current ways to use the application. The iOS project is a thin additional client, not a replacement or administrative console. |
 
@@ -172,7 +172,7 @@ flow, migration, tests and acceptance for this phase.
 1. Add manual readiness entry for the five existing subjective fields, preserving partial/missing values and displaying the returned server result. The phone does not calculate a score.
 2. Add a prescription request that uses the current deterministic Python path, disables model-based selection for this client, stores the exact returned plan as an issued-plan record with a short expiry (for example, two hours or the end of the server-local day), and displays the plan and warnings without editing them.
 3. Start only by issued-plan identifier. The server loads the stored plan itself, rechecks expiry, readiness acknowledgement and conflicts, starts the workout and marks the plan consumed in the same transaction. The client never submits plan content, so a forged or altered plan is not a reachable input.
-4. Build a focused exercise-first workout logger: select an exercise, show its planned sets, mark a performed set done with load/reps/RIR/velocity, and keep plan editing on the workout overview. Performed sets can be added or removed, including exercises outside the plan through the authenticated catalogue. Start a local rest timer for working sets only, using the plan item’s `rest_s`, and keep it available while navigating. Show an explicit saved/failed state based on the server response.
+4. Build a focused exercise-first workout logger: select an exercise, show its planned sets, mark a performed set done with load/reps/RIR/velocity, and keep plan editing on the workout overview. Performed sets can be added or removed, including exercises outside the plan through the authenticated catalogue. Start a local rest timer for every logged set, using the plan item’s `rest_s`, and keep it available while navigating. Show an explicit saved/failed state based on the server response.
 5. Complete or abandon through existing services. Capture manual session RPE 1–10 or a single Not recorded choice, optional productivity 1–5, and preserve server-measured duration or clearly identified manual duration.
 6. Show recent workout history and a small set of existing progress summaries. No comprehensive dashboard or new calculation.
 7. Add a read-only Settings Exercise Library: searchable catalogue, configuration details, server-computed e1RM and paginated working-set history. Cache the catalogue/configuration for the app session; fetch e1RM and history on detail entry; refresh explicitly. Do not edit taxonomy or calculate e1RM in Swift.
@@ -665,13 +665,13 @@ is fully confirmed (W1–W12 and R).
 
 ### Existing application contracts
 
-- [`API.md`](https://github.com/georgesdib/strength-training-app/blob/development/docs/API.md) — current routes, limits, local network security state and date semantics.
-- [`READINESS.md`](https://github.com/georgesdib/strength-training-app/blob/development/docs/READINESS.md) and [`READINESS-SCORE.md`](https://github.com/georgesdib/strength-training-app/blob/development/docs/READINESS-SCORE.md) — readiness merge, manual precedence, baselines, score/gates.
-- [`DATA-MODEL.md`](https://github.com/georgesdib/strength-training-app/blob/development/docs/DATA-MODEL.md) and [`DATA-QUALITY.md`](https://github.com/georgesdib/strength-training-app/blob/development/docs/DATA-QUALITY.md) — persisted fields, append-only records and missingness.
-- [`METHODOLOGY.md`](https://github.com/georgesdib/strength-training-app/blob/development/docs/METHODOLOGY.md) — authoritative decisions and exclusions, including sleep/cardio boundaries.
-- [`RUBRIC-CALIBRATION.md`](https://github.com/georgesdib/strength-training-app/blob/development/docs/RUBRIC-CALIBRATION.md) — current B1 review outcome and the limits/gates on interpreting rubric agreement.
-- [`LONGEVITY-REVIEW.md`](https://github.com/georgesdib/strength-training-app/blob/development/docs/LONGEVITY-REVIEW.md) — evidence limits for any later descriptive display.
-- [`REFERENCES.md`](https://github.com/georgesdib/strength-training-app/blob/development/docs/REFERENCES.md) #104–105 — session RPE context.
+- [`API.md`](https://github.com/georgesdib/strength-training-app/blob/development/docs/technical/reference/API.md) — current routes, limits, local network security state and date semantics.
+- [`READINESS.md`](https://github.com/georgesdib/strength-training-app/blob/development/docs/READINESS.md) and [`READINESS-SCORE.md`](https://github.com/georgesdib/strength-training-app/blob/development/docs/archive/readiness/READINESS-SCORE.md) — readiness merge, manual precedence, baselines, score/gates.
+- [`DATA-MODEL.md`](https://github.com/georgesdib/strength-training-app/blob/development/docs/technical/architecture/DATA-MODEL.md) and [`DATA-QUALITY.md`](https://github.com/georgesdib/strength-training-app/blob/development/docs/technical/architecture/DATA-QUALITY.md) — persisted fields, append-only records and missingness.
+- [`METHODOLOGY.md`](https://github.com/georgesdib/strength-training-app/blob/development/docs/technical/methodology/METHODOLOGY.md) — authoritative decisions and exclusions, including sleep/cardio boundaries.
+- [`RUBRIC-CALIBRATION.md`](https://github.com/georgesdib/strength-training-app/blob/development/docs/technical/methodology/RUBRIC-CALIBRATION.md) — current B1 review outcome and the limits/gates on interpreting rubric agreement.
+- [`LONGEVITY-REVIEW.md`](https://github.com/georgesdib/strength-training-app/blob/development/docs/technical/features/LONGEVITY-REVIEW.md) — evidence limits for any later descriptive display.
+- [`REFERENCES.md`](https://github.com/georgesdib/strength-training-app/blob/development/docs/technical/reference/REFERENCES.md) #104–105 — session RPE context.
 
 ### Apple platform documentation for later phases
 
@@ -928,8 +928,8 @@ that without checking. The additive table can otherwise remain while the client 
 ## Related server documents
 
 - [`ROADMAP.md`](https://github.com/georgesdib/strength-training-app/blob/development/ROADMAP.md) §4.29 — approval status and phase tracking.
-- [`WEB-UI.md`](https://github.com/georgesdib/strength-training-app/blob/development/docs/WEB-UI.md) and archived [`UI-MOBILE-AUDIT.md`](https://github.com/georgesdib/strength-training-app/blob/development/docs/archive/UI-MOBILE-AUDIT.md) — existing responsive client.
-- [`DECISIONS.md`](https://github.com/georgesdib/strength-training-app/blob/development/docs/DECISIONS.md), [`PRIVACY.md`](https://github.com/georgesdib/strength-training-app/blob/development/docs/PRIVACY.md), [`OPEN-QUESTIONS.md`](https://github.com/georgesdib/strength-training-app/blob/development/docs/OPEN-QUESTIONS.md), and [`manifest.yaml`](https://github.com/georgesdib/strength-training-app/blob/development/docs/manifest.yaml).
+- [`WEB-UI.md`](https://github.com/georgesdib/strength-training-app/blob/development/docs/technical/features/WEB-UI.md) and archived [`UI-MOBILE-AUDIT.md`](https://github.com/georgesdib/strength-training-app/blob/development/docs/archive/UI-MOBILE-AUDIT.md) — existing responsive client.
+- [`DECISIONS.md`](https://github.com/georgesdib/strength-training-app/blob/development/docs/technical/decisions/DECISIONS.md), [`PRIVACY.md`](https://github.com/georgesdib/strength-training-app/blob/development/docs/technical/reference/PRIVACY.md), [`OPEN-QUESTIONS.md`](https://github.com/georgesdib/strength-training-app/blob/development/docs/technical/reference/OPEN-QUESTIONS.md), and [`manifest.yaml`](https://github.com/georgesdib/strength-training-app/blob/development/docs/manifest.yaml).
 
 ## Completion state
 
@@ -1215,6 +1215,44 @@ older base.*
 - Verified by `PrescriptionVelocityTargetTests` and `StrengthApp/scripts/ci.sh` (watch and embedded
   watch builds; 441 tests, 1 skipped).
 
+### Phone-started watch session, entry-time rest and Health workout save — 2026-12-07 (implemented; device acceptance pending)
+
+- A workout started on the iPhone is announced to the watch over the existing execution-payload
+  channel. An idle watch adopts the same server session instead of asking to start a second one,
+  starts liveness and reconciles the sets already recorded. It never replaces a live session or
+  queued work. A start push that arrives after the session already finished is reconciled and
+  discarded, so the watch does not open a second, empty HealthKit workout. The channel is local:
+  a phone that starts offline still starts it on the watch, and a finish or abandon sends a
+  session-end message. When the watch holds the live Health builder, the message carries
+  `ended_at` so the watch saves its heart-rate/energy workout and the phone does not; queued
+  watch sets retry into the server's late window on each activation.
+- The phone rest is anchored at the first edit of the log sheet again (restoring the 2026-11-14
+  behaviour that the 2026-11-30 refactor reverted) and its countdown starts at that edit, so the
+  entry time is rest. Saving without an edit falls back to the sheet-open time; cancel ends a rest
+  the sheet started. Every logged set rests, warm-ups included; RIR 6 still marks warm-up volume.
+- The exercise screen inside an active workout shows this exercise's recent completed sets, using
+  the same read-only history endpoint as the exercise library.
+- The device with the live Health builder owns the HealthKit save. The watch saves whenever it
+  recorded the session, so heart rate and active energy are preserved even when the phone
+  finishes; the phone writes only when the watch was not recording, or cannot hand the save to
+  the watch, and asks for workout write itself when HealthKit has no decision. A watch-owned save that ends unsaved reports the interval
+  to the phone once, and the phone writes a minimal fallback so the session is not missing from
+  Health using the watch session's UUID as the HealthKit identity; the watch holds a manual retry
+  briefly until the acknowledgement and then says "Saved on iPhone without heart rate". A refused
+  or failed save is reported in the session report and Settings rather than only in the log.
+- HealthKit authorization has one owner per device. The phone's full specification (bodyweight and
+  recorded-activity reads plus workout write) is requested only by the HealthKit switch and
+  **Sync now**; the finish path uses a workout-write-only request and never widens the read
+  consent. The watch requires workout write and workout read (the finaliser's existence check),
+  treats effort write as optional, and shows the partial state in Watch Settings. Automatic launch, foreground and sync paths never prompt, and read
+  access is never inferred from a completed request. The single switch enables when either the
+  bodyweight/readiness or the recorded-activity capability is present; an activity-only server
+  skips the bodyweight half.
+- A chosen Home scene now asks **Run scene** or **Skip** before it runs, on the phone and the watch.
+  The setting defaults on and has a **Confirm before running a scene** switch. The workout start or
+  finish is never delayed; the scene and the Shortcut behind it wait for the choice, preserving
+  scene-first ordering. The choice travels with the scene mapping to the watch.
+
 ### Phase 3A — HealthKit HRV/RHR/bodyweight readiness (closed 2026-11-08)
 
 - Server: migrations 0054_healthkit_readiness.sql and 0055_healthkit_bodyweight.sql, the
@@ -1237,6 +1275,6 @@ change is included. Each later phase requires a separate approval.
 ## Related
 
 - **Client docs:** [docs/README.md](https://github.com/georgesdib/StrengthApp/blob/development/docs/README.md), [README.md](https://github.com/georgesdib/StrengthApp/blob/development/README.md), [USER-GUIDE.md](https://github.com/georgesdib/StrengthApp/blob/development/USER-GUIDE.md), [DEVICE-ACCEPTANCE.md](https://github.com/georgesdib/StrengthApp/blob/development/DEVICE-ACCEPTANCE.md)
-- **Client agent rules:** [docs/AGENT-CONTRACTS.md](https://github.com/georgesdib/StrengthApp/blob/development/docs/AGENT-CONTRACTS.md), [docs/AGENT-WORKFLOWS.md](https://github.com/georgesdib/StrengthApp/blob/development/docs/AGENT-WORKFLOWS.md), [docs/AGENT-LIVE-TESTS.md](https://github.com/georgesdib/StrengthApp/blob/development/docs/AGENT-LIVE-TESTS.md)
-- **Server API:** [API.md](https://github.com/georgesdib/strength-training-app/blob/development/docs/API.md), [UI-MAP.md](https://github.com/georgesdib/strength-training-app/blob/development/docs/UI-MAP.md)
+- **Client agent rules:** [docs/AGENT-CONTRACTS.md](https://github.com/georgesdib/StrengthApp/blob/development/docs/agent/AGENT-CONTRACTS.md), [docs/AGENT-WORKFLOWS.md](https://github.com/georgesdib/StrengthApp/blob/development/docs/AGENT-WORKFLOWS.md), [docs/AGENT-LIVE-TESTS.md](https://github.com/georgesdib/StrengthApp/blob/development/docs/AGENT-LIVE-TESTS.md)
+- **Server API:** [API.md](https://github.com/georgesdib/strength-training-app/blob/development/docs/technical/reference/API.md), [UI-MAP.md](https://github.com/georgesdib/strength-training-app/blob/development/docs/technical/reference/UI-MAP.md)
 - **Server roadmap:** [ROADMAP.md](https://github.com/georgesdib/strength-training-app/blob/development/ROADMAP.md)

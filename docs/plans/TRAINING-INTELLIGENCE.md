@@ -38,7 +38,7 @@ in the 2026-11-16 amendment; the precompute/schedule, silence, model choice and 
 unchanged. No write, migration, external model or per-cue log is added.
 
 Amended 2026-11-29: INT-9's implementation plan was drafted in §INT-9 and
-[`StrengthApp/docs/SIRI-AI-27.3-PLAN.md`](https://github.com/georgesdib/StrengthApp/blob/development/docs/SIRI-AI-27.3-PLAN.md),
+[`StrengthApp/docs/SIRI-AI-27.3-PLAN.md`](https://github.com/georgesdib/StrengthApp/blob/development/docs/plans/SIRI-AI-27.3-PLAN.md),
 with `ADR-INT-024` proposed (accepted 2026-12-04; adopted 2026-12-05). Preview symbols,
 SDK/deployment-target changes and adoption were gated on iOS 27.3 and the ADR gate.
 
@@ -797,7 +797,7 @@ bearer authentication, configuration bounds, request-context identity and one re
 (`get_training_overview`). INT-1b has since delivered the transport, the second tool and the resource
 (see below). The baseline context package (INT-2) and the model paths (INT-4/INT-5) followed.
 Implementation detail is in the backend
-[INTELLIGENCE-IMPLEMENTATION.md](https://github.com/georgesdib/strength-training-app/blob/development/docs/INTELLIGENCE-IMPLEMENTATION.md).
+[INTELLIGENCE-IMPLEMENTATION.md](https://github.com/georgesdib/strength-training-app/blob/development/docs/technical/architecture/INTELLIGENCE-IMPLEMENTATION.md).
 
 **Scope (as originally written).** The envelope, error taxonomy, capability registry, context builder skeleton, MCP server
 with two tools (`get_training_overview`, `get_session_details`) and one resource
@@ -849,7 +849,7 @@ truncated envelope; a dedicated systemd unit and deployment guide exist (install
 2026-11-15); and a live HTTP integration test drives both tools and the resource through the
 official client. Implementation detail, operation instructions, schemas and the
 baseline are in the backend
-[INTELLIGENCE-IMPLEMENTATION.md](https://github.com/georgesdib/strength-training-app/blob/development/docs/INTELLIGENCE-IMPLEMENTATION.md).
+[INTELLIGENCE-IMPLEMENTATION.md](https://github.com/georgesdib/strength-training-app/blob/development/docs/technical/architecture/INTELLIGENCE-IMPLEMENTATION.md).
 The contract's profile-resource payload was corrected to the fields that actually exist: goal and
 priority columns are retired (DEC-STATE-02), and injury constraints are withheld and only counted.
 
@@ -888,7 +888,7 @@ service; the only arithmetic added is the difference between two owner outputs i
 composes these (closed 2026-11-15). MCP tool schemas spell date bounds `start`/`end` (`from` is a Python keyword); the
 capability API keeps `from`/`to`. Implementation detail, limits and the development-machine timings
 are in the backend
-[INTELLIGENCE-IMPLEMENTATION.md](https://github.com/georgesdib/strength-training-app/blob/development/docs/INTELLIGENCE-IMPLEMENTATION.md).
+[INTELLIGENCE-IMPLEMENTATION.md](https://github.com/georgesdib/strength-training-app/blob/development/docs/technical/architecture/INTELLIGENCE-IMPLEMENTATION.md).
 
 **Scope (as written).** `get_exercise_progression`, `get_readiness_history`, `get_adherence_analysis`,
 `get_vbt_analysis`, `get_prescription`, `compare_training_periods`,
@@ -1299,10 +1299,9 @@ gap. No evidence of a failing question was recorded (chat turns are not traced),
 speculatively was explicitly excluded. Reopening it needs a real question that the menu could not
 answer and a new decision; there is no backlog entry for it.
 
-**Follow-ups (open, not scheduled).**
-
-1. **Portfolio submodule pointer** waits for an explicit consolidation instruction, per the
-   standing rule.
+**Closed 2026-12-16: portfolio submodule pointer.** On the owner's consolidation instruction,
+the portfolio records the published `development` tips of the backend and iPhone repositories in
+one commit. No follow-up remains open in this phase.
 
 ### INT-7 — Siri, App Intents and Shortcuts (stable APIs only)
 
@@ -1577,7 +1576,7 @@ gates one canonical phrase per tool (6/6 on the physical iPhone). `ADR-INT-024` 
 watchOS 27.3 target uplift was applied on 2026-12-05, which also lets the watch use the described
 `ExerciseEntity`; the watch keeps answering its own App Shortcut phrases (re-verified 2026-12-05). The
 client build, tests and device acceptance are detailed in
-[`StrengthApp/docs/SIRI-AI-27.3-PLAN.md`](https://github.com/georgesdib/StrengthApp/blob/development/docs/SIRI-AI-27.3-PLAN.md)
+[`StrengthApp/docs/SIRI-AI-27.3-PLAN.md`](https://github.com/georgesdib/StrengthApp/blob/development/docs/plans/SIRI-AI-27.3-PLAN.md)
 and its [acceptance record](https://github.com/georgesdib/StrengthApp/blob/development/docs/acceptance/device/17-int-9-siri-ai.md).
 
 **Decision.** The owner's iPhone is the only Siri target, so its deployment target moved from 27.0 to
@@ -1633,13 +1632,14 @@ form when voice cannot safely collect a required value. Prescription settings an
 substitutions read the current effective values, present the result, confirm, submit through the
 existing route, and read the effective values back. The full protocol is in the client plan §6.
 
-The scheduled-deload intent uses the existing contract: `POST /api/ios/v1/prescriptions` with
+The scheduled-deload intent uses the plan-request contract: `POST /api/ios/v1/prescriptions` with
 `scheduled_deload_decision: {event_id, decision: accept|defer|dismiss, expected_decision_id}`; the
 idempotency header is the operation identity. "Accept", "defer" and "dismiss" are attached to the
-plan request the intent makes; there is no standalone decision route. The current contract has **no
-defer date** (date-based postponement was retired). It must handle `409 confirmation_required`,
-`decision_changed`, `decision_already_final`, `idempotency_conflict` and `deload_event_changed`
-without inventing a state.
+plan request the intent makes. The server also offers a standalone decision route (`POST
+/api/ios/v1/deload/decision`, added 2026-12-09) and a separate postponement route (`POST
+/api/ios/v1/deload/postpone`) that moves the deload week; the contract has **no defer date** field.
+It must handle `409 confirmation_required`, `decision_changed`, `decision_already_final`,
+`idempotency_conflict` and `deload_event_changed` without inventing a state.
 
 **9b-2 — after the first cut (decided 2026-12-01).** Prescription settings and in-workout
 substitution, both already on the app's routes: `POST /api/ios/v1/prescriptions` with `settings`
@@ -1932,7 +1932,7 @@ authoritative field is never replaced, derived from, or adjusted by an estimate.
 **Contract.**
 
 The client implementation is
-[`StrengthApp/docs/MODEL-ESTIMATES.md`](https://github.com/georgesdib/StrengthApp/blob/development/docs/MODEL-ESTIMATES.md).
+[`StrengthApp/docs/MODEL-ESTIMATES.md`](https://github.com/georgesdib/StrengthApp/blob/development/docs/plans/MODEL-ESTIMATES.md).
 
 - The model returns `estimates: [{field, label, value, unit, basis, model, generated_at,
   limitations}]` beside the prose. A number in the prose must be present in the facts or in
@@ -2235,7 +2235,7 @@ retained items in §16.3.
 - [Architecture decision records](../decisions/TRAINING-INTELLIGENCE-ADR.md)
 - [iOS client phase plan](IOS-CLIENT-PLAN.md)
 - [AFC plan](AFC.md)
-- [Backend LLM integration plan](https://github.com/georgesdib/strength-training-app/blob/development/docs/LLM-INTEGRATION-PLAN.md)
+- [Backend LLM integration plan](https://github.com/georgesdib/strength-training-app/blob/development/docs/plans/LLM-INTEGRATION-PLAN.md)
 - [Backend roadmap](https://github.com/georgesdib/strength-training-app/blob/development/ROADMAP.md)
 - [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28)
 - [MCP Python SDK](https://py.sdk.modelcontextprotocol.io/)

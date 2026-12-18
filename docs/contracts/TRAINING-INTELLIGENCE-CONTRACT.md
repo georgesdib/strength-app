@@ -2,6 +2,10 @@
 
 **Status:** implemented 2026-11-15. Normative for the delivered INT-1 to INT-7 work: the MCP
 tools/resources, the REST envelopes and the iOS native adapter rules are live. Additive changes only.
+
+> **Readiness retirement, 2026-12-06.** `get_readiness_history`, its MCP tool, the web capability
+> entry and the `allow_sensitive_readiness` switch were removed. Readiness is no longer exposed to
+> intelligence; the sections mentioning it are historical.
 **Canonical location:** this file, in the portfolio repository. Server implementation stays in
 `georgesdib/strength-training-app`; client implementation stays in `georgesdib/StrengthApp`.
 **Companions:** [plan](../plans/TRAINING-INTELLIGENCE.md), [audit](../plans/TRAINING-INTELLIGENCE-AUDIT.md),
@@ -254,12 +258,14 @@ before the remote model is called. The field-level outbound inventory required b
 | 1 | `get_training_overview` | **yes** | yes | yes | `features/progress.py`, `features/attendance.py`, `features/strength_trend.py` |
 | 2 | `get_session_details` | **yes** | yes | yes | `workout.summary()`, `history.detail()` |
 | 3 | `get_exercise_progression` | **yes** (INT-2) | yes | yes | `features/strength_trend.py`, `features/exercise_history.py` |
-| 4 | `get_readiness_history` | **yes** (INT-2) | yes | yes | `queries.readiness_series()`, `features/readiness_score.py` |
-| 5 | `get_adherence_analysis` | **yes** (INT-2) | yes | yes | `features/adherence_analytics.py` |
-| 6 | `get_prescription` | **yes** (INT-2) | yes | yes | `queries.prescription_detail()`, `prescribe/persistence.py` |
-| 7 | `get_vbt_analysis` | **yes** (INT-2) | yes | limited | `features/vbt_performance.py` |
-| 8 | `get_programme_block_summary` | **yes** (INT-2) | yes | yes | `features/deload.py`, `features/regime_change.py`, `prescribe/volume_budget.py` |
-| 9 | `compare_training_periods` | **yes** (INT-2) | yes | yes | `features/attendance.py`, `features/adherence_analytics.py`, `features/volume.py` |
+| 4 | `get_adherence_analysis` | **yes** (INT-2) | yes | yes | `features/adherence_analytics.py` |
+| 5 | `get_prescription` | **yes** (INT-2) | yes | yes | `queries.prescription_detail()`, `prescribe/persistence.py` |
+| 6 | `get_vbt_analysis` | **yes** (INT-2) | yes | limited | `features/vbt_performance.py` |
+| 7 | `get_programme_block_summary` | **yes** (INT-2) | yes | yes | `features/deload.py`, `features/regime_change.py`, `prescribe/volume_budget.py` |
+| 8 | `compare_training_periods` | **yes** (INT-2) | yes | yes | `features/attendance.py`, `features/adherence_analytics.py`, `features/volume.py` |
+
+`get_readiness_history` was removed with the readiness feature (`DEC-READINESS-25`); readiness is
+no longer a capability or an MCP tool.
 | 10 | `get_weekly_review` | **yes** (INT-3) | yes | yes | composition of 5, 8, and the trends |
 | 11 | `get_longevity_assessment` | **yes** (2.0.0) | yes | yes | `features/cardio_metrics.py` `adequacy()`, `prescribe/volume_budget.py`, `measurement` (`vo2max`) |
 | — | `explain_prescription` | **rejected as a tool** | — | — | model capability over tool 6 (see §7.9) |
@@ -282,8 +288,7 @@ package, and narration is a host capability.
 before the first stored session is allowed and returns reduced coverage.
 
 **Output facts.** `attendance`, `sessions`, `strength` (main lifts only, direction and `n`),
-`volume` (per pattern vs budget), `readiness_coverage` (counts only, no health values),
-`deload`, `observations`, `quality`.
+`volume` (per pattern vs budget), `deload`, `observations`, `quality`.
 
 **Source of truth.** `features/progress.dashboard()` for the window, `features/attendance.summary()`
 for target-based attendance, `features/strength_trend.summarize()` for per-lift direction,
@@ -295,7 +300,7 @@ for target-based attendance, `features/strength_trend.summarize()` for per-lift 
 **Evidence.** One item per reported aggregate, copied from the owning service, plus one per main-lift
 series.
 
-**Coverage and limits.** Reports `sessions_considered`, `weeks_with_data`, `readiness_days`.
+**Coverage and limits.** Reports `sessions_considered`, `weeks_with_data`.
 Limitations include "`attendance is target-based; no planned-session calendar exists (DEC-W7-01)`".
 
 **Authorization.** Authenticated client; read-only; subject is fixed.
@@ -413,40 +418,6 @@ not applied unless the owning service says so; a changed load basis breaks the s
   "generated_at": "2026-11-14T09:12:03Z"
 }
 ~~~
-
-#### 7.5.4 `get_readiness_history`
-
-**Input**
-
-| Field | Type | Required | Rule |
-|---|---|---|---|
-| `start` | string (date) | yes | inclusive start |
-| `end` | string (date) | yes | inclusive end; `start` ≤ `end`; span ≤ 366 days |
-| `fields` | array of enum | no | default `["score"]`; over MCP the only accepted value is `score`; raw fields are local-only unless the deployment sets `allow_sensitive_readiness`; unknown names rejected |
-
-**Argument spelling.** MCP tools spell the bounds `start`/`end`; the capability API keeps the
-contract's `from`/`to` internally. A tool MUST reject the other spelling rather than accept both.
-
-**Output facts.** `readiness` (observed entries only, one object per date with the requested raw
-fields and their sources), `score_series` (when `score` requested; each score derived by the owning
-service, limited to the most recent 120 observed days), `coverage` (`observed_days`,
-`window_days`, `missing_days`, `score_days`, `score_truncated`).
-
-**Source.** `queries.readiness_series()` for observations; `features/readiness_score.py` for the
-score. No fill, no interpolation, no imputation.
-
-**Deterministic.** Yes.
-
-**Privacy.** `health` class. The score is the only readiness fact available over MCP; raw sleep,
-mood, stress, soreness, HRV, RHR, bodyweight and lift-readiness values are local-only and are
-rejected at the MCP dispatch with `invalid_argument` unless the owner enables
-`allow_sensitive_readiness` for a trusted host. The rejection happens before the capability runs,
-so no raw value enters a payload. A future scoped-token model is proposed in ADR-INT-012. The tool
-MUST also refuse any field the deployment has marked excluded.
-
-**iOS.** Yes, as `readinessStatus` (score and coverage only by default).
-
-**MVP.** INT-2, restricted to `["score"]` by default.
 
 #### 7.5.5 `get_adherence_analysis`
 
@@ -883,4 +854,4 @@ Obligations:
 - [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28)
 - [MCP tools specification](https://modelcontextprotocol.io/specification/2026-07-28/server/tools)
 - [MCP authorization](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
-- [Backend API reference](https://github.com/georgesdib/strength-training-app/blob/development/docs/API.md)
+- [Backend API reference](https://github.com/georgesdib/strength-training-app/blob/development/docs/technical/reference/API.md)
