@@ -799,11 +799,11 @@ Canonical plan: [Preserving offline work across credential wipe](../plans/CREDEN
   mirrors this: a 403 is not missing credentials and does not drop its ledger rows.
   Explicit Forget preserves the same local work; a separate explicit discard removes it.
 - **Preserved replay header.** An optional `X-Preserved-Pairing: <old phone pairing device id>`
-  header on the existing start and workout-mutation routes names the superseded pairing that
-  owns preserved work. It is outside the JSON body, so request hashes and operation ids stay
-  unchanged. Requests without the header keep every strict pairing/origin rule. The header is
-  not a credential: normal bearer auth and mutation capability are still required, and watch
-  read-only restrictions are unchanged.
+  header on every iOS mutation route (start, workout mutations, prescriptions, HealthKit,
+  illness, deload) names the superseded pairing that owns preserved work. It is outside the
+  JSON body, so request hashes and operation ids stay unchanged. Requests without the header
+  keep every strict pairing/origin rule. The header is not a credential: normal bearer auth and
+  mutation capability are still required, and watch read-only restrictions are unchanged.
 - **Validation.** The old pairing must be a phone device in this server's `ios_device` table
   (revoked allowed); an unknown or watch id is `400 preserved_pairing_unknown`. A plan start may
   name an old plan when the header matches that plan's pairing and the plan is not expired and
