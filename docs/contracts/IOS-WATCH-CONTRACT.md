@@ -224,7 +224,8 @@ of the extraction.
 - The phone calls `POST /api/ios/v1/devices/watch` with `{"label":"Watch"}`. In one
   transaction the server revokes the parent's active watch (if any), inserts the new device with
   `credential_epoch = max(prior epochs for the parent, 0) + 1`, and returns
-  `{device_id, label, epoch, token}` once; only the digest is stored.
+  `{device_id, label, epoch, token}` once; the device row stores only the digest. The optional
+  keyed receipt that allows a lost response to be replayed is described below.
 - **Superseded 2026-11-23 (S5):** replacing a watch no longer retires the pairing's live plan;
   the plan belongs to the pairing and the new watch reads it through its parent phone. There is no
   target column and no "requested for Apple Watch" state. The historical paragraph below is retained
@@ -235,17 +236,17 @@ of the extraction.
   phone (which resolves the plan by requester) and the watch (which resolves it by target) could
   disagree about the same row — "requested for Apple Watch" on the phone, "No workout for Apple
   Watch" on the watch, for a workout that already existed.
-- Minting is **identity-idempotent**, not receipt-idempotent: a lost response produces a new
-  epoch and device, and the previous watch token is revoked. There is never a second active watch
-  and no plaintext token is stored for replay. Mint is rate-limited per phone.
-- **Planned (not yet implemented): receipt-idempotent minting.** Minting accepts an optional
-  `Idempotency-Key` through the existing receipt machinery. With a key, a retry replays the
-  original `201` response — same device, epoch and token — instead of revoking the just-minted
-  watch and minting another; the same key with a different body is `409 idempotency_conflict`.
-  Because that response carries the watch token, its receipt is retained only for a short bounded
-  window (`watch_mint_receipt_retention_seconds`, default 3600), not the standard receipt
-  retention, and the receipt and its plaintext token are removed when the window lapses. Without
-  a key, minting keeps the identity-idempotent behaviour above. Mint is rate-limited per phone.
+- Minting accepts an optional `Idempotency-Key` through the existing receipt machinery.
+  **Implemented 2026-12-19.** With a key, a retry replays the original `201` response — same
+  device, epoch and token — instead of revoking the just-minted watch and minting another; the
+  same key with a different body is `409 idempotency_conflict`. Because that response carries the
+  watch token, its receipt is retained only for a short bounded window
+  (`watch_mint_receipt_retention_seconds`, default 3600), not the standard receipt retention, and
+  expired receipts — including that plaintext token — are pruned before they can replay and on
+  authenticated requests. Without a key, minting remains **identity-idempotent**: a lost response
+  produces a new epoch and device, and the previous watch token is revoked. There is never a
+  second active watch. Mint is rate-limited per phone. The phone sends a stable key for one
+  mint attempt across retries and relaunches and clears it when the credential is adopted.
 - The tracked server config enables minting (`watch_enabled: true`). The code default stays
   `false`, so a missing or malformed config still fails closed.
 - The phone mints when no active watch exists, when the watch reports missing credentials, or when
@@ -308,9 +309,10 @@ of the extraction.
 
 ### 7.5 Missing and revoked credentials
 
-- Any `401`/`403` from the server makes the watch wipe its token, mark credentials missing, stop
-  retrying API calls, and show “Open StrengthApp on your iPhone”. It retries only on foreground or
-  when a new context arrives.
+- A `401`, or a `403` carrying `code: device_revoked`, makes the watch wipe its token, mark
+  credentials missing, stop retrying API calls, and show “Open StrengthApp on your iPhone”. It
+  retries only on foreground or when a new context arrives. Other 403 responses are permission
+  refusals: they keep the credential, the session and queued work and surface the server's code.
 - The phone, on foreground, reads `GET /api/ios/v1/devices` on the **Home** server: if a
   previously paired watch is absent or revoked it mints; if the watch is active but reports
   missing credentials it mints a new epoch (rotation). A first-run phone with no stored watch
@@ -349,7 +351,7 @@ of the extraction.
 | Phone app not running | Context is delivered when it next runs; no background wake is attempted for credentials beyond the OS's own delivery. |
 | Delivery delayed | Latest context wins; the epoch guard prevents a rollback. |
 | Acknowledgement lost | Phone resends the same epoch; the watch ignores and re-acks. |
-| Token revoked mid-session | Watch wipes on 401, pauses API calls, requests credentials; queued local operations remain. |
+| Token revoked mid-session | Watch wipes on 401 or a `403 device_revoked`, pauses API calls, requests credentials; queued local operations remain. Other 403s are permission refusals and keep the queue. |
 | Duplicate mint attempt | Partial unique index plus revoke-on-mint; no second active watch device. |
 
 ### 7.8 Home server and config refresh
@@ -750,7 +752,7 @@ editable throughout.
 
 | Route | Change |
 |---|---|
-| `POST /api/ios/v1/devices/watch` | New. Phone-authenticated; revokes the previous watch, mints a new epoch, returns the token once. Optional `Idempotency-Key`: a retry with the same key and body replays the original `201` (same device, epoch and token) for a short bounded receipt window instead of revoking and re-minting; without a key each call replaces as before. **Planned, not yet implemented.** |
+| `POST /api/ios/v1/devices/watch` | New. Phone-authenticated; revokes the previous watch, mints a new epoch, returns the token once. Optional `Idempotency-Key`: a retry with the same key and body replays the original `201` (same device, epoch and token) for a short bounded receipt window instead of revoking and re-minting; without a key each call replaces as before. **Implemented 2026-12-19 on the server; the phone sends the stable key.** |
 | `GET /api/ios/v1/devices` | New. Lists devices with kind, label, epoch, created/last-seen/revoked. |
 | `DELETE /api/ios/v1/devices/{device_id}` | New. Revokes the watch from phone or itself. Revoking a phone also revokes its active child watch and returns `revoked_watch_ids`. |
 | `POST /api/ios/v1/prescriptions` | No execution target. Issues one plan for the pairing (the phone and its active watch); a request from either device supersedes the pairing's previous live plan. |
@@ -801,14 +803,15 @@ parsing, like the existing TTLs.
 
 Canonical plan: [Preserving offline work across credential wipe](../plans/CREDENTIAL-WIPE-OFFLINE-WORK.md).
 
-- **Credential invalidation.** 401 (never 403) deletes the phone token, device identity, watch
-  link/session and authenticated read surfaces; the offline capture, outbox and mutation journal
-  are kept. 403 is a permission failure and preserves credentials and queued work. The watch
-  mirrors this: a 403 is not missing credentials and does not drop its ledger rows.
+- **Credential invalidation.** A 401, or a 403 carrying `code: device_revoked`, deletes the phone
+  token, device identity, watch link/session and authenticated read surfaces; the offline capture,
+  outbox and mutation journal are kept. Other 403s are permission failures and preserve
+  credentials and queued work. The watch mirrors this: a 403 `device_revoked` reports missing
+  credentials; other 403s do not drop its credential or ledger rows.
   Explicit Forget preserves the same local work; a separate explicit discard removes it.
 - **Preserved replay header.** An optional `X-Preserved-Pairing: <old phone pairing device id>`
   header on every iOS mutation route (start, workout mutations, prescriptions, HealthKit,
-  illness, deload) names the superseded pairing that owns preserved work. It is outside the
+  illness, deload, watch mint) names the superseded pairing that owns preserved work. It is outside the
   JSON body, so request hashes and operation ids stay unchanged. Requests without the header
   keep every strict pairing/origin rule. The header is not a credential: normal bearer auth and
   mutation capability are still required, and watch read-only restrictions are unchanged.
@@ -861,7 +864,7 @@ runs lazily on start, today and execution reads and preserves every set.
 |---|---|
 | No watch credentials | “Open StrengthApp on your iPhone”; retry on foreground; phone re-mints if needed. |
 | Credential delivery delayed | Latest context wins; epoch guard; ack retried. |
-| Token revoked | 401 wipes the watch token, pauses API calls, shows the instruction; queued local ops stay. |
+| Token revoked | 401 or a `403 device_revoked` wipes the watch token, pauses API calls, shows the instruction; queued local ops stay. Other 403s are permission refusals and keep the token. |
 | Plan not ready | Show status and retry; no local plan generation. |
 | Plan expired / wrong date | “Generate a new plan on the phone.” |
 | Workout already active | Show recovery: resume, or abandon then start. |
