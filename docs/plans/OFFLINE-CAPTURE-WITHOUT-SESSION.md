@@ -23,6 +23,10 @@ workout UI while the app is in `.pairing`, the device identity written into loca
 and the server's rules for accepting work created under a prior pairing. This plan records
 those pieces and the server question that currently blocks “sync afterwards”.
 
+The in-scope preservation fix and the server preserved-replay rule are planned separately in
+[Preserving offline work across credential wipe](CREDENTIAL-WIPE-OFFLINE-WORK.md). This plan
+still owns capture without a live session, which that plan does not include.
+
 ## 2. Verified constraints (2026-12-19)
 
 ### 2.1 The workout comes from a server-issued plan
