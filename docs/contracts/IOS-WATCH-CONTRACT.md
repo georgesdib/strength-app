@@ -384,7 +384,12 @@ of the extraction.
 - `POST /api/ios/v1/workouts` with `issued_plan_id` starts the session and sets
   `owner_device_id` to the calling device. A retried start with the same plan returns the
   existing in-progress workout; the existing `409 workout_active`, `410 plan_expired`,
-  `410 plan_consumed` and `409 plan_not_ready` responses keep their meaning.
+  `410 plan_consumed` and `409 plan_not_ready` responses keep their meaning. A
+  `410 plan_consumed` whose `details.workout_id` names the replayed start's execution
+  acknowledges that start while the watch's optimistic session remains, so queued sets continue
+  through the late window; other `plan_consumed` refusals stay conflicts. If a refused start is
+  retried and the server then returns the workout, the watch adopts it and recreates the local
+  session instead of discarding the success receipt.
 - The watch starts offline from its cached plan and no longer needs the server or phone to begin.
   The start binds the execution at first sync; execution writes then go through the phone.
 - The watch must have HealthKit workout authorisation before it starts (section 11). If it does
@@ -580,6 +585,10 @@ On launch, the watch reads its session store and `GET .../execution`:
 | active | no active workout | Show explicit “completed elsewhere” / “abandoned elsewhere” wording, keep the local sets and summary, offer clear. |
 | finishing | in_progress | Resume finalisation: retry the server finish and the HealthKit save (section 12). |
 | finished | completed | Clear the store after the summary is acknowledged. |
+
+A finish whose acknowledgement was lost replays as `409 workout_not_active`; the response's
+`details.status` tells the watch whether the workout is `completed` (settle as a committed
+finish) or `abandoned` (keep it as a conflict).
 
 ### 11.6 Execution telemetry (watch)
 
