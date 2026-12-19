@@ -750,7 +750,7 @@ editable throughout.
 | `POST /api/ios/v1/workouts` | Any non-revoked device of the plan's pairing starts it; no target check. Sets `owner_device_id` (provenance), `plan_revision = 0` and `last_activity_at`; response includes them. |
 | `GET /api/ios/v1/workouts/{id}/execution` | Adds `owner_device_id`, `plan_revision`, `last_activity_at`, `stale`, the frozen `plan`, and the `execution` block `{workout_id, watermark, substitutions, additions}`. |
 | `POST /api/ios/v1/workouts/{id}/execution` | New, phone token only (`403 not_phone` from a watch): appends one `substitution` or `addition`; the server solves the prefill or records `prefilled_load_kg: null` with `prefill_reason`, and the response is the same `execution` block. Idempotent by the body `event_id`. |
-| Existing set/form/finish routes | No owner check; any pairing device writes. A set may carry `substitutes_plan_item_index`. A stale `plan_item_index` is kept as extra work instead of returning `409 plan_item_mismatch`, which is retired for new clients. |
+| Existing set/form/finish routes | No owner check; any pairing device writes. A set may carry `substitutes_plan_item_index`. A stale `plan_item_index` is kept as extra work instead of returning `409 plan_item_mismatch`, which is retired for new clients; the add-set response carries `attribution_dropped: {exercise_id, plan_item_index, set_index}` when that happened. |
 | Plan-edit routes | Removed. All five R8 routes return `404`; a substitution or addition is the only mid-session change. |
 | `POST /api/ios/v1/workouts/{id}/takeover` | Removed. Returns 404. |
 | Existing abandon route | Allowed by any device; records the device. |
@@ -759,7 +759,7 @@ editable throughout.
 | `POST /api/workout/start` (web UI) | `409 plan_pending_for_phone` when an unexpired phone plan is outstanding for today; `start_anyway: true` proceeds. **Implemented 2026-11-23.** |
 | `GET /api/ios/v1/plans/current` | Adds `load_catalogue` (`load-catalogue/v1`): one entry per taxonomy exercise, built by the resolver (`engine.build_item`) with `base_load_kg`, `accessory_load_kg`, `increment_kg`, flags, the live `dose_load_kg`/`dose_sets_cap` override and `vbt_target`, so a substitution can be prefilled offline with the same decision the server would make. Null on a plan built before the column existed. **Implemented 2026-11-23.** |
 | `POST /api/ios/v1/workouts/{id}/execution` | Accepts `prefill_load_kg`, `prefill_catalogue_version` and `prefill_as_of`; verifies the value against the snapshot the plan shipped and records `prefill_verified`, `prefill_expected_load_kg`, `prefill_source`, `sets` (the replacement's own count, capped by a live erector dose), `set_groups` (the slot's structure re-solved for the substitute), `top_set {status, reason_code}` (always `not_applicable`/`substituted`) and `resolved_by` (`server` or `catalogue`), plus a mismatch reason, without rejecting the change. There is no legacy flag: a value means the phone applied the catalogue, a version with no value records a catalogue miss, and neither means the server solves. **Implemented 2026-11-23.** |
-| `POST /api/ios/v1/workouts/{id}/complete` | Accepts `pending_devices`; a non-empty list opens a `reconciliation_window_days` (default 7) window recorded as a `late_reconciliation` event with the deadline. A completion whose `ended_at` is earlier than the recorded completion appends a `late_finish` event with that instant and the device, and never rewrites `ended_at`. **Implemented 2026-11-23.** |
+| `POST /api/ios/v1/workouts/{id}/complete` | Accepts `pending_devices`; a non-empty list opens a `reconciliation_window_days` (default 7) window recorded as a `late_reconciliation` event whose deadline is measured from when the server opens the window, not from `ended_at`. A completion whose `ended_at` is earlier than the recorded completion appends a `late_finish` event with that instant and the device, and never rewrites `ended_at`. A later or retried finish of an already-completed session is accepted idempotently for the same pairing (or a valid preserved header): it does not repeat materialisation, opens the window from `pending_devices`, records `late_finish` when earlier, and fills only missing `session_rpe`/`notes`/`productivity`; a different pairing keeps `409 workout_not_active`. **Implemented 2026-12-19.** |
 | `POST /api/ios/v1/workouts/{id}/form` | A rating may arrive after completion inside the open window and is written to both the draft and `session_form_rating`. **Implemented 2026-11-23.** |
 | `POST /api/ios/v1/workouts/{id}/update-set` | One correction event on the same `set_id`, so a correction keeps the set's identity instead of a remove-and-re-add; a late correction inside the window appends a superseding `clean_set` row, and one after a removal is `409 late_event_rejected`. **Implemented 2026-11-23.** |
 | `POST /api/ios/v1/workouts/{id}/remove-set` | A removal may arrive after completion inside the open window; it appends a `clean_set` tombstone (supersedes the row, itself voided) and refreshes the totals. A late correction of a removed set is `409 late_event_rejected`, preserved and never resurrected. **Implemented 2026-11-23.** |
@@ -793,10 +793,11 @@ parsing, like the existing TTLs.
 
 Canonical plan: [Preserving offline work across credential wipe](../plans/CREDENTIAL-WIPE-OFFLINE-WORK.md).
 
-- **Credential invalidation.** 401 (never 403) deletes the phone token, device identity, watch
-  link/session and authenticated read surfaces; the offline capture, outbox and mutation journal
-  are kept. 403 is a permission failure and preserves credentials and queued work. The watch
-  mirrors this: a 403 is not missing credentials and does not drop its ledger rows.
+- **Credential invalidation.** 401 and `403 device_revoked` delete the phone token, device
+  identity, watch link/session and authenticated read surfaces; the offline capture, outbox and
+  mutation journal are kept. Every other coded 403 is a permission failure and preserves
+  credentials and queued work. The watch mirrors this: 401 and `403 device_revoked` make it wipe
+  its token and keep its ledger rows; other 403s are permission refusals.
   Explicit Forget preserves the same local work; a separate explicit discard removes it.
 - **Preserved replay header.** An optional `X-Preserved-Pairing: <old phone pairing device id>`
   header on the existing start and workout-mutation routes names the superseded pairing that
@@ -813,6 +814,8 @@ Canonical plan: [Preserving offline work across credential wipe](../plans/CREDEN
   preserved pairing (including revoked watches) or from the caller's current pairing for a
   workout whose plan belongs to the preserved pairing. Cross-server work is never sent: the
   client quarantines work whose stored `server_id` differs from the new pairing.
+  Only the start and workout-mutation routes honour the header; other routes ignore it, so
+  clients must not attach it to prescription, HealthKit, illness or deload requests.
 - **Idempotency and provenance.** Receipts resolve across the current device, the preserved
   pairing and its watches; committed preserved operations store under both the current device
   and the preserved pairing so repeated re-pairings cannot duplicate. Beyond receipt retention,

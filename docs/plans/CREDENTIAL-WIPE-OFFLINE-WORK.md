@@ -11,7 +11,7 @@
 | ID | Decision |
 |---|---|
 | D1 | Preserve the offline store (journal, outbox, held watch operations) across 401, 403, explicit forget and re-pair; wipe only credentials and session identity. |
-| D2 | Treat 403 as a permission failure, never as credential death. Only 401 invalidates the credential. |
+| D2 | Treat `403 device_revoked` as credential death with the same preserved-work path; every other 403 is a permission failure. 401 also invalidates the credential. (Superseded the earlier ban on 403 invalidation, 2026-12-19 contract audit issue #40.) |
 | D3 | Explicit “Forget this device” also preserves offline work. Add an explicit “Discard offline work” action and warn when forgetting with unsynced work. Keep preserved work indefinitely until the owner discards it. |
 | D4 | Held is not server-acked. Model watch-held ownership separately from server commitment and never report held work as committed or synced. |
 | D5 | Cross-repository preserved replay (option A): the server accepts idempotent replay of preserved operations and plan starts from a superseded pairing of the same server/owner, with explicit provenance and rejection across servers/accounts. |
@@ -65,16 +65,16 @@ one is required (stop and request approval if so).
 
 ### 4.1 Credential invalidation, 403, forget and discard
 
-**Error classification.** Keep `.unauthorized` for 401 as the only credential-invalidating
-error. Give 403 a permission representation that preserves the server’s error message, code
-and fields (for example an enriched `.forbidden` case or mapping to the existing server-error
-envelope), with `isAuthenticationFailure == false` and a new permission predicate. Audit every
+**Error classification.** `401` and `403 device_revoked` are credential death and use the
+preservation path below. Every other coded 403 is a permission refusal: keep its server message,
+code and fields, `isAuthenticationFailure == false`, and a permission predicate. Audit every
 consumer: AppModel handlers and direct read callers, `WatchExecutionEngine`, `WatchPairing`,
-`WatchTodayController`, `LiveIntentDataProvider`, `IntelligenceTools`, and tests. A 403 stops
-the current action and surfaces the permission error; it does not clear credentials, change
+`WatchTodayController`, `LiveIntentDataProvider`, `IntelligenceTools`, and tests. A permission
+403 stops the current action and surfaces the error; it does not clear credentials, change
 phase to pairing, discard the journal or touch offline work. Watch 403s (`watch_read_only`,
 `not_phone`, `origin_not_in_pairing`) likewise must not report missing credentials or delete the
-watch ledger.
+watch ledger. A credential-death refusal keeps the queued operation pending so the preserved
+pass retries it after re-pairing.
 
 **Central credential invalidation.** Replace the scattered `forgetLocally` calls with one
 AppModel path for 401 (and the explicit forget path) that:
@@ -192,7 +192,7 @@ unaffected by the new server behaviour.
 | Routes | Existing start + workout mutation routes handle optional preserved-replay context. | Send preserved context only for preserved work; no new route required unless implementation finds one clearer. | Old clients make no header → old strict behaviour. Old servers ignore header → preserve conflict. | Server route tests; client replay tests. |
 | Request schema | Optional header naming old pairing; body unchanged. | Capture/journal store old pairing + server id; add header on preserved replay/continuation. | Body hashes/receipts remain stable; additive. | Server idempotency tests; client capture round-trip tests. |
 | Response schema | Unchanged. | Finish state stored locally; watch status keeps `finishAcknowledged` as committed and adds optional fields only if needed. | Old watch/phone decode optional fields as absent; old records decode legacy boolean. | Watch handoff/status round-trip tests. |
-| Error contract | New additive preserved-pairing error code; existing expiry/superseded/conflict codes remain. | 403 becomes a permission error carrying server message/code/fields; only 401 invalidates credentials. | Old client still treats 403 as auth failure until updated (known old-client behaviour); new client works with old server 403 status. | Client API error tests; server error tests. |
+| Error contract | New additive preserved-pairing error code and `device_revoked` code; existing expiry/superseded/conflict codes remain. | 403 carries server message/code/fields; `device_revoked` invalidates credentials, every other coded 403 is a permission error; 401 invalidates. | Old client still treats 403 as auth failure until updated (known old-client behaviour); new client works with old server 403 status. | Client API error tests; server error tests. |
 | Authentication | Header cannot replace bearer auth or watch read-only restrictions; revoked tokens rejected. | Wipe only token/device/watch link/session; keep capture/journal; discard is explicit. | No retained credential; preserved work inert until authorized re-pair. | 401/403 per read/mutation; forget/discard tests. |
 | Offline replay | Accept preserved origin/plan pairing; receipts resolved across preserved lineage; domain idempotency covers old receipts. | Preserve outbox/journal indefinitely; ownership stamping; quarantine on different server id; restore after re-pair. | Old server strict reject stays a conflict; same-server re-pair syncs; different-server work quarantined. | New fault-matrix row; server replay tests; journal retention tests. |
 
