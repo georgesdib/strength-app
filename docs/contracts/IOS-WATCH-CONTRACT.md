@@ -238,6 +238,14 @@ of the extraction.
 - Minting is **identity-idempotent**, not receipt-idempotent: a lost response produces a new
   epoch and device, and the previous watch token is revoked. There is never a second active watch
   and no plaintext token is stored for replay. Mint is rate-limited per phone.
+- **Planned (not yet implemented): receipt-idempotent minting.** Minting accepts an optional
+  `Idempotency-Key` through the existing receipt machinery. With a key, a retry replays the
+  original `201` response — same device, epoch and token — instead of revoking the just-minted
+  watch and minting another; the same key with a different body is `409 idempotency_conflict`.
+  Because that response carries the watch token, its receipt is retained only for a short bounded
+  window (`watch_mint_receipt_retention_seconds`, default 3600), not the standard receipt
+  retention, and the receipt and its plaintext token are removed when the window lapses. Without
+  a key, minting keeps the identity-idempotent behaviour above. Mint is rate-limited per phone.
 - The tracked server config enables minting (`watch_enabled: true`). The code default stays
   `false`, so a missing or malformed config still fails closed.
 - The phone mints when no active watch exists, when the watch reports missing credentials, or when
@@ -742,7 +750,7 @@ editable throughout.
 
 | Route | Change |
 |---|---|
-| `POST /api/ios/v1/devices/watch` | New. Phone-authenticated; revokes the previous watch, mints a new epoch, returns the token once. |
+| `POST /api/ios/v1/devices/watch` | New. Phone-authenticated; revokes the previous watch, mints a new epoch, returns the token once. Optional `Idempotency-Key`: a retry with the same key and body replays the original `201` (same device, epoch and token) for a short bounded receipt window instead of revoking and re-minting; without a key each call replaces as before. **Planned, not yet implemented.** |
 | `GET /api/ios/v1/devices` | New. Lists devices with kind, label, epoch, created/last-seen/revoked. |
 | `DELETE /api/ios/v1/devices/{device_id}` | New. Revokes the watch from phone or itself. Revoking a phone also revokes its active child watch and returns `revoked_watch_ids`. |
 | `POST /api/ios/v1/prescriptions` | No execution target. Issues one plan for the pairing (the phone and its active watch); a request from either device supersedes the pairing's previous live plan. |
