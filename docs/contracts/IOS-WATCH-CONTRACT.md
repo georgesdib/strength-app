@@ -224,7 +224,8 @@ of the extraction.
 - The phone calls `POST /api/ios/v1/devices/watch` with `{"label":"Watch"}`. In one
   transaction the server revokes the parent's active watch (if any), inserts the new device with
   `credential_epoch = max(prior epochs for the parent, 0) + 1`, and returns
-  `{device_id, label, epoch, token}` once; only the digest is stored.
+  `{device_id, label, epoch, token}` once; the device row stores only the digest. The optional
+  keyed receipt that allows a lost response to be replayed is described below.
 - **Superseded 2026-11-23 (S5):** replacing a watch no longer retires the pairing's live plan;
   the plan belongs to the pairing and the new watch reads it through its parent phone. There is no
   target column and no "requested for Apple Watch" state. The historical paragraph below is retained
@@ -235,9 +236,17 @@ of the extraction.
   phone (which resolves the plan by requester) and the watch (which resolves it by target) could
   disagree about the same row — "requested for Apple Watch" on the phone, "No workout for Apple
   Watch" on the watch, for a workout that already existed.
-- Minting is **identity-idempotent**, not receipt-idempotent: a lost response produces a new
-  epoch and device, and the previous watch token is revoked. There is never a second active watch
-  and no plaintext token is stored for replay. Mint is rate-limited per phone.
+- Minting accepts an optional `Idempotency-Key` through the existing receipt machinery. With a
+  key, a retry replays the original `201` response — same device, epoch and token — instead of
+  revoking the just-minted watch and minting another; the same key with a different body is
+  `409 idempotency_conflict`. Because that response carries the watch token, its receipt is
+  retained only for a short bounded window (`watch_mint_receipt_retention_seconds`, default
+  3600), not the standard receipt retention, and expired receipts — including that plaintext
+  token — are pruned before they can replay and on authenticated requests. Without a key,
+  minting remains **identity-idempotent**: a lost response produces a new epoch and device, and
+  the previous watch token is revoked. There is never a second active watch. Mint is rate-limited
+  per phone. The phone sends a stable key for one mint attempt across retries and relaunches and
+  clears it when the credential is adopted. **Implemented 2026-12-19.**
 - The tracked server config enables minting (`watch_enabled: true`). The code default stays
   `false`, so a missing or malformed config still fails closed.
 - The phone mints when no active watch exists, when the watch reports missing credentials, or when
@@ -742,7 +751,7 @@ editable throughout.
 
 | Route | Change |
 |---|---|
-| `POST /api/ios/v1/devices/watch` | New. Phone-authenticated; revokes the previous watch, mints a new epoch, returns the token once. |
+| `POST /api/ios/v1/devices/watch` | New. Phone-authenticated; revokes the previous watch, mints a new epoch, returns the token once. Optional `Idempotency-Key`: a retry with the same key and body replays the original `201` (same device, epoch and token) for a short bounded receipt window instead of revoking and re-minting; without a key each call replaces as before. **Implemented 2026-12-19 on the server; the phone sends the stable key.** |
 | `GET /api/ios/v1/devices` | New. Lists devices with kind, label, epoch, created/last-seen/revoked. |
 | `DELETE /api/ios/v1/devices/{device_id}` | New. Revokes the watch from phone or itself. Revoking a phone also revokes its active child watch and returns `revoked_watch_ids`. |
 | `POST /api/ios/v1/prescriptions` | No execution target. Issues one plan for the pairing (the phone and its active watch); a request from either device supersedes the pairing's previous live plan. |
