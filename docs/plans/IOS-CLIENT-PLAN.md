@@ -84,6 +84,7 @@ HealthKit readiness (Phase 3A) and offline capture (Phase 4) were not first-rele
 - **No duplicate methodology.** Swift may validate form presentation (required fields, sensible number formatting), but the server repeats all domain validation. It must not reproduce training calculations.
 - **No AI training decisions.** Apple Intelligence or any LLM may not generate/alter readiness scores, prescriptions, loads, RIR, exercise selections, form/rubric ratings, or other training decisions.
 - **Keep existing clients compatible.** Add a versioned facade incrementally; do not change existing unversioned routes in a way that breaks the web UI or CLI.
+- **iPhone and Apple Watch only.** The iOS app targets iPhone and the embedded watch app targets watchOS; iPad and visionOS are not targets and no iPad adaptation work is planned.
 - **Local-first, not cloud-dependent.** The normal product path is the owner's local server. No public endpoint, account, remote database, analytics, telemetry, or third-party exporter is required. There is no Apple cloud model: PCC was withdrawn (INT-4c), and the only optional external AI call is the owner-selected DeepSeek chat path.
 - **No transport-security claim.** The first release speaks plain HTTP on the owner's trusted home LAN and does not terminate TLS. LAN traffic, including the per-device credential, is unencrypted; the deployment assumes a trusted network and no public exposure. TLS is a separate decision if that threat model changes.
 - **HealthKit is opt-in and read-only.** It is a measurement source, not a training authority. Preserve source, date/time, units and coverage. Python applies only its already documented readiness rules.
@@ -392,7 +393,7 @@ on boundaries and per-stage acceptance.
 1. **6.0 StrengthCore extraction (iOS first) — complete 2026-11-10.** S1 models, S2 API client,
    S3 journal/Keychain/offline capture and S4 session reducer are in the package; the iPhone app is
    the adapter. Parity was proved per stage. Acceptance: the existing iPhone tests stayed green,
-   five reducer tests were added (107 total at 6.0; 184 today with 6.2b/6.2c coverage), no view
+   five reducer tests were added (107 total at 6.0; 184 at 6.2c; 985 at 2026-12-19), no view
    changed, and the package builds for iOS 27.0 and watchOS 27.0. S5 (the watch target) is 6.2a.
 2. **6.1 Server contract — complete 2026-11-10.** `0058_watch_companion.sql` adds watch kind,
    parent, monotonic `credential_epoch`, the one-active-watch index, `target_device_id` and
