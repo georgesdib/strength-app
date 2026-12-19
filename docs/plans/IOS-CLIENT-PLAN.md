@@ -393,8 +393,9 @@ on boundaries and per-stage acceptance.
 1. **6.0 StrengthCore extraction (iOS first) — complete 2026-11-10.** S1 models, S2 API client,
    S3 journal/Keychain/offline capture and S4 session reducer are in the package; the iPhone app is
    the adapter. Parity was proved per stage. Acceptance: the existing iPhone tests stayed green,
-   five reducer tests were added (107 total at 6.0; 184 at 6.2c; 997 at 2026-12-19), no view
-   changed, and the package builds for iOS 27.0 and watchOS 27.0. S5 (the watch target) is 6.2a.
+   five reducer tests were added (107 total at 6.0; 184 at 6.2c; 997 after #15; 1062 after #31),
+   no view changed, and the package builds for iOS 27.0 and watchOS 27.0. S5 (the watch target) is
+   6.2a.
 2. **6.1 Server contract — complete 2026-11-10.** `0058_watch_companion.sql` adds watch kind,
    parent, monotonic `credential_epoch`, the one-active-watch index, `target_device_id` and
    `execution_target` on issued plans, and owner/revision/activity on workouts. Mint/list/revoke,
