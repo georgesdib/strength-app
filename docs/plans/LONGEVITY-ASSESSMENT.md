@@ -187,6 +187,7 @@ be unregistered. No schema, no migration, no stored data to unwind.
   The readiness surface it referenced is retired, and the Phase 5A gate closed without Phase 5B
   on 2026-12-18.
 - A strength-preservation verdict still needs numeric gates; the Phase 5A gate closed without
-  validating the monitoring metrics (LIM-61).
+  validating the monitoring metrics (LIM-61, accepted 2026-12-19; monitoring stays provisional and
+  descriptive only).
 - No open longevity product question remains: `Q14` closed with `DEC-LONGEVITY-03`; the Phase 5A
   evidence gate (`Q30`) closed on 2026-12-18 and is indexed in the monitoring register.
