@@ -1,8 +1,9 @@
 # Preserving offline work across credential wipe — implementation plan
 
 > **Canonical location:** this file, portfolio repository. It is a cross-repository plan.
-> **Status:** **Implemented and automatically verified 2026-12-19.** Owner-approved and
-> implemented across the portfolio docs, the server and the iOS/watch client; evidence is in §8.
+> **Status:** **Implemented and automatically verified 2026-12-19; physical-device pass
+> owner-confirmed 2026-12-19.** Owner-approved and implemented across the portfolio docs, the
+> server and the iOS/watch client; evidence is in §8.
 
 **Owner:** the athlete. **Branch:** `development` in all three repositories.
 
@@ -254,8 +255,9 @@ as errors (zero compiler warnings; only the known AppIntents metadata notice) an
 with 4 known simulator skips and 0 failures, including the new
 `OfflineCredentialWipeTests`, the updated held-finish/watch tests and the new fault-matrix rows
 `testHeldAckCredentialWipeAndRePairSyncsOnce` and `testHeldAckExplicitForgetAndRePairSyncsOnce`.
-Portfolio Markdown link and docs-taxonomy checks passed. Automated simulator verification only:
-no physical iPhone/Apple Watch pass is claimed by this record.
+Portfolio Markdown link and docs-taxonomy checks passed. The owner confirmed the physical
+iPhone/Apple Watch pass on 2026-12-19; no itemised per-scenario device results were recorded,
+and the automated simulator evidence above remains the per-scenario verification.
 
 ## 9. Change control
 
