@@ -411,12 +411,18 @@ capabilities distinguish the phase:
 
 ```json
 {"readiness": true, "readiness_write": true, "prescription": true,
- "workout_write": true, "healthkit": false, "offline": false,
+ "workout_write": true, "healthkit": false, "offline": true,
  "receipt_retention_days": 30, "reconciliation_window_days": 7}
 ```
 
 - `readiness` remains the read capability. `readiness_write`, `prescription` and
   `workout_write` are false when `mutations_enabled` is false in `config/ios.v1.yaml`.
+- `offline` advertises that the server accepts the unified offline execution contract
+  (durable capture replay, merge and reconciliation); it is not server reachability and
+  follows `mutations_enabled` like the other write capabilities. A client that captures
+  offline may use it to know replay is supported, but must not gate local capture on it:
+  the field is only readable while the server is reachable, and cold-start capture must
+  work with no cached bootstrap.
 - The client shows write UI only when the corresponding capability is true; otherwise it remains a
   read-only client with a clear server-disabled message. Do not infer capability from the app build.
 - `receipt_retention_days` and `reconciliation_window_days` are additive numeric capabilities
