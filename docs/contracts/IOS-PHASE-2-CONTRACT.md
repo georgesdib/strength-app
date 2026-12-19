@@ -411,7 +411,7 @@ capabilities distinguish the phase:
 
 | status | code | use |
 |---|---|---|
-| 400 | `validation_failed` / `unknown_field` / `idempotency_key_required` / `idempotency_key_invalid` / `session_rpe_required` | request validation |
+| 400 | `validation_failed` / `unknown_field` / `idempotency_key_required` / `idempotency_key_invalid` / `session_rpe_required` / `set_index_conflict` | request validation; a set-identity collision is the stable `set_index_conflict` code |
 | 401 | `authentication_required` | missing/unknown token |
 | 403 | `device_revoked` | revoked device |
 | 404 | `plan_not_found` / `workout_not_found` / `not_found` | unknown resource/route |
@@ -421,6 +421,9 @@ capabilities distinguish the phase:
 | 503 | `ios_mutations_disabled` | server rollback switch |
 
 - The client branches only on `code`; it shows `error` for the copy and `fields` inline.
+- A set-identity collision (same exercise/index with a different payload) is
+  `400 set_index_conflict`; clients accept the legacy `400 validation_failed` envelope whose
+  message starts with `set_index_conflict` during the upgrade window.
 - `details` may contain a workout id, readiness status/basis, or deload/drop reason. It never
   contains paths, stack traces, tokens or codes.
 - 5xx remains a generic body; details stay in the server log.

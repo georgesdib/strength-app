@@ -1293,3 +1293,10 @@ Neither lost a set or a workout; both sat outside the tests the ODroid added.
   the server refuses a repeated id *inside* one batch (`409 event_conflict`) while accepting it
   across requests. Merging now skips ids already pending for that workout, so the retry lands
   once. Test: `testARetriedCompletionIsNotQueuedTwiceInOneBatch`.
+
+**Issue #34 error-code correction (2026-12-19).** The iOS sets endpoint now returns the
+set-identity collision as `400 set_index_conflict` (the stable code) with the long-standing
+message text unchanged. The watch accepts that code and the legacy `400 validation_failed`
+envelope whose message starts with `set_index_conflict` while either side upgrades. This changes
+only the set-identity error code; the O3 late-execution-change conflict above remains a
+`validation_failed` refusal.
