@@ -624,7 +624,12 @@ acknowledged; without a mapping it sends none. Payloads stay minimal: `set_index
 
 ### 12.2 Finish protocol
 
-1. Persist a finish intent: `{endedAt, sRPE, effort, hkState: pending, serverAcked: false}`.
+1. Persist a finish intent with `deliveryState: pending | phoneHeld | serverCommitted` (the
+   legacy `serverAcked` boolean is still decoded/encoded for older builds and is true only when
+   `deliveryState == serverCommitted`). A phone-held accepted acknowledgement records
+   `phoneHeld`, not a server commit; the watch removes its ledger row because the phone owns it,
+   shows the finish as locally finished but waiting to sync, and never reports it as saved or
+   synced until a server-committed acknowledgement or authoritative completed snapshot arrives.
 2. End collection at `ended_at` and call `finishWorkout` on the live builder.
 3. On success, persist `hkState: saved`. On failure, leave `pending` and retry on the next
    launch/foreground.
@@ -767,6 +772,37 @@ owner decision on 2026-11-23. Canonical statement:
 `watch_enabled` (tracked `true`; the code default remains `false` so a missing or malformed config fails closed; gates device minting), and
 `issued_plan_ttl_seconds` becomes 14400. All are validated with closed ranges and fail-closed
 parsing, like the existing TTLs.
+
+### 14.2 Preserved replay across credential invalidation (in force 2026-12-19)
+
+Canonical plan: [Preserving offline work across credential wipe](../plans/CREDENTIAL-WIPE-OFFLINE-WORK.md).
+
+- **Credential invalidation.** 401 (never 403) deletes the phone token, device identity, watch
+  link/session and authenticated read surfaces; the offline capture, outbox and mutation journal
+  are kept. 403 is a permission failure and preserves credentials and queued work. The watch
+  mirrors this: a 403 is not missing credentials and does not drop its ledger rows.
+  Explicit Forget preserves the same local work; a separate explicit discard removes it.
+- **Preserved replay header.** An optional `X-Preserved-Pairing: <old phone pairing device id>`
+  header on the existing start and workout-mutation routes names the superseded pairing that
+  owns preserved work. It is outside the JSON body, so request hashes and operation ids stay
+  unchanged. Requests without the header keep every strict pairing/origin rule. The header is
+  not a credential: normal bearer auth and mutation capability are still required, and watch
+  read-only restrictions are unchanged.
+- **Validation.** The old pairing must be a phone device in this server's `ios_device` table
+  (revoked allowed); an unknown or watch id is `400 preserved_pairing_unknown`. A plan start may
+  name an old plan when the header matches that plan's pairing and the plan is not expired and
+  is either unconsumed or adopted for the same execution; supersession is accepted only when
+  caused solely by revoking its own pairing, while newer-plan supersession and expiry keep
+  `plan_superseded`/`plan_expired`. Execution writes accept `origin_device_id` from the
+  preserved pairing (including revoked watches) or from the caller's current pairing for a
+  workout whose plan belongs to the preserved pairing. Cross-server work is never sent: the
+  client quarantines work whose stored `server_id` differs from the new pairing.
+- **Idempotency and provenance.** Receipts resolve across the current device, the preserved
+  pairing and its watches; committed preserved operations store under both the current device
+  and the preserved pairing so repeated re-pairings cannot duplicate. Beyond receipt retention,
+  start adoption, exact set replay and finish replay provide domain idempotency. The original
+  plan pairing and set origin stay recorded; the current device is the owner/committer, and
+  the server logs an audit line for each preserved replay.
 
 ## 15. Data model
 

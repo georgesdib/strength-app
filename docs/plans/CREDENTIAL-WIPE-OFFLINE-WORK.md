@@ -1,8 +1,8 @@
 # Preserving offline work across credential wipe — implementation plan
 
 > **Canonical location:** this file, portfolio repository. It is a cross-repository plan.
-> **Status:** **Draft for owner approval, 2026-12-19.** No code has been changed. Do not start
-> implementation until the owner approves this plan.
+> **Status:** **Implemented and automatically verified 2026-12-19.** Owner-approved and
+> implemented across the portfolio docs, the server and the iOS/watch client; evidence is in §8.
 
 **Owner:** the athlete. **Branch:** `development` in all three repositories.
 
@@ -15,19 +15,20 @@
 | D3 | Explicit “Forget this device” also preserves offline work. Add an explicit “Discard offline work” action and warn when forgetting with unsynced work. Keep preserved work indefinitely until the owner discards it. |
 | D4 | Held is not server-acked. Model watch-held ownership separately from server commitment and never report held work as committed or synced. |
 | D5 | Cross-repository preserved replay (option A): the server accepts idempotent replay of preserved operations and plan starts from a superseded pairing of the same server/owner, with explicit provenance and rejection across servers/accounts. |
-| D6 | Capture without a live session is **deferred** to [Offline capture without a live session](OFFLINE-CAPTURE-WITHOUT-SESSION.md). It is not part of this plan. |
+| D6 | Capture without a live session is **included** (owner added it 2026-12-19): while unpaired or revoked the athlete may continue a preserved active workout and start from a still-valid cached server-issued plan. Expired, superseded or unstarted work is kept, explained to the owner and offered only explicit discard; the client never invents plan content or asks the server to create a workout retroactively. |
 
 ## 2. Scope and non-goals
 
 **In scope:** client preservation across credential invalidation and explicit forget; the 401/403
 split across phone, watch and intents; explicit discard and ownership/quarantine; the watch
 held-versus-committed finish semantics; the server preserved-replay contract and idempotency
-across pairings; the new fault-matrix row; affected shared contracts and component docs.
+across pairings; capture without a live session; the new fault-matrix row; affected shared
+contracts and component docs.
 
-**Out of scope:** allowing new capture with no live session (D6); retaining old credentials or
-tokens; a multi-account server model; retroactive workout creation for expired or superseded
-plans; changing the client’s training-policy authority; schema migrations unless implementation
-proves one is required (stop and request approval if so).
+**Out of scope:** retaining old credentials or tokens; a multi-account server model; retroactive
+workout creation for expired or superseded plans (D6 explicitly chooses discard, not recovery);
+changing the client’s training-policy authority; schema migrations unless implementation proves
+one is required (stop and request approval if so).
 
 ## 3. Verified starting behaviour
 
@@ -245,6 +246,16 @@ unaffected by the new server behaviour.
 3. Shared contracts and component docs updated; deferred plan linked; acceptance records honest
    about what was simulated versus device-verified.
 4. No migration, no retained credentials, no changes to training-policy authority.
+
+**Verification 2026-12-19.** Server: `bash check.sh full` passed 2,901 tests (including the new
+`tests/test_ios_preserved_replay.py`, 8 tests), and the fast lane passed ruff plus its mapped
+tests. Client: `scripts/ci.sh` built both `StrengthWatch` and `StrengthApp` schemes with warnings
+as errors (zero compiler warnings; only the known AppIntents metadata notice) and ran 962 tests
+with 4 known simulator skips and 0 failures, including the new
+`OfflineCredentialWipeTests`, the updated held-finish/watch tests and the new fault-matrix rows
+`testHeldAckCredentialWipeAndRePairSyncsOnce` and `testHeldAckExplicitForgetAndRePairSyncsOnce`.
+Portfolio Markdown link and docs-taxonomy checks passed. Automated simulator verification only:
+no physical iPhone/Apple Watch pass is claimed by this record.
 
 ## 9. Change control
 

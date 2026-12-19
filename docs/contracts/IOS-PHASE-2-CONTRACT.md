@@ -591,6 +591,8 @@ capabilities distinguish the phase:
   pairing code, an issued plan secret or a receipt in UserDefaults/logs.
 - No analytics, telemetry, crash reporting, third-party endpoint or Internet fallback.
 - “Forget this device” remains local-only; server revocation remains CLI-only.
+   It clears credentials and session identity only; captured offline work and the journal stay
+   until an explicit discard and can sync after re-pairing the same server.
 
 ## 11. CLI and parity
 

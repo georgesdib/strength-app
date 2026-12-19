@@ -197,7 +197,8 @@ Output is plain text; no secrets beyond the freshly printed code.
   workout summary or "no active workout"; pull to refresh.
 - **History:** paginated sessions from `/history`, load more, empty and error states.
 - **Settings:** server URL, device id and label, "Forget this device" (deletes the local token and
-  returns to pairing; it does not revoke server-side in Phase 1), app version, re-pair instructions.
+  returns to pairing; it does not revoke server-side in Phase 1 and preserves local offline work
+  until an explicit discard), app version, re-pair instructions.
 
 No **Progress** screen in Phase 1: `GET /progress` is server-only and tested server-side. A
 Progress UI is deferred to Phase 2 and must not be added under this contract.
@@ -212,13 +213,19 @@ No prescription, workout, readiness entry, review, HealthKit or offline UI in Ph
 - Server URL in UserDefaults (not secret). The token never goes to UserDefaults, files, logs or
   crash reports.
 - Uninstall/reinstall may keep the Keychain item; pairing again replaces it.
+- Credential invalidation (HTTP 401) and explicit Forget delete only the token, device identity,
+  watch link/session and authenticated read surfaces. Local offline capture and the mutation
+  journal are kept and are not replayed until a same-server pairing is authorised again.
+  HTTP 403 is a permission failure: it never deletes the credential, watch link or captured work.
 
 ### 7.3 Networking
 
 - One `IOSAPIClient`: base URL validation (http/https, host required), `Authorization: Bearer`,
   `Content-Type: application/json` on POST, 10-second request timeout, strict decoding.
-- `401`/`403` clear the paired state and show pairing; other 4xx show the server message; 5xx
-  show a generic failure.
+- Only `401` clears the paired state and shows pairing while preserving offline work. `403` is a
+  permission failure: credentials and local work remain, and the server's message is shown; the
+  client returns to pairing only after an explicit Forget or a 401. Other 4xx show the server
+  message; 5xx show a generic failure.
 - GET retries only for transient network errors, bounded; no mutation retries (there are none).
 - No cookie storage, no redirects outside the paired origin (scheme, host and port), no background
   transfers. The redirect guard compares scheme, host and effective port, so a cross-port or
@@ -281,11 +288,14 @@ The default `pytest` suite, `tests/test_docs_manifest.py`, `tests/test_docs_cons
    token.
 2. The token authorises `bootstrap`, `today`, `history` and `progress`; no token is required
    by any existing route and none breaks.
-3. An unpaired or revoked device is rejected (401/403) and the app returns to pairing.
+3. An unpaired or revoked device is rejected with 401 (credential invalid; the app returns to
+   pairing while preserving offline work). A 403 permission refusal is surfaced without deleting
+   the credential or returning to pairing.
 4. Expired, used and over-attempted codes are rejected; a used code cannot create a second device.
 5. On the iPhone 18 Pro simulator, the app pairs against the locally-run server on `127.0.0.1`,
    shows today's date/readiness and a history page, and keeps the token across relaunch.
-6. "Forget this device" clears the Keychain token; re-pairing works.
+6. "Forget this device" clears the Keychain token and preserves offline capture/journal until an
+   explicit discard; re-pairing the same server works and replays preserved work.
 7. No token or code appears in logs, error bodies or the Logs page.
 8. The full default suite, docs tests and `ruff` pass; existing web/CLI behaviour is unchanged.
 

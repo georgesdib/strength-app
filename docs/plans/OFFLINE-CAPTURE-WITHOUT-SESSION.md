@@ -4,11 +4,10 @@
 > credential-wipe fix and is not in force. No work package should start without owner
 > approval of the decisions in §3.
 
-**Status:** **Deferred 2026-12-19**, recorded for later during the credential-wipe review.
-No implementation started. The immediate credential-wipe fix — preserve the offline store
-across 401/403 and explicit forget/re-pair, treat 403 as a permission failure, and separate
-held from server-committed watch finishes — does not include this work. This plan exists so
-the capture-while-unpaired requirement and its cross-repository blocker are not lost.
+**Status:** **Folded into the credential-wipe fix 2026-12-19.** The owner added capture without
+a live session to [Preserving offline work across credential wipe](CREDENTIAL-WIPE-OFFLINE-WORK.md)
+after this deferred plan was recorded. The decisions below were taken and the work is
+implemented there; this document is retained as the scoped decision record.
 
 **Owner:** the athlete. **Branch:** `development` in all three repositories.
 
@@ -23,9 +22,9 @@ workout UI while the app is in `.pairing`, the device identity written into loca
 and the server's rules for accepting work created under a prior pairing. This plan records
 those pieces and the server question that currently blocks “sync afterwards”.
 
-The in-scope preservation fix and the server preserved-replay rule are planned separately in
+The in-scope preservation fix and the server preserved-replay rule are planned in
 [Preserving offline work across credential wipe](CREDENTIAL-WIPE-OFFLINE-WORK.md). This plan
-still owns capture without a live session, which that plan does not include.
+records the capture-without-session decisions that were folded into that plan.
 
 ## 2. Verified constraints (2026-12-19)
 
@@ -91,11 +90,11 @@ work), rather than making credential invalidation the deletion event.
 
 | ID | Decision | Recommendation | Owner decision |
 |---|---|---|---|
-| D1 | Capture scope while unpaired: continue the preserved active workout only, or also start from a still-valid cached issued plan? | Both; never start without a server-issued plan. | |
-| D2 | Cross-pairing replay policy: (A) server accepts idempotent replay of preserved operations from a superseded pairing of the same server/owner, with explicit provenance and a plan-lineage rule; (B) client restamps origin to the new device, losing provenance unless the contract adds an original-origin field; (C) preserve the old watch/pairing identity across phone re-pair, changing the revocation model. | A, with a narrowly defined same-server/owner proof and audit trail; not C. | |
-| D3 | Expired, superseded, or never-committed work: preserve and surface it locally as a conflict, or add a server recovery path that retroactively creates a workout? | Preserve and surface locally; no automatic retroactive creation unless explicitly chosen. | |
-| D4 | Identity stamping, retention and discard: how long preserved work is kept, and what the user sees when forgetting with unsynced work or pairing a different server/account? | Stamp server/owner; quarantine on mismatch; explicit discard; prompt on forget. Retention period to be decided. | |
-| D5 | Watch re-pair interaction: may the phone sync held watch operations before the watch is re-paired? | Decide together with D2; the phone outbox owns them after a held ack. | |
+| D1 | Capture scope while unpaired: continue the preserved active workout only, or also start from a still-valid cached issued plan? | Both; never start without a server-issued plan. | Both (owner, 2026-12-19). |
+| D2 | Cross-pairing replay policy: (A) server accepts idempotent replay of preserved operations from a superseded pairing of the same server/owner, with explicit provenance and a plan-lineage rule; (B) client restamps origin to the new device, losing provenance unless the contract adds an original-origin field; (C) preserve the old watch/pairing identity across phone re-pair, changing the revocation model. | A, with a narrowly defined same-server/owner proof and audit trail; not C. | A (owner approved option A earlier, 2026-12-19). |
+| D3 | Expired, superseded, or never-committed work: preserve and surface it locally as a conflict, or add a server recovery path that retroactively creates a workout? | Preserve and surface locally; no automatic retroactive creation unless explicitly chosen. | Tell the owner and offer the only valid option, explicit discard; no retroactive server creation (owner, 2026-12-19). |
+| D4 | Identity stamping, retention and discard: how long preserved work is kept, and what the user sees when forgetting with unsynced work or pairing a different server/account? | Stamp server/owner; quarantine on mismatch; explicit discard; prompt on forget. Retention period to be decided. | Stamp server/owner; quarantine on mismatch; explicit discard; prompt on forget; indefinite retention until explicit discard (owner, 2026-12-19). |
+| D5 | Watch re-pair interaction: may the phone sync held watch operations before the watch is re-paired? | Decide together with D2; the phone outbox owns them after a held ack. | The phone syncs held watch operations after the phone re-pairs; the watch reconciles when it re-pairs/connects (implemented under the main plan). |
 
 ## 4. Draft work packages (blocked until §3 is decided)
 
