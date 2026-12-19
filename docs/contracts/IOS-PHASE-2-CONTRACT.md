@@ -434,7 +434,7 @@ capabilities distinguish the phase:
 | 409 | `readiness_required` / `confirmation_required` / `workout_active` / `workout_not_active` / `idempotency_conflict` | resolvable conflict |
 | 410 | `plan_expired` / `plan_superseded` / `plan_consumed` | issued plan no longer usable |
 | 411/413/415 | existing | body handling unchanged |
-| 503 | `ios_mutations_disabled` | server rollback switch |
+| 503 | `ios_mutations_disabled` / `database_busy` | server rollback switch; SQLite lock contention is retryable with `Retry-After` and `retry_after_ms` |
 
 - The client branches only on `code`; it shows `error` for the copy and `fields` inline.
 - A set-identity collision (same exercise/index with a different payload) is
@@ -442,7 +442,9 @@ capabilities distinguish the phase:
   message starts with `set_index_conflict` during the upgrade window.
 - `details` may contain a workout id, readiness status/basis, or deload/drop reason. It never
   contains paths, stack traces, tokens or codes.
-- 5xx remains a generic body; details stay in the server log.
+- 5xx other than the coded `503 database_busy` remains a generic body; details stay in the
+  server log. `503 database_busy` is retryable: keep the operation pending and retry after
+  `retry_after_ms`/`Retry-After`.
 
 ## 6. Idempotency and retry rules
 
@@ -580,7 +582,8 @@ capabilities distinguish the phase:
   other coded 403s stay permission refusals. Unknown 4xx journal failures stay visible conflicts
   rather than being deleted. Map `400` fields inline; map `409` by `code`
   (readiness/confirmation/active/idempotency); map `410` plans to “expired/used”; map
-  `503` to “server has iOS writes disabled”; 5xx stays generic.
+  `503 ios_mutations_disabled` to “server has iOS writes disabled”; `503 database_busy` is a
+  retryable busy response, not a write-capability failure; other 5xx stay generic.
 - Gate all Phase 2 write UI on `bootstrap.capabilities`. If the server is older or the flag is
   false, remain read-only with a clear message.
 - Keep the Phase 1 redirect hardening: no redirect outside the paired origin (scheme, host,

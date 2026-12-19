@@ -809,10 +809,11 @@ Canonical plan: [Preserving offline work across credential wipe](../plans/CREDEN
   its token and keep its ledger rows; other 403s are permission refusals.
   Explicit Forget preserves the same local work; a separate explicit discard removes it.
 - **Preserved replay header.** An optional `X-Preserved-Pairing: <old phone pairing device id>`
-  header on the existing start and workout-mutation routes names the superseded pairing that
-  owns preserved work. It is outside the JSON body, so request hashes and operation ids stay
-  unchanged. Requests without the header keep every strict pairing/origin rule. The header is
-  not a credential: normal bearer auth and mutation capability are still required, and watch
+  header on the preserved-work mutation routes (start, workout mutations, prescriptions,
+  HealthKit, illness and deload) names the superseded pairing that owns preserved work. It is
+  outside the JSON body, so request hashes and operation ids stay unchanged.
+  Requests without the header keep every strict pairing/origin rule. The header is not a
+  credential: normal bearer auth and mutation capability are still required, and watch
   read-only restrictions are unchanged.
 - **Validation.** The old pairing must be a phone device in this server's `ios_device` table
   (revoked allowed); an unknown or watch id is `400 preserved_pairing_unknown`. A plan start may
@@ -823,8 +824,10 @@ Canonical plan: [Preserving offline work across credential wipe](../plans/CREDEN
   preserved pairing (including revoked watches) or from the caller's current pairing for a
   workout whose plan belongs to the preserved pairing. Cross-server work is never sent: the
   client quarantines work whose stored `server_id` differs from the new pairing.
-  Only the start and workout-mutation routes honour the header; other routes ignore it, so
-  clients must not attach it to prescription, HealthKit, illness or deload requests.
+  Those preserved-work mutation routes all honour and validate the header; none silently
+  ignores it. Watch minting stays exempt, and device revocation does not use preserved replay.
+  Existing clients that send it only on start and workout mutations remain compatible; clients
+  may extend preserved replay to the other routes without a server change.
 - **Idempotency and provenance.** Receipts resolve across the current device, the preserved
   pairing and its watches; committed preserved operations store under both the current device
   and the preserved pairing so repeated re-pairings cannot duplicate. Beyond receipt retention,
