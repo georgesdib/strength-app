@@ -13,7 +13,9 @@ non-secret local configuration overlays, a consistent SQLite snapshot of each li
 database directly below a repository's 'data/' directory, raw exports and local
 'private/' data. It excludes virtualenvs, caches, build output, logs, stale
 database copies and local secrets. The archive contains health data and private
-local state; it is written mode 600 but this script does not encrypt it.
+local state; plaintext archives are written mode 600. Passing --encrypt-recipient
+with --gpg-home writes a GPG public-key encrypted archive instead of a plaintext
+one, and --keep N prunes older archives this tool created after a verified backup.
 
 Use --source-only for a code, documentation and configuration backup that also
 excludes databases, raw exports, 'private/' data, local configuration overlays,
@@ -30,6 +32,7 @@ import os
 import re
 import shutil
 import sqlite3
+import subprocess
 import sys
 import tarfile
 import tempfile
@@ -55,14 +58,21 @@ Git history, consistent SQLite snapshots, raw exports, private/ data):
 Choose the backup directory:
   python3 scripts/backup_app.py /path/to/backups
 
+Encrypt with GPG public-key encryption (only the public key is needed on this host):
+  python3 scripts/backup_app.py --encrypt-recipient <key-id> --gpg-home <gnupg-home>
+
+Keep only the newest N archives after a successful verified backup (0 disables pruning):
+  python3 scripts/backup_app.py --keep 4
+
 Source-only backup (no databases, raw exports, private data, local config overlays
 or local secrets):
   python3 scripts/backup_app.py --source-only /path/to/backups
 
 Default destination: ../<checkout-name>-backups (outside the repository).
-Output: <checkout-name>-YYYYmmdd-HHMMSS.tar.gz plus .sha256, both mode 600.
+Output: <checkout-name>-YYYYmmdd-HHMMSS.tar.gz (or .tar.gz.gpg) plus .sha256, both
+mode 600. Pruning only touches archives this tool creates and their checksums.
 
-Restore outline:
+Restore outline (plaintext):
   mkdir -p ~/restore
   tar -xzf <checkout-name>-*.tar.gz -C ~/restore
   cd ~/restore/<checkout-name>
@@ -70,9 +80,15 @@ Restore outline:
   cd strength-training-app
   python3 -m venv .venv && .venv/bin/pip install -e .
 
-Full archives contain health data and private local state and are NOT encrypted by
-this script. Local secrets are excluded; store the archive encrypted and restrict
-access.
+Restore outline (encrypted; run on the machine holding the private key):
+  cd <backup-directory>
+  sha256sum -c <checkout-name>-*.tar.gz.gpg.sha256
+  gpg --decrypt <checkout-name>-*.tar.gz.gpg | tar -xzf - -C ~/restore
+
+Full archives contain health data and private local state. A plaintext archive is
+NOT encrypted; the scheduled backup passes a GPG public key whose private key is
+kept off this host. Local secrets are excluded; store archives with the same care
+and restrict access.
 """
 
 
@@ -239,6 +255,111 @@ def _sha256(path: Path) -> str:
     return digest.hexdigest()
 
 
+def _non_negative_int(value: str) -> int:
+    """Parse a non-negative integer command-line value."""
+    try:
+        number = int(value)
+    except ValueError as error:
+        raise argparse.ArgumentTypeError(f"expected a non-negative integer, got {value!r}") from error
+    if number < 0:
+        raise argparse.ArgumentTypeError(f"expected a non-negative integer, got {value!r}")
+    return number
+
+
+def _gpg_command(gpg_home: Path | None) -> list[str]:
+    """Return the base gpg command, using a dedicated home when supplied."""
+    binary = shutil.which("gpg")
+    if binary is None:
+        raise RuntimeError("gpg was not found on PATH; install GnuPG to encrypt backups")
+    command = [binary, "--batch", "--no-tty", "--quiet"]
+    if gpg_home is not None:
+        command.extend(["--homedir", str(gpg_home)])
+    return command
+
+
+def _gpg_failure(action: str, completed: subprocess.CompletedProcess[str]) -> str:
+    """Return a concise error message for a failed gpg invocation."""
+    lines = (completed.stderr or "").strip().splitlines()
+    detail = lines[-1] if lines else f"exit status {completed.returncode}"
+    return f"{action}: {detail}"
+
+
+def _recipient_exists(recipient: str, gpg_home: Path | None) -> bool:
+    """Return whether the recipient key exists in the selected GnuPG home."""
+    result = subprocess.run(
+        [*_gpg_command(gpg_home), "--list-keys", recipient],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    return result.returncode == 0
+
+
+def _encrypt_file(source: Path, destination: Path, recipient: str, gpg_home: Path | None) -> None:
+    """Encrypt *source* to *destination* for the public-key *recipient*."""
+    command = [
+        *_gpg_command(gpg_home),
+        "--yes",
+        "--trust-model", "always",
+        "--compress-algo", "none",
+        "--recipient", recipient,
+        "--output", str(destination),
+        "--encrypt", str(source),
+    ]
+    result = subprocess.run(command, capture_output=True, text=True, check=False)
+    if result.returncode != 0:
+        raise RuntimeError(_gpg_failure("gpg encryption failed", result))
+
+
+def _verify_ciphertext(archive: Path, gpg_home: Path | None) -> None:
+    """Confirm *archive* is a valid OpenPGP public-key encrypted message."""
+    result = subprocess.run(
+        [*_gpg_command(gpg_home), "--list-packets", str(archive)],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    # With only the public key gpg cannot decrypt the inner packets and exits non-zero
+    # after printing the outer public-key packet; the marker is what this check needs.
+    if ":pubkey enc packet:" not in result.stdout:
+        raise RuntimeError(_gpg_failure("encrypted archive verification failed", result))
+
+
+def _verify_tar(archive: Path) -> int:
+    """Read every member of the gzip tar archive and return the member count."""
+    try:
+        with tarfile.open(archive, "r:gz") as tar:
+            return sum(1 for _ in tar)
+    except (OSError, tarfile.TarError) as error:
+        raise RuntimeError(f"archive verification failed: {error}") from error
+
+
+def _archive_pattern(root_name: str) -> re.Pattern[str]:
+    """Match archive names this tool produces, plaintext or encrypted."""
+    return re.compile(rf"^{re.escape(root_name)}-\d{{8}}-\d{{6}}\.tar\.gz(?:\.gpg)?$")
+
+
+def _prune_archives(destination: Path, root_name: str, keep: int, protect: str) -> tuple[Path, ...]:
+    """Delete archives older than the newest *keep*, never deleting *protect*."""
+    pattern = _archive_pattern(root_name)
+    candidates = sorted(
+        (path for path in destination.iterdir() if path.is_file() and pattern.fullmatch(path.name)),
+        key=lambda path: path.name,
+        reverse=True,
+    )
+    retained = {path.name for path in candidates[:keep]} | {protect}
+    pruned: list[Path] = []
+    for path in candidates:
+        if path.name in retained:
+            continue
+        checksum = path.with_suffix(path.suffix + ".sha256")
+        path.unlink()
+        if checksum.exists():
+            checksum.unlink()
+        pruned.append(path)
+    return tuple(pruned)
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         description="Create a restorable whole-portfolio Strength App archive.",
@@ -258,7 +379,36 @@ def main(argv: list[str] | None = None) -> int:
             "secrets and local SQLite indexes"
         ),
     )
+    parser.add_argument(
+        "--encrypt-recipient",
+        metavar="KEY",
+        help="Encrypt the archive to this GnuPG public-key recipient (key id or fingerprint)",
+    )
+    parser.add_argument(
+        "--gpg-home",
+        metavar="DIR",
+        help="GnuPG home containing the recipient public key (default: the user keyring)",
+    )
+    parser.add_argument(
+        "--keep",
+        type=_non_negative_int,
+        metavar="N",
+        default=None,
+        help=(
+            "After a successful verified backup, keep only the newest N archives this tool "
+            "created (0 disables pruning; default: no pruning)"
+        ),
+    )
     args = parser.parse_args(argv)
+
+    if args.gpg_home is not None and not args.encrypt_recipient:
+        print("error: --gpg-home requires --encrypt-recipient", file=sys.stderr)
+        return 2
+    encrypting = bool(args.encrypt_recipient)
+    gpg_home = Path(args.gpg_home).expanduser().resolve() if args.gpg_home else None
+    if gpg_home is not None and not gpg_home.is_dir():
+        print(f"error: GnuPG home does not exist or is not a directory: {gpg_home}", file=sys.stderr)
+        return 2
 
     destination = (
         Path(args.destination).expanduser().resolve()
@@ -292,10 +442,23 @@ def main(argv: list[str] | None = None) -> int:
             )
             return 2
 
+    if encrypting:
+        try:
+            if not _recipient_exists(args.encrypt_recipient, gpg_home):
+                print(
+                    f"error: GnuPG recipient key not found: {args.encrypt_recipient}",
+                    file=sys.stderr,
+                )
+                return 2
+        except RuntimeError as error:
+            print(f"error: {error}", file=sys.stderr)
+            return 2
+
     roots = repository_roots(ROOT)
     destination.mkdir(parents=True, exist_ok=True, mode=0o700)
     stamp = time.strftime("%Y%m%d-%H%M%S")
-    archive = destination / f"{ROOT.name}-{stamp}.tar.gz"
+    archive_suffix = ".tar.gz.gpg" if encrypting else ".tar.gz"
+    archive = destination / f"{ROOT.name}-{stamp}{archive_suffix}"
     checksum = archive.with_suffix(archive.suffix + ".sha256")
 
     try:
@@ -310,11 +473,18 @@ def main(argv: list[str] | None = None) -> int:
             snapshots = _snapshot_databases(staging, args.source_only, roots)
             # Write the archive beside the staging copy first so a failed run never leaves a
             # partial archive in the backup directory.
-            written = Path(temporary) / archive.name
-            with tarfile.open(written, "w:gz") as tar:
+            plaintext = Path(temporary) / f"{ROOT.name}-{stamp}.tar.gz"
+            with tarfile.open(plaintext, "w:gz") as tar:
                 tar.add(staging, arcname=ROOT.name)
-            shutil.move(written, archive)
-    except RuntimeError as error:
+            _verify_tar(plaintext)
+            payload = plaintext
+            if encrypting:
+                ciphertext = Path(temporary) / f"{plaintext.name}.gpg"
+                _encrypt_file(plaintext, ciphertext, args.encrypt_recipient, gpg_home)
+                _verify_ciphertext(ciphertext, gpg_home)
+                payload = ciphertext
+            shutil.move(payload, archive)
+    except (RuntimeError, OSError) as error:
         print(f"error: {error}", file=sys.stderr)
         return 1
 
@@ -322,6 +492,14 @@ def main(argv: list[str] | None = None) -> int:
     digest = _sha256(archive)
     checksum.write_text(f"{digest}  {archive.name}\n", encoding="utf-8")
     os.chmod(checksum, 0o600)
+
+    pruned: tuple[Path, ...] = ()
+    if args.keep:
+        try:
+            pruned = _prune_archives(destination, ROOT.name, args.keep, archive.name)
+        except OSError as error:
+            print(f"error: backup was written but pruning failed: {error}", file=sys.stderr)
+            return 1
 
     size_mb = archive.stat().st_size / (1024 * 1024)
     print(f"Scope:    {', '.join(repository.name for repository in roots)}")
@@ -338,11 +516,21 @@ def main(argv: list[str] | None = None) -> int:
         )
     else:
         print(
-            "Mode:     full (contains health data and private local state; local secrets "
-            "excluded; store encrypted)"
+            "Mode:     full (contains health data and private local state; local secrets excluded)"
         )
         if not snapshots:
             print("Note:     no live SQLite database was found below data/; snapshot skipped")
+    if encrypting:
+        print(f"Crypto:   GPG public-key encrypted for {args.encrypt_recipient}")
+    else:
+        print("Crypto:   none (archive is NOT encrypted)")
+    if args.keep is not None:
+        if args.keep:
+            print(f"Retain:   newest {args.keep} archive(s) kept")
+        else:
+            print("Retain:   pruning disabled")
+    if pruned:
+        print(f"Pruned:   {', '.join(path.name for path in pruned)}")
     return 0
 
 
