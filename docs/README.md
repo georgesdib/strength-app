@@ -22,7 +22,7 @@ Placement rules:
 3. A document lives in one place. Compatibility pointers are the only permitted duplicates, they must stay short, and they must say they are not authoritative.
 4. Repository ownership is orthogonal to the shelf. Cross-repository content belongs here; Python implementation content belongs in `strength-training-app`; Swift/Xcode content belongs in `StrengthApp`. See [documentation architecture and ownership](DOCUMENTATION.md).
 
-Placement is enforced: [`tests/test_docs_taxonomy.py`](../tests/test_docs_taxonomy.py) fails when a document is added outside a shelf directory, and each component repository runs its own equivalent check.
+Placement is enforced: [`tests/test_docs_taxonomy.py`](../tests/test_docs_taxonomy.py) fails when a document is added outside a shelf directory, and each component repository runs its own equivalent check. The portfolio CI workflow runs that test and the Markdown link check on pushes and pull requests to `main` and `development`.
 
 ## User guides
 
@@ -54,7 +54,7 @@ The portfolio keeps no end-user guide of its own. Guides live next to the surfac
 - [Whole-repository backup](operations/BACKUP.md) — one archive of the portfolio, backend and iOS repositories, with consistent database snapshots and secret exclusion.
 - [Combined documentation PDF](operations/DOCUMENTATION-PDF.md) — build one repository-labelled PDF from the portfolio, backend and iOS documentation.
 - [Generated API reference](operations/API-DOCS.md) — one browsable site built from the Python docstrings (Sphinx) and the Swift DocC catalogs (DocC), assembled by [`scripts/build-docs.sh`](../scripts/build-docs.sh).
-- Cross-repository tooling: [`scripts/backup_app.py`](../scripts/backup_app.py), [`scripts/docs_pdf.py`](../scripts/docs_pdf.py), [`scripts/build-docs.sh`](../scripts/build-docs.sh), [`scripts/check-doc-headings.sh`](../scripts/check-doc-headings.sh).
+- Cross-repository tooling: [`scripts/backup_app.py`](../scripts/backup_app.py), [`scripts/docs_pdf.py`](../scripts/docs_pdf.py), [`scripts/build-docs.sh`](../scripts/build-docs.sh), [`scripts/check-doc-headings.sh`](../scripts/check-doc-headings.sh), [`scripts/check_markdown_links.py`](../scripts/check_markdown_links.py).
 - Component runbooks: backend [production deployment](https://github.com/georgesdib/strength-training-app/blob/development/docs/operations/PRODUCTION-DEPLOYMENT.md), [MCP deployment](https://github.com/georgesdib/strength-training-app/blob/development/docs/operations/INTELLIGENCE-DEPLOYMENT.md), [releasing and CI](https://github.com/georgesdib/strength-training-app/blob/development/docs/operations/RELEASING.md); iPhone [signing](https://github.com/georgesdib/StrengthApp/blob/development/docs/operations/SIGNING.md).
 
 ## Plans and follow-ups

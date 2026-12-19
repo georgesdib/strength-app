@@ -399,7 +399,7 @@ web UI, does not import `web`, and does not need the UI to be running.
   `initialize` handshake, added `server/discover`, made the modern path stateless, and moved
   server-to-client requests into multi-round-trip results. A modern request is a self-contained POST,
   so horizontal scaling needs no sticky routing; a legacy client does, until it is not used.
-- **SDK: the official Python SDK `mcp` 2.x** (`MCPServer`, formerly `FastMCP`). Python 3.11+ is
+- **SDK: the official Python SDK `mcp` 2.x** (`MCPServer`, formerly `FastMCP`). Python 3.13+ is
   already required. Pin `mcp>=2,<3` in a new optional dependency group so the coached runtime and
   existing deployments are unaffected until the extra is installed.
 - **Transport: Streamable HTTP**, one `/mcp` endpoint, `json_response=True` for the read-only tool
