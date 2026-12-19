@@ -577,6 +577,34 @@ only platform services and views. The package must not import SwiftUI, UIKit, Wa
 or WatchConnectivity (contract §6); platform differences are injected, not branched with
 `#if os()`.
 
+### AppModel offline/sync coordinator decomposition (A1c, #22)
+
+**Status:** complete 2026-12-19. This is a separate axis from the S1–S4 `StrengthCore`
+extraction above and does not reopen it. The offline/sync cluster was moved out of `AppModel`
+behind coordinator hosts while `AppModel` remains the `ObservableObject` facade and state
+owner:
+
+- `CredentialCoordinator` — credential revocation, explicit/401 forget/restore ordering and
+  journal preservation.
+- `OfflineCaptureCoordinator` — sole AppModel-side `OfflineCaptureStore` owner, synchronous
+  initial load, capture mirror, recovery/conflict state and store transactions.
+- `PendingMutationCoordinator` — pending-mutation journal, mutation presentation state and
+  local-first queue entry points.
+- `WatchHandoffCoordinator` — durable watch handoff receiver, outbox provenance/quarantine,
+  watch status reconciliation and execution push.
+- `OfflineReplayCoordinator` — per-operation replay, acknowledgement, add-set renumbering,
+  abandon settlement and failure/conflict policy.
+- `OfflineDrainCoordinator` — serialized drain scheduling/ordering, start binding, bounded
+  retry and retry/discard actions.
+
+The observation and store-ownership decision record is
+[APPMODEL-COORDINATORS.md](https://github.com/georgesdib/StrengthApp/blob/development/docs/technical/APPMODEL-COORDINATORS.md);
+the current ownership table is in
+[OFFLINE-EXECUTION.md](https://github.com/georgesdib/StrengthApp/blob/development/docs/technical/OFFLINE-EXECUTION.md).
+The client AppModel structural guard (`scripts/check-appmodel-budget.sh`, self-tested and run
+by `scripts/ci.sh`) pins the reduced facade budgets; the decision record and ownership table
+record the landed slices and parity evidence, not this plan.
+
 ## 9. Tests and quality gates
 
 Prioritize server contract/domain tests; keep UI tests focused and robust. Add coverage with each phase, not speculative tests for unimplemented features.

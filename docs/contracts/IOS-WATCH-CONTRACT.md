@@ -186,6 +186,13 @@ Each stage is a separate, reviewable change; the iPhone suite must be green at e
    deployment target, Info.plist and CI job belongs to 6.2, where credentials and plan fetch give
    it a purpose. It is not part of the 6.0 core extraction.
 
+**Note (2026-12-19).** S4's session-reducer extraction is complete and changed no view. The
+separate A1c decomposition (#22) later moved the offline/sync coordinator cluster out of
+`AppModel` behind coordinator hosts without changing the session-reducer contract or this
+contract; `AppModel` still remains the `ObservableObject` facade and state host. Current
+coordinator ownership is recorded in the [iOS client plan](../plans/IOS-CLIENT-PLAN.md) and the
+[client decision record](https://github.com/georgesdib/StrengthApp/blob/development/docs/technical/APPMODEL-COORDINATORS.md).
+
 ### 6.4 Acceptance
 
 - Every stage: the existing iPhone unit suite passes with the same test count (tests may move, not
