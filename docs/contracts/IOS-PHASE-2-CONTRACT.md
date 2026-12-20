@@ -46,6 +46,7 @@ work. They are marked inline and left in place so the accepted Phase 2 record st
 | §5.2 synchronous issue response | [`IOS-R7-CONTRACT.md`](https://github.com/georgesdib/strength-app/blob/main/docs/contracts/IOS-R7-CONTRACT.md) §4.1: 202 plus a polled `plans/current` |
 | §8.2 "persist the normal prescription at issue" | [`IOS-R7-CONTRACT.md`](https://github.com/georgesdib/strength-app/blob/main/docs/contracts/IOS-R7-CONTRACT.md) §8: persist at start |
 | §9 "no plan editing, exercise swap, set-count change" | [`IOS-R8-CONTRACT.md`](https://github.com/georgesdib/strength-app/blob/main/docs/contracts/IOS-R8-CONTRACT.md) |
+| issued-plan TTL (`issued_plan_ttl_seconds`) clauses | [`IOS-R7-CONTRACT.md`](https://github.com/georgesdib/strength-app/blob/main/docs/contracts/IOS-R7-CONTRACT.md) 2026-12-20 amendment: TTL retired, Europe/London expiry, daily pre-generation and fingerprint invalidation |
 
 R7 is implemented (2026-11-08): the async issue route, `GET /api/ios/v1/plans/current`, the
 bounded dispatcher and start-time prescription persistence are current behaviour. R8 is approved

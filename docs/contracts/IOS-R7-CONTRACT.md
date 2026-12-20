@@ -12,6 +12,53 @@
 start-transaction prescription are on `development`. §17 records where the implementation differs
 from the plan below; everything else here is current behaviour.
 
+## 2026-12-20 amendment — daily pre-generation, London expiry and plan invalidation
+
+Phase 1 of strength-app#5. This amendment supersedes the fixed ready-plan lifetime (§3 config and
+two-lifetimes table, §6 deadline narrative, §11 publish rule, §14 decision 1) and extends §4.2,
+§4.3, §4.4 and §7 as follows. Everything not named here is unchanged.
+
+- **Pre-generation.** At 02:00 Europe/London a systemd timer (explicit timezone in `OnCalendar`,
+  `Persistent=true` for missed-run catch-up later the same London day) runs the server's internal
+  ensure operation for each active phone pairing. It queues through the same server-owned default
+  request path the app uses (absent settings: `session_type=auto`, `minimum_session=false`),
+  stores a normal issued-plan row (`plan_origin='pregenerated'`, migration `0096`) and builds it
+  through the existing queue. The plan is served by the existing `GET /api/ios/v1/plans/current`;
+  the next launch/foreground sees it with no POST. No fake HTTP auth is involved, and POST keeps
+  its meaning — always a request for a new plan, never a cache hit on the pre-generated one.
+- **A valid plan is kept.** Ensure creates a plan only when no valid live plan exists for the
+  pairing: a valid queued/building/ready plan (including one requested before 02:00) is never
+  duplicated or overwritten, and a plan already consumed today is not replaced. Catch-up only
+  ever ensures the current Europe/London date; it never creates a past date's plan and never
+  regenerates a plan invalidated later in the day.
+- **Confirmations are never answered for the athlete.** If illness, a scheduled deload or a drop
+  confirmation needs a decision, pre-generation skips that pairing and the ordinary request flow
+  presents the question. No plan is queued in that case.
+- **Expiry.** Every iOS-issued plan stays startable until the later of `ready_at + 1h` and 22:00
+  Europe/London on its `for_date`, stored as UTC in `plan_expires_at`. A plan pre-generated at
+  02:00 therefore lasts the day; a plan that becomes ready late in the evening keeps a full hour
+  even past midnight, so `for_date` may be yesterday at start (the bind window already allows
+  today/yesterday, now judged in Europe/London). Plan dates are Europe/London dates.
+  `issued_plan_ttl_seconds` is retired: it had no non-iOS consumer, a stale key in
+  `config/ios.v1.yaml` is ignored on load and rejected on save, and the client keeps no local TTL
+  beyond consuming `plan_expires_at` (phone cache, watch cache and countdown alike).
+- **Validity fingerprint.** Each issued plan stores a fingerprint (migration `0096`) of the
+  effective plan-affecting inputs for its `for_date`: the resolved settings registry except
+  `cardio.*` (cardio-metrics display only), the volume budget, the athlete-profile plan fields,
+  the parsed config/catalogue documents the build reads, and a generator-version constant that is
+  bumped when generator/rules code changes output in a way the documents cannot express. A
+  settings save effective for a live plan's date supersedes that plan when the fingerprint
+  changed; `plans/current` reads and live starts compare it too. Invalidation supersedes, never
+  deletes, and never regenerates: GET returns `none` and a live start returns
+  `410 plan_superseded` (`details.reason='plan_invalidated'`) until the athlete requests a new
+  plan. A future-effective or no-op save leaves today's plan alone. Post-issue history, readiness
+  and logging today's workout do not invalidate; the start-time constraint veto
+  (`409 plan_not_executable`) is unchanged. Preserved replay and an offline start recorded well
+  before sync are exempt from the start comparison so captured training is not orphaned; the
+  offline-conflict policy remains Phase 2. Ready rows issued before `0096` carry no fingerprint and are
+  superseded on first comparison; a queued legacy row still builds from current inputs and is
+  stamped at publish.
+
 ## 2026-11-19 amendment — tri-state intent, frozen plan and execution view
 
 The [resolver prescription structure plan](../plans/RESOLVER-PRESCRIPTION-STRUCTURE.md) changes this
@@ -177,7 +224,7 @@ CREATE TABLE ios_issued_plan_new (
     error_message           TEXT,                   -- owner-safe copy; no paths or traces
     error_details_json      TEXT,                   -- structured recovery facts; NULL when none (0090)
     request_expires_at      TEXT NOT NULL,          -- created_at + plan_request_ttl_seconds
-    plan_expires_at         TEXT,                   -- ready_at + issued_plan_ttl_seconds; NULL until ready
+    plan_expires_at         TEXT,                   -- later of ready_at + 1h and 22:00 Europe/London on for_date (2026-12-20 amendment); NULL until ready
                                                     -- status='skipped' = never built (superseded or
                                                     -- expired while queued); error_code says which
     consumed_at             TEXT,                   -- set atomically with workout creation
@@ -200,7 +247,7 @@ Config additions in `config/ios.v1.yaml` (committed, no secrets):
 
 ```yaml
 plan_request_ttl_seconds: 900    # queued/building lifetime; 60-3600
-issued_plan_ttl_seconds: 14400   # ready-plan lifetime; 60-86400
+# issued_plan_ttl_seconds retired 2026-12-20: ready-plan lifetime is the Europe/London rule
 ```
 
 **Two lifetimes, two columns, deliberately separate.** The Phase 2 table had one `expires_at`,
@@ -210,16 +257,16 @@ time:
 | deadline | column | set when | value | what it bounds |
 |---|---|---|---|---|
 | build deadline | `request_expires_at` | at insert | `created_at + plan_request_ttl_seconds` (15 min) | how long a request may sit `queued` or `building` before it is a failure |
-| startable deadline | `plan_expires_at` | at publish | `ready_at + issued_plan_ttl_seconds` (default 14 400 s = 4 h, §14 decision 1) | how long a **ready** preview may be started |
+| startable deadline | `plan_expires_at` | at publish | later of `ready_at + 1h` and 22:00 Europe/London on `for_date` (2026-12-20 amendment; supersedes §14 decision 1) | how long a **ready** preview may be started |
 
-The clock does not stop when the build finishes: publishing a plan starts a fresh 4 hours.
-Expiry is checked against whichever deadline applies to the current status, so a plan built in
-40 s and left alone expires 4 hours after it became ready — not 15 minutes after it was
-requested.
+Expiry is checked against whichever deadline applies to the current status. Under the
+2026-12-20 amendment a plan ready at 09:00:45 for today expires at 22:00 Europe/London today,
+and one ready at 23:30 expires at 00:30 tomorrow — the one-hour floor runs past midnight.
 
-Worked example: Request workout at 09:00 → `request_expires_at` 09:15 → plan ready 09:00:45 →
-`plan_expires_at` 13:00:45. Reopening the app at 09:40 shows the plan and Start works. Reopening at
-13:10 shows no plan and Today returns to "Request workout".
+Worked example: the 02:00 pre-generation queues today's plan → ready 02:00:45 →
+`plan_expires_at` 22:00 Europe/London. Opening the app at 09:40 or 18:00 shows the plan and
+Start works. A settings change effective today supersedes it; `plans/current` then reports
+`none` until the athlete requests a new plan.
 
 ### 3.1 Legacy data mapping — what the rebuild does to existing rows
 
@@ -441,6 +488,10 @@ override it.
 - A row that was `skipped` (never built) is never the live row from the client's point of view:
   superseded rows fail the liveness filter, and expired rows fail the deadline check, so both
   present as `none`. The `skipped` status exists for the database and the tests, not the UI.
+- A pre-generated plan (2026-12-20 amendment) is an ordinary live row here: launch/foreground
+  sees it ready with no POST. A plan whose validity fingerprint no longer matches the effective
+  settings/config/generator inputs is superseded by this read and reported as `none`, without
+  regenerating anything.
 - Read-only; no idempotency key; a missed poll is harmless.
 
 ### 4.3 `POST /api/ios/v1/workouts` — start persists the prescription
@@ -611,19 +662,22 @@ Reconciliation, on every launch and every foreground activation:
   detection still applies. R7 adds no second timer and no second recovery path.
 - Because `elapsed_seconds` is server-computed, closing the app for two minutes and reopening shows
   the true age of the request; a plan that became ready while the app was closed is simply `ready`.
-- The plan deadline keeps working while the app is away. `plan_expires_at` is 4 hours after the
-  plan became ready, so:
-  - returning 20 minutes later → the plan is there and Start works;
-  - returning 3 hours later → still there;
-  - returning **four hours later** → the plan has expired: `plans/current` reports `none`, Today
-    falls back to "request workout", and the Start action is unavailable. The row is not deleted —
-    `plan_json` is retained until pruning and the row is auditable — but it can no longer start a
-    workout, because a prescription hours old may describe a session the owner no longer wants,
-    a readiness state that has changed, or sets already done on the web.
-  - The client never offers Start on an expired plan; it refreshes and asks for a new one.
+- The plan deadline keeps working while the app is away. Since the 2026-12-20 amendment
+  `plan_expires_at` is the later of `ready_at + 1h` and 22:00 Europe/London on `for_date`, so a
+  plan pre-generated at 02:00 is still there in the evening, and a late-evening plan may still
+  start past midnight. Past the deadline `plans/current` reports `none`, Today falls back to
+  "request workout", and Start is unavailable; the row is not deleted and stays auditable. A
+  plan-affecting settings change supersedes the plan the same way, without regenerating it.
+  - The client never offers Start on an expired or invalidated plan; it refreshes and asks for a
+    new one. The phone cache, watch cache and countdown follow the server stamp; there is no
+    client-side TTL.
 
 ## 7. Invalidation
 
+- Since the 2026-12-20 amendment the server also invalidates: a plan-affecting
+  settings/config/generator change supersedes the live plan (fingerprint comparison on settings
+  save, on `plans/current` and on live start) without deleting the row or regenerating a plan.
+  GET then returns `none` until the athlete requests one.
 - Changing any setting and tapping Request workout always issues a **new** `POST` with a new
   idempotency key. The server supersedes the previous live row unconditionally, including one that
   is `queued` or `building`.
@@ -865,7 +919,9 @@ Settled by the owner on 2026-11-08:
 
 Closed on 2026-11-17:
 
-1. **Ready-plan lifetime is configuration, not an open decision.** `issued_plan_ttl_seconds`
+1. **Ready-plan lifetime is configuration, not an open decision.** *(Superseded 2026-12-20:
+   `issued_plan_ttl_seconds` is retired; the lifetime is the later of `ready_at + 1h` and 22:00
+   Europe/London on `for_date`. See the 2026-12-20 amendment.)* `issued_plan_ttl_seconds`
    defaults to **14400 s (4 hours)** in `config/ios.v1.yaml`, is validated to 60–86400 s and is
    editable from the web Settings panel. The earlier "keep 60 minutes and observe" recommendation
    is obsolete; an expired plan is still harmless because the app simply requests another.
