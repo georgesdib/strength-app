@@ -185,6 +185,14 @@ conflict and reverts the local note to the last acknowledged value. Confirmed no
 in `StrengthApp/exercise-notes.json` and in the exercise reference bundle; note writes use no
 training decision, set, prescription or session record. Last successful write wins.
 
+**Recorded-activity HealthKit uploads (2026-12-20).** The incremental HealthKit activity sync
+(`healthkit/workouts`, `healthkit/samples`) is cursor-driven and each item is idempotent on its
+HealthKit UUID, so those uploads bypass the bounded pending-mutation journal rather than using it as
+a retry queue. They are retried from the saved cursor. A legacy `healthkitActivity` journal entry
+is discarded during journal recovery, and a HealthKit sync clears superseded activity and
+bodyweight entries before starting; a full journal from other writes therefore cannot block
+HealthKit sync. No server route or training rule changes.
+
 ## 7. Client states
 
 The active workout shows:
