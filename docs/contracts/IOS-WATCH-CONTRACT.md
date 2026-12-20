@@ -120,7 +120,7 @@ execution. See the [offline execution reliability plan](../plans/OFFLINE-EXECUTI
 | D2 | Plan fetch requires the server (or a cached plan); start works offline from the cached plan, and logging and finish work offline and replay. Execution writes commit through the phone. |
 | D3 | **Amended 2026-11-23.** Both devices of the pairing may log sets, rate form and finish a session, subject to the merge rules; the phone declares execution substitutions/additions. Ownership is provenance only. |
 | D4 | iOS and watchOS share a `StrengthCore` Swift package; views stay per-platform. |
-| D5 | `issued_plan_ttl_seconds` becomes 14400 (4h). The same-server-date rule is unchanged, so a plan still cannot cross midnight. |
+| D5 | `issued_plan_ttl_seconds` becomes 14400 (4h). The same-server-date rule is unchanged, so a plan still cannot cross midnight. **Superseded 2026-12-20** (strength-app#5): the TTL is retired; a ready plan stays startable until the later of `ready_at + 1h` and 22:00 Europe/London on `for_date`, so a late-evening plan may cross midnight. See the R7 contract's 2026-12-20 amendment. |
 | D6 | Idle warning at 3h without activity; automatic abandonment at 24h. Sets are preserved. |
 | D7 | Heart rate is displayed; zones are not. Each device that saves a workout writes it once; duplicates are accepted (D11). |
 | D8 | The watch never computes training numbers; it displays server values and sends user input. |
@@ -380,10 +380,16 @@ of the extraction.
 
 ## 8. Plan availability and start
 
-- `issued_plan_ttl_seconds` changes from 3600 to 14400 in `config/ios.v1.yaml`; validation
-  already allows 60–86400. This is a start window, not a workout lifetime.
-- The server-date rule stays: a plan whose `for_date` is not today returns `410 plan_expired`.
-  Late-night sessions regenerate rather than extend.
+- *(Superseded 2026-12-20, strength-app#5.)* `issued_plan_ttl_seconds` changes from 3600 to
+  14400 in `config/ios.v1.yaml`; validation already allows 60–86400. This is a start window, not
+  a workout lifetime. The TTL is now retired: `plan_expires_at` is the later of `ready_at + 1h`
+  and 22:00 Europe/London on `for_date`, and the watch cache follows that stamp with no local
+  TTL. A plan pre-generated at 02:00 Europe/London is the pairing's plan for the day on both
+  devices; a settings/config/generator change supersedes it without regenerating, and the next
+  `plans/current` read on either device reports `none`.
+- The server-date rule stays in Europe/London terms: `for_date` may be today or yesterday at
+  start (the past-midnight hour), judged by the recorded start against the plan's own window;
+  older returns `410 plan_expired`.
 - The plan request carries no target. The plan is scoped to the pairing — the phone that
   requested it, or the phone that minted the requesting watch — and `GET /api/ios/v1/plans/current`
   resolves it for either device of that pairing. Either non-revoked device may start it; there is
@@ -795,8 +801,9 @@ owner decision on 2026-11-23. Canonical statement:
 
 `config/ios.v1.yaml` gains `idle_warn_seconds` (10800), `idle_abandon_seconds` (86400) and
 `watch_enabled` (tracked `true`; the code default remains `false` so a missing or malformed config fails closed; gates device minting), and
-`issued_plan_ttl_seconds` becomes 14400. All are validated with closed ranges and fail-closed
-parsing, like the existing TTLs.
+`issued_plan_ttl_seconds` becomes 14400 *(retired 2026-12-20; a stale key is ignored on load
+and rejected on save)*. All are validated with closed ranges and fail-closed parsing, like the
+existing TTLs.
 
 ### 14.2 Preserved replay across credential invalidation (in force 2026-12-19)
 
@@ -998,7 +1005,8 @@ retained as the Phase 6.7 acceptance record. Current offline execution acceptanc
 ## 20. Rollback
 
 - Set `watch_enabled: false` and stop minting watch devices; the watch app becomes unusable and
-  the phone is unaffected. Revert `issued_plan_ttl_seconds` and the idle keys.
+  the phone is unaffected. Revert the idle keys (`issued_plan_ttl_seconds` was retired
+  2026-12-20 and needs no revert).
 - Drop migration 0058 with its paired rollback row if the feature is abandoned before data depends
   on it. Ownership enforcement is inert for rows with `owner_device_id IS NULL`.
 - Each `StrengthCore` stage is independently revertible; reverting S1–S4 restores the app to its
