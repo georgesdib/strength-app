@@ -10,7 +10,10 @@ testing owner-confirmed on 2026-11-25
 2026-11-23. The 2026-12-13 gap audit reopened the §1 objective: three during-workout behaviours
 still reach for the server. §22 followed with P6, P0–P4, P3b and P0c implemented and the post-P5
 fixes in place; the owner closed §22 on 2026-12-18 and waived its remaining physical-device pass,
-so this document is closed.
+so this document is closed. The connected mixed-device scenario was later physically validated on
+2026-12-20 under the offline execution reliability plan
+([record 21](https://github.com/georgesdib/StrengthApp/blob/development/docs/acceptance/device/21-offline-execution-reliability.md));
+the rest of the §22 physical-device checklist remains unrun and waived.
 **Gate:** §1–§21 are the WP0 record required by `AGENTS.md` before the refactor and record what
 was built and why. §22 is a WP0-style record for the follow-up and carries its own owner gate.
 **Owner decisions are recorded in §4.** The contract amendments in §13 are applied; the watch contract §14.1 is the canonical statement.
@@ -664,8 +667,9 @@ unless explicitly requested.
 ## 22. Follow-up: offline gaps and the execution-package plan (audit 2026-12-13)
 
 **Status: closed by owner decision 2026-12-18; the §16 physical-device pass was waived and not
-run.** P6, P0–P4 and P3b are implemented or verified, P5 close-out and the post-P5 review and drain
-fixes are done, and P0c including its delta phase is implemented on both sides. The
+run, except that the connected mixed-device scenario was physically validated 2026-12-20.** P6,
+P0–P4 and P3b are implemented or verified, P5 close-out and the post-P5 review and drain fixes are
+done, and P0c including its delta phase is implemented on both sides. The
 [client acceptance checklist](https://github.com/georgesdib/StrengthApp/blob/development/docs/acceptance/device/14-offline-execution.md)
 §22 follow-up remains an unrun checklist; the owner closed §22 without it. This section began as a
 WP0-style record for a read-only audit and now carries the delivered package. It changes nothing in
@@ -677,7 +681,10 @@ submodule pointer moves with it.
 durable watch-to-phone handoff and a single local-first write path. It is now closed: WP1/WP2,
 WP3, WP4 and WP5 are applied and WP6 was owner-confirmed closed on 2026-12-18; the client closure
 record carries no itemised device scenario results. The §22 physical-device pass was not run; the
-owner closed §22 by decision on 2026-12-18 with that pass waived.
+owner closed §22 by decision on 2026-12-18 with that pass waived. On 2026-12-20 the owner completed
+a real mixed iPhone + Apple Watch workout and physically validated the connected mixed-device
+scenario; record 21 records the session evidence. The rest of the §22 physical-device checklist
+remains unrun and waived.
 
 **Summary.** The original plan closed the offline **continuity** machinery: device-independent
 start, the client ledger with the phone as sole committer, never-reject merge, the load catalogue,

@@ -18,8 +18,10 @@ simulator skips) at WP1/WP2, 918 (4 known skips) at WP3, 914 (4 known skips) at 
 known skips) at WP5. The handoff and ledger suites hold 136 tests (protocol 14, sender 15,
 receiver 42, round-trip 3, watch ledger coverage 37, relay gateway 10, capture ledger 15), and WP5
 adds 21 fault-matrix tests. WP6 was closed by owner decision on 2026-12-18; the closure note is
-[record 21](https://github.com/georgesdib/StrengthApp/blob/development/docs/acceptance/device/21-offline-execution-reliability.md)
-and records no itemised physical-device scenario results. The
+[record 21](https://github.com/georgesdib/StrengthApp/blob/development/docs/acceptance/device/21-offline-execution-reliability.md).
+On 2026-12-20 the owner physically validated the connected mixed iPhone + Apple Watch scenario in
+a real workout; record 21 records that session evidence and leaves the other §7 scenarios
+un-itemised under the 2026-12-18 closure. The
 [Unified offline workout execution](UNIFIED-OFFLINE-EXECUTION.md) plan's §22 was later closed by
 owner decision on 2026-12-18 with its §16 device acceptance waived.
 
@@ -331,12 +333,16 @@ the existing handoff/ledger/recovery suites, and the full MacBook client gate (9
 simulator skips, 0 failures, both schemes, zero compiler warnings). Physical-device acceptance
 was WP6, closed by owner decision on 2026-12-18.
 
-**WP6 — Physical-device acceptance and close-out. Closed by owner decision 2026-12-18.** The owner
-directed this work package and plan closed; the client closure note is
+**WP6 — Physical-device acceptance and close-out. Closed by owner decision 2026-12-18; connected
+mixed-device scenario physically validated 2026-12-20.** The owner directed this work package and
+plan closed; the client closure note is
 [record 21](https://github.com/georgesdib/StrengthApp/blob/development/docs/acceptance/device/21-offline-execution-reliability.md).
 The §7 scenarios remain the definition of the acceptance; no itemised scenario results were
-recorded for this closure. UNIFIED §22 was closed by owner decision on 2026-12-18 with its §16
-device acceptance waived.
+recorded for the 2026-12-18 closure. On 2026-12-20 the owner completed a real mixed iPhone + Apple
+Watch workout and validated the **both devices connected and training together** scenario; the
+session evidence is in record 21. The other §7 scenarios remain un-itemised under the 2026-12-18
+closure. UNIFIED §22 was closed by owner decision on 2026-12-18 with its §16 device acceptance
+waived.
 
 Sequence: WP0 → WP1 + WP2 (protocol and both ends together) → WP4 (watch coverage, using WP1) →
 WP3 (phone refactor) → WP5 → WP6. WP3 may run in parallel with WP1/WP2 if D-R7 ships them together.
@@ -364,6 +370,9 @@ Physical-device acceptance (WP6) covers: watch-only session with the phone left 
 the phone app backgrounded or locked; phone offline when the watch hands off; both devices connected
 and training together; watch relaunch before handoff completes; phone finishing before the watch's
 work arrives; a rejected operation being visible; and a queue-full refusal.
+
+The connected mixed-device scenario was physically validated by the owner on 2026-12-20 (record
+21); the other physical scenarios were not itemised.
 
 ## 8. Compatibility, data and risks
 
@@ -395,7 +404,8 @@ Implementation status was updated per work package only with code merged and tes
 are merged on client `development` at `StrengthApp` `818c9b4`, WP3 at `ccd6548`, WP4 at `442ea59`
 and WP5 at `280f3ca`; the MacBook client gate is green at all four (both schemes, zero compiler
 warnings; 850 tests / 4 known skips at WP1/WP2, 918 / 4 at WP3, 914 / 4 at WP4 and 939 / 4 at WP5,
-0 failures). The WP6 closure note is client device-acceptance record 21; no itemised scenario
-results were recorded. UNIFIED §22 is closed by owner decision 2026-12-18 with its §16 device
-acceptance waived. This closed record remains in `plans/`; move it to `history/` only if it later
+0 failures). The WP6 closure note is client device-acceptance record 21; it records the 2026-12-20
+physical validation of the connected mixed-device scenario and no itemised results for the other
+§7 scenarios. UNIFIED §22 is closed by owner decision 2026-12-18 with its §16 device acceptance
+waived. This closed record remains in `plans/`; move it to `history/` only if it later
 stops being the source of truth for this work. No submodule pointer is advanced by this plan.
