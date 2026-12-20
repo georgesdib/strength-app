@@ -12,6 +12,87 @@
 start-transaction prescription are on `development`. §17 records where the implementation differs
 from the plan below; everything else here is current behaviour.
 
+## 2026-12-20 amendment — manual-workout recovery for a refused captured start (strength-app#6)
+
+This amendment supersedes in part decision D3 in
+[Offline capture without a live session](../plans/OFFLINE-CAPTURE-WITHOUT-SESSION.md) and D6 in
+[Preserving offline work across credential wipe](../plans/CREDENTIAL-WIPE-OFFLINE-WORK.md)
+(each cited by file; the labels collide across plans), under which performed work captured
+against a plan the server then refused could only be explicitly discarded. It extends §4.3, §6
+and §7 as follows. Everything not named here is unchanged.
+
+**Trigger and explicit action.** When replaying a captured start is definitively refused (below),
+the phone offers recovery; it never converts automatically and never silently discards. The offer
+is titled **"Save as manual workout"** and explains that the plan couldn't be used, so the
+session wasn't saved to the plan; saving records the captured work as a manual workout and the
+plan stays invalid. Before confirming, the athlete sees a summary of what will be saved. Declining
+is a scoped explicit discard of that capture group only. Zero sets are allowed: a refused start
+with no sets is still offered, with a summary warning that only timing and ratings will be saved.
+An abandon group is not offered recovery. A quarantined different-server capture remains
+discard-only and is never sent.
+
+**Eligibility.** Recovery may be offered only after a definitive `plan_expired`,
+`plan_superseded`, `plan_not_found`, `plan_not_executable` or `plan_not_bindable` refusal.
+`plan_consumed` qualifies only after confirming no server workout exists for that capture
+execution; a same-execution consumed plan settles normally and is never offered. It is never
+offered after an authentication failure, a permission failure, a network failure, an ambiguous
+outcome, a 5xx, 408 or 429 response. Authentication failures and 408/429 keep the start pending
+for a later replay; permission failures and other definitive non-recovery refusals remain visible
+conflicts. This does not
+undo the 2026-12-20 (#5) fingerprint exemption: captured offline starts remain exempt from the
+start-time fingerprint comparison, so recovery exists for the refusals that still occur — expiry,
+supersession, consumed-by-another-execution, not-executable, not-found and not-bindable.
+
+**Route and schema.** `POST /api/ios/v1/workouts/manual-recovery`, phone bearer only, honouring
+the preserved-pairing header (`X-Preserved-Pairing`) like the other preserved-work mutation
+routes, with a UUID `Idempotency-Key`. Bootstrap advertises it as capability `manual_recovery`;
+the phone does not gate the offer on that capability. The body carries the captured
+facts: `issued_plan_id`, `execution_id`, `refusal_code`, `started_at`, `ended_at`, optional
+`session_type`/`for_date` (captured facts, authoritative only when the plan row is absent),
+optional `duration_min`, `session_rpe` or explicit not-recorded, optional `notes` and
+`productivity`, optional `pending_devices`, `source_operation_ids[]`, `sets[]` (each
+`exercise_id`, `load_kg`, `reps`, `rir`, `velocity_mps`, `set_index`, `performed_at`,
+`origin_device_id`, `source_operation_id`, `rep_velocities`; plan indices are audit-only and plan
+attribution is stripped), `form_ratings[]`, `execution_events[]` verbatim, and
+`execution_changes[]` audit-only. The response is the workout detail plus
+`provenance: "manual_recovery"`, `recovered_from: {issued_plan_id, execution_id, refusal_code,
+plan_row_found}` and `already_recovered`.
+
+**Server semantics and idempotency.** The server recomputes eligibility itself; the client's
+`refusal_code` is a claim, not proof. A plan that is still startable is refused
+`409 plan_still_startable` and nothing is created. The original plan is never consumed or mutated
+by recovery. A duplicate submission for the same execution returns the existing recovered workout
+with `already_recovered: true`; the same execution with a different payload is
+`409 manual_recovery_conflict`, and an execution whose normal start has landed is
+`409 manual_recovery_already_recorded`. The idempotency key follows the Phase 2 receipt rules.
+
+**Policy.** A recovered workout counts as real completed training for history, volume, fatigue,
+progression, e1RM, rotation, dwell and derived analytics. It makes no prescription or adherence
+claim: it is excluded from adherence analytics and observations and from role-quality
+previous-plan comparisons, history labels it `manual_recovery`, and its provenance stays distinct
+everywhere. The original plan and execution are audit-only; a recovered workout cannot be
+mistaken for an issued-plan workout in pairing authorization, and `recovered_from` resolves
+pairing only for late captured work belonging to that recovery.
+
+**Watch work.** Watch-origin work is preserved through each set's `origin_device_id` and the
+source operation ids; the phone commits the recovery, and handoff-held watch work joins the same
+capture group. A refusal that exists only in the live relay, with no phone-held capture group,
+stays a watch conflict — recovery is not offered for it, and the UI must say so honestly rather
+than implying the work was saved.
+
+**Compatibility.** The phone assumes the `manual_recovery` route exists; compatibility with a
+server predating it is not required. An older client is unaffected: it never calls the route and
+keeps the discard-only conflict.
+
+**Tests.** Server: each eligible refusal recovers; still-startable plan refused; duplicate
+execution returns `already_recovered`, different payload and normal-start-landed return their
+409s; original plan unmutated; recovered workout counted in history/volume/e1RM but excluded from
+adherence and role-quality previous-plan; preserved-pairing header honoured and unknown pairing
+rejected. Client: offer only on the eligible definitive refusals above, never on
+auth/permission/network/ambiguous/5xx/408/429; explicit confirm with summary; decline discards
+only that group; abandon group and different-server quarantine not offered; 408/429 keep the
+start pending and permission refusals remain conflicts.
+
 ## 2026-12-20 amendment — daily pre-generation, London expiry and plan invalidation
 
 Phase 1 of strength-app#5. This amendment supersedes the fixed ready-plan lifetime (§3 config and
@@ -515,6 +596,11 @@ longer points at a prescription stored at issue:
   plan that already has one would duplicate append-only history. A null `prescription_id` is the
   signal that this is a post-R7 preview, and only then is the prescription written at start.
 - The workout snapshot remains the issued plan; the client still cannot supply plan content.
+- A captured start definitively refused here (`plan_expired`, `plan_superseded`,
+  `plan_not_found`, `plan_not_executable`, `plan_not_bindable`, or `plan_consumed` with no
+  server workout for that execution) may instead be saved by explicit confirmation as a manual
+  workout under the 2026-12-20 manual-recovery amendment (strength-app#6) at the top of this
+  contract; the refused plan itself is never consumed or mutated by that path.
 
 ### 4.4 Worker: one bounded dispatcher, two eligibility checks, guarded publish
 
@@ -639,6 +725,11 @@ Reconciliation, on every launch and every foreground activation:
 | `error` | show the error and a Retry action |
 | `none` | show Today with "Request workout" |
 
+- **Preserved recovery conflict carve-out (2026-12-20, strength-app#6).** A `none` from
+  `plans/current` decides the current plan area only; it must not clear a preserved capture
+  group whose start was definitively refused and which is awaiting the athlete's explicit
+  "Save as manual workout" confirmation or scoped discard (see the manual-recovery amendment
+  at the top of this contract). That group is performed work, not a stale preview.
 - **No stale override.** A locally retained preview, a cached Today payload, or a journal replay
   from before termination may never be shown as the current plan. If any of them disagree with
   `plans/current`, the server wins and the local copy is discarded. A cached Today may still be
@@ -685,6 +776,9 @@ Reconciliation, on every launch and every foreground activation:
   and is discarded by the guarded update in §4.4. The cost is one wasted build on a 4-core box —
   accepted, because cancelling would need cooperativity the resolver does not have.
 - The client never edits a plan locally and never reuses a superseded `issued_plan_id`.
+- Invalidation or expiry of a plan against which performed work was already captured does not
+  orphan that work: on the definitive refusal the phone offers explicit manual-workout
+  recovery (2026-12-20 amendment, strength-app#6); the plan stays invalid either way.
 
 ## 8. Persistence change and its consequences
 

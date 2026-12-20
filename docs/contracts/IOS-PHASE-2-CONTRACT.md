@@ -46,6 +46,7 @@ work. They are marked inline and left in place so the accepted Phase 2 record st
 | §5.2 synchronous issue response | [`IOS-R7-CONTRACT.md`](https://github.com/georgesdib/strength-app/blob/main/docs/contracts/IOS-R7-CONTRACT.md) §4.1: 202 plus a polled `plans/current` |
 | §8.2 "persist the normal prescription at issue" | [`IOS-R7-CONTRACT.md`](https://github.com/georgesdib/strength-app/blob/main/docs/contracts/IOS-R7-CONTRACT.md) §8: persist at start |
 | §9 "no plan editing, exercise swap, set-count change" | [`IOS-R8-CONTRACT.md`](https://github.com/georgesdib/strength-app/blob/main/docs/contracts/IOS-R8-CONTRACT.md) |
+| discard-only exit for performed work captured against a refused plan (via the offline/preserved-replay amendments) | [`IOS-R7-CONTRACT.md`](IOS-R7-CONTRACT.md) 2026-12-20 manual-recovery amendment (strength-app#6): explicit "Save as manual workout" recovery, `manual_recovery` provenance |
 | issued-plan TTL (`issued_plan_ttl_seconds`) clauses | [`IOS-R7-CONTRACT.md`](https://github.com/georgesdib/strength-app/blob/main/docs/contracts/IOS-R7-CONTRACT.md) 2026-12-20 amendment: TTL retired, Europe/London expiry, daily pre-generation and fingerprint invalidation |
 
 R7 is implemented (2026-11-08): the async issue route, `GET /api/ios/v1/plans/current`, the
@@ -438,7 +439,7 @@ capabilities distinguish the phase:
 | 401 | `authentication_required` | missing/unknown token |
 | 403 | `device_revoked` / `watch_read_only` / `not_phone` / other coded refusals | `device_revoked` is credential death; every other 403 code is a permission refusal |
 | 404 | `plan_not_found` / `workout_not_found` / `not_found` | unknown resource/route |
-| 409 | `readiness_required` / `confirmation_required` / `workout_active` / `workout_not_active` / `idempotency_conflict` | resolvable conflict |
+| 409 | `readiness_required` / `confirmation_required` / `workout_active` / `workout_not_active` / `idempotency_conflict` / `plan_still_startable` / `manual_recovery_conflict` / `manual_recovery_already_recorded` | resolvable conflict; the last three are the manual-recovery refusals (2026-12-20, strength-app#6; see IOS-R7-CONTRACT) |
 | 410 | `plan_expired` / `plan_superseded` / `plan_consumed` | issued plan no longer usable |
 | 411/413/415 | existing | body handling unchanged |
 | 503 | `ios_mutations_disabled` / `database_busy` | server rollback switch; SQLite lock contention is retryable with `Retry-After` and `retry_after_ms` |
