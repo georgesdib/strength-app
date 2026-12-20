@@ -320,8 +320,8 @@ Return the canonical readiness payload from GET /api/ios/v1/today readiness, plu
   and GET must not diverge; both use the canonical merge.
 - The response is stored in the Phase 2 idempotency receipt only after the mutation succeeds.
 - Error envelope and codes: 400 validation_failed/unknown_field, 401/403 auth, 409
-  idempotency_conflict or healthkit_sample_conflict, 503 ios_mutations_disabled. Details never
-  contain tokens or raw HealthKit history.
+  idempotency_conflict or healthkit_sample_conflict, 503 ios_mutations_disabled or
+  database_busy. Details never contain tokens or raw HealthKit history.
 
 ### 4.4 Operation receipts versus sample identity
 

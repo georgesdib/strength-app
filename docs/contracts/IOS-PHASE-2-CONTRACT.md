@@ -46,6 +46,7 @@ work. They are marked inline and left in place so the accepted Phase 2 record st
 | §5.2 synchronous issue response | [`IOS-R7-CONTRACT.md`](https://github.com/georgesdib/strength-app/blob/main/docs/contracts/IOS-R7-CONTRACT.md) §4.1: 202 plus a polled `plans/current` |
 | §8.2 "persist the normal prescription at issue" | [`IOS-R7-CONTRACT.md`](https://github.com/georgesdib/strength-app/blob/main/docs/contracts/IOS-R7-CONTRACT.md) §8: persist at start |
 | §9 "no plan editing, exercise swap, set-count change" | [`IOS-R8-CONTRACT.md`](https://github.com/georgesdib/strength-app/blob/main/docs/contracts/IOS-R8-CONTRACT.md) |
+| issued-plan TTL (`issued_plan_ttl_seconds`) clauses | [`IOS-R7-CONTRACT.md`](https://github.com/georgesdib/strength-app/blob/main/docs/contracts/IOS-R7-CONTRACT.md) 2026-12-20 amendment: TTL retired, Europe/London expiry, daily pre-generation and fingerprint invalidation |
 
 R7 is implemented (2026-11-08): the async issue route, `GET /api/ios/v1/plans/current`, the
 bounded dispatcher and start-time prescription persistence are current behaviour. R8 is approved
@@ -181,7 +182,9 @@ started session remain valid; no existing table is altered.
 ### 5.0 Common rules
 
 - All routes below require the Phase 1 bearer token. Missing/unknown token `401`; revoked device
-  `403`; authenticated unknown route `404`.
+  `403 device_revoked`; authenticated unknown route `404`. `device_revoked` is credential death:
+  the client wipes the pairing and preserves captured work. Every other coded `403` is a
+  permission refusal and must not invalidate the credential.
 - Every mutation requires `Idempotency-Key: <uuid>`. Missing or malformed → `400` with
   `code: idempotency_key_required` / `idempotency_key_invalid`.
 - Request bodies are JSON and capped by the existing `MAX_BODY_BYTES` and framing rules. The
@@ -336,6 +339,10 @@ Appends one performed set. No update/remove route exists in Phase 2.
   existing rule: an explicit index is authoritative and must match `exercise_id`; an omitted
   index resolves only a unique exercise and otherwise stores no plan-item attribution. Logging
   the set still succeeds.
+- An explicit index that does not name `exercise_id` is kept as extra work without
+  attribution, never rejected or misattributed. The response then carries the additive
+  `attribution_dropped: {exercise_id, plan_item_index, set_index}` object so the client can tell
+  the athlete; the key is omitted when no attribution was dropped.
 - The client offers the plan’s exercises and exercises already logged; the server keeps the
   existing add-set rules (no new plan-edit behaviour).
 - Response `200`: the existing `workout.get` payload with the new set and events.
@@ -370,6 +377,12 @@ Finishes the workout.
 - Reuse `workout.end`. The server labels manual versus measured duration and materialises the
   session exactly once. A retry with the same idempotency key returns the stored response; a repeat
   with a different key sees the completed workout and must not materialise again.
+- A later or retried finish of an already-completed session is accepted idempotently when it
+  belongs to the same pairing (or carries a valid `X-Preserved-Pairing` header for the plan's old
+  pairing). It does not repeat materialisation: a non-empty `pending_devices` opens the
+  reconciliation window, an earlier `ended_at` is preserved as `late_finish`, and `session_rpe`,
+  `notes` and `productivity` fill only fields still blank. Recorded values are never overwritten.
+  A different pairing still receives `409 workout_not_active`.
 - Response `200`: the existing completed `workout.get` payload. No summary screen is required in
   Phase 2; the completed session appears in Today/History and the existing progress/feedback
   services. Productivity is deferred.
@@ -399,31 +412,46 @@ capabilities distinguish the phase:
 
 ```json
 {"readiness": true, "readiness_write": true, "prescription": true,
- "workout_write": true, "healthkit": false, "offline": false}
+ "workout_write": true, "healthkit": false, "offline": true,
+ "receipt_retention_days": 30, "reconciliation_window_days": 7}
 ```
 
 - `readiness` remains the read capability. `readiness_write`, `prescription` and
   `workout_write` are false when `mutations_enabled` is false in `config/ios.v1.yaml`.
+- `offline` advertises that the server accepts the unified offline execution contract
+  (durable capture replay, merge and reconciliation); it is not server reachability and
+  follows `mutations_enabled` like the other write capabilities. A client that captures
+  offline may use it to know replay is supported, but must not gate local capture on it:
+  the field is only readable while the server is reachable, and cold-start capture must
+  work with no cached bootstrap.
 - The client shows write UI only when the corresponding capability is true; otherwise it remains a
   read-only client with a clear server-disabled message. Do not infer capability from the app build.
+- `receipt_retention_days` and `reconciliation_window_days` are additive numeric capabilities
+  read from `config/ios.v1.yaml`; old clients ignore them. They let a client know when a replayed
+  operation is no longer exact-acknowledged by a receipt and how long late work is accepted.
 
 ### 5.10 Error and conflict map
 
 | status | code | use |
 |---|---|---|
-| 400 | `validation_failed` / `unknown_field` / `idempotency_key_required` / `idempotency_key_invalid` / `session_rpe_required` | request validation |
+| 400 | `validation_failed` / `unknown_field` / `idempotency_key_required` / `idempotency_key_invalid` / `session_rpe_required` / `set_index_conflict` | request validation; a set-identity collision is the stable `set_index_conflict` code |
 | 401 | `authentication_required` | missing/unknown token |
-| 403 | `device_revoked` | revoked device |
+| 403 | `device_revoked` / `watch_read_only` / `not_phone` / other coded refusals | `device_revoked` is credential death; every other 403 code is a permission refusal |
 | 404 | `plan_not_found` / `workout_not_found` / `not_found` | unknown resource/route |
 | 409 | `readiness_required` / `confirmation_required` / `workout_active` / `workout_not_active` / `idempotency_conflict` | resolvable conflict |
 | 410 | `plan_expired` / `plan_superseded` / `plan_consumed` | issued plan no longer usable |
 | 411/413/415 | existing | body handling unchanged |
-| 503 | `ios_mutations_disabled` | server rollback switch |
+| 503 | `ios_mutations_disabled` / `database_busy` | server rollback switch; SQLite lock contention is retryable with `Retry-After` and `retry_after_ms` |
 
 - The client branches only on `code`; it shows `error` for the copy and `fields` inline.
+- A set-identity collision (same exercise/index with a different payload) is
+  `400 set_index_conflict`; clients accept the legacy `400 validation_failed` envelope whose
+  message starts with `set_index_conflict` during the upgrade window.
 - `details` may contain a workout id, readiness status/basis, or deload/drop reason. It never
   contains paths, stack traces, tokens or codes.
-- 5xx remains a generic body; details stay in the server log.
+- 5xx other than the coded `503 database_busy` remains a generic body; details stay in the
+  server log. `503 database_busy` is retryable: keep the operation pending and retry after
+  `retry_after_ms`/`Retry-After`.
 
 ## 6. Idempotency and retry rules
 
@@ -442,8 +470,10 @@ capabilities distinguish the phase:
   yet”, and retries with the same key. It never claims “saved” before a 2xx response. After an
   ambiguous completion/abandonment response, the active view locks the completion body and only
   retries the same operation; it does not silently submit a different one.
-- Receipts are pruned after 30 days. Issued plans/receipts are device-scoped; one device cannot use
-  another device’s plan or receipt.
+- Receipts expire after `receipt_retention_days` (default 30 days). Lookup treats an expired
+  receipt as absent even before opportunistic pruning; a replayed operation then relies on the
+  domain idempotency rules (start adoption, set identity, finish idempotence). Issued plans and
+  receipts are device-scoped; one device cannot use another device’s plan or receipt.
 - **Phase 2 had no durable client journal.** R1 was added after Phase 2 closure (2026-11-07):
   attempted mutations are journaled with the original UUID and exact body before sending, replayed
   on launch within a 28-day window, capped at 16 entries, and stored with iOS file protection and
@@ -555,9 +585,12 @@ capabilities distinguish the phase:
 - Add strict DTOs for the issued plan, workout detail (plan/items/sets/forms), progress dashboard,
   readiness payload and error envelope. Unknown keys are ignored; missing/mistyped required keys are
   a decoding failure. Use the server’s canonical units and server-local dates.
-- Map `401/403` to the existing unpair flow; map `400` fields inline; map `409` by `code`
+- Map `401` and `403 device_revoked` to the existing unpair flow and preserve the journal/outbox;
+  other coded 403s stay permission refusals. Unknown 4xx journal failures stay visible conflicts
+  rather than being deleted. Map `400` fields inline; map `409` by `code`
   (readiness/confirmation/active/idempotency); map `410` plans to “expired/used”; map
-  `503` to “server has iOS writes disabled”; 5xx stays generic.
+  `503 ios_mutations_disabled` to “server has iOS writes disabled”; `503 database_busy` is a
+  retryable busy response, not a write-capability failure; other 5xx stay generic.
 - Gate all Phase 2 write UI on `bootstrap.capabilities`. If the server is older or the flag is
   false, remain read-only with a clear message.
 - Keep the Phase 1 redirect hardening: no redirect outside the paired origin (scheme, host,
@@ -591,6 +624,8 @@ capabilities distinguish the phase:
   pairing code, an issued plan secret or a receipt in UserDefaults/logs.
 - No analytics, telemetry, crash reporting, third-party endpoint or Internet fallback.
 - “Forget this device” remains local-only; server revocation remains CLI-only.
+   It clears credentials and session identity only; captured offline work and the journal stay
+   until an explicit discard and can sync after re-pairing the same server.
 
 ## 11. CLI and parity
 

@@ -261,7 +261,7 @@ before the remote model is called. The field-level outbound inventory required b
 | 4 | `get_adherence_analysis` | **yes** (INT-2) | yes | yes | `features/adherence_analytics.py` |
 | 5 | `get_prescription` | **yes** (INT-2) | yes | yes | `queries.prescription_detail()`, `prescribe/persistence.py` |
 | 6 | `get_vbt_analysis` | **yes** (INT-2) | yes | limited | `features/vbt_performance.py` |
-| 7 | `get_programme_block_summary` | **yes** (INT-2) | yes | yes | `features/deload.py`, `features/regime_change.py`, `prescribe/volume_budget.py` |
+| 7 | `get_programme_block_summary` | **yes** (INT-2) | yes | yes | `features/deload.py`, `prescribe/volume_budget.py` |
 | 8 | `compare_training_periods` | **yes** (INT-2) | yes | yes | `features/attendance.py`, `features/adherence_analytics.py`, `features/volume.py` |
 
 `get_readiness_history` was removed with the readiness feature (`DEC-READINESS-25`); readiness is
@@ -488,10 +488,10 @@ retained for catalogue familiarity and the limitation is mandatory.
 
 **Output facts.** `window`, `cycle` (DUP rotation and week position), `deload` (scheduled and
 reactive state, reasons), `volume_budget` (target, exemptions, completed, projection, feasibility),
-`regime` (main-lift/substitute counts and review status), `breaks`, `attendance`.
+`breaks`, `attendance`.
 
 **Source.** `settings_profile` effective period, `features/deload.py`,
-`features/regime_change.detect()`, `prescribe/volume_budget.py`, `features/breaks.py`,
+`prescribe/volume_budget.py`, `features/breaks.py`,
 `features/attendance.summary()`.
 
 **Deterministic.** Yes.
@@ -539,11 +539,11 @@ completed week), `include_observations` (default `true`).
 `volume` (the engine's configured rolling window, with declared-break weeks excluded and reported
 in coverage), `readiness` (coverage and trend unless the caller requests values; the trend is the
 sign of the canonical composite change across the week, never a second metric's average), `programme`
-(deload *policy* on the Sunday, regime findings with lift/drop/substitutes, breaks), `observations`,
+(deload *policy* on the Sunday, breaks), `observations`,
 `quality`.
 
 **Source.** Composition only: `attendance`, `adherence_analytics`, `history.list_sessions`,
-`strength_trend`, `volume`, `readiness`, `deload`/`regime_change`/`breaks`,
+`strength_trend`, `volume`, `readiness`, `deload`/`breaks`,
 `observations`.
 
 **Deterministic.** Yes.
@@ -575,7 +575,7 @@ INT-4 work.
     "progression": {"value": [{"exercise_id": "bench_press", "direction": "up", "change_pct": 2.5, "n": 6}], "basis": "derived", "method": "strength_coach.features.strength_trend.summarize", "evidence_ids": ["ev:cc…"]},
     "volume": {"value": {"status": "within_budget", "groups": []}, "basis": "derived", "method": "strength_coach.features.volume.compute", "evidence_ids": ["ev:dd…"]},
     "readiness": {"value": {"observed_days": 4, "direction": "flat"}, "basis": "derived", "method": "strength_coach.features.readiness_score.compute", "gate": "signal", "evidence_ids": ["ev:ee…"]},
-    "programme": {"value": {"deload": "none_scheduled", "regime_review": "stable", "breaks": []}, "basis": "derived", "method": "strength_coach.features.deload.decision", "evidence_ids": []}
+    "programme": {"value": {"deload": "none_scheduled", "breaks": []}, "basis": "derived", "method": "strength_coach.features.deload.decision", "evidence_ids": []}
   },
   "evidence": ["…"],
   "observations": [{"family": "rir", "text": "RIR was below the prescribed band in two comparable sessions.", "gate": "signal", "n": 2, "evidence_id": "ev:ff…", "limitations": ["Descriptive only."]}],
@@ -656,7 +656,7 @@ Resources are compact, cacheable context the host may attach without a tool call
 | URI | Payload | `ttlMs` | `cacheScope` | Privacy |
 |---|---|---|---|---|
 | `strength://athlete/profile` | training profile (days/week, session cap, block start, volume budget, main-lift policy) and non-injury structured constraints | 300000 | `private` | training (injuries withheld and counted) |
-| `strength://programme/current` | current settings profile and volume budget, deload state, regime-finding count, active declared breaks | 60000 | `private` | training |
+| `strength://programme/current` | current settings profile and volume budget, deload state, active declared breaks | 60000 | `private` | training |
 | `strength://overview/current` | the four-week `get_training_overview` fact set, projected as a resource envelope | 300000 | `private` | training |
 
 Rules:

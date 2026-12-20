@@ -3,6 +3,9 @@ acceptance
 .tmp-build
 .worktrees
 
+# Local build/agent output at the portfolio root; never source.
+.build/
+
 # Generated documentation PDF (scripts/docs_pdf.py); build output, not source.
 dist/
 

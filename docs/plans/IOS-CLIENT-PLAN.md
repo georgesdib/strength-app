@@ -84,6 +84,7 @@ HealthKit readiness (Phase 3A) and offline capture (Phase 4) were not first-rele
 - **No duplicate methodology.** Swift may validate form presentation (required fields, sensible number formatting), but the server repeats all domain validation. It must not reproduce training calculations.
 - **No AI training decisions.** Apple Intelligence or any LLM may not generate/alter readiness scores, prescriptions, loads, RIR, exercise selections, form/rubric ratings, or other training decisions.
 - **Keep existing clients compatible.** Add a versioned facade incrementally; do not change existing unversioned routes in a way that breaks the web UI or CLI.
+- **iPhone and Apple Watch only.** The iOS app targets iPhone and the embedded watch app targets watchOS; iPad and visionOS are not targets and no iPad adaptation work is planned.
 - **Local-first, not cloud-dependent.** The normal product path is the owner's local server. No public endpoint, account, remote database, analytics, telemetry, or third-party exporter is required. There is no Apple cloud model: PCC was withdrawn (INT-4c), and the only optional external AI call is the owner-selected DeepSeek chat path.
 - **No transport-security claim.** The first release speaks plain HTTP on the owner's trusted home LAN and does not terminate TLS. LAN traffic, including the per-device credential, is unencrypted; the deployment assumes a trusted network and no public exposure. TLS is a separate decision if that threat model changes.
 - **HealthKit is opt-in and read-only.** It is a measurement source, not a training authority. Preserve source, date/time, units and coverage. Python applies only its already documented readiness rules.
@@ -392,8 +393,9 @@ on boundaries and per-stage acceptance.
 1. **6.0 StrengthCore extraction (iOS first) — complete 2026-11-10.** S1 models, S2 API client,
    S3 journal/Keychain/offline capture and S4 session reducer are in the package; the iPhone app is
    the adapter. Parity was proved per stage. Acceptance: the existing iPhone tests stayed green,
-   five reducer tests were added (107 total at 6.0; 184 today with 6.2b/6.2c coverage), no view
-   changed, and the package builds for iOS 27.0 and watchOS 27.0. S5 (the watch target) is 6.2a.
+   five reducer tests were added (107 total at 6.0; 184 at 6.2c; 997 after #15; 1062 after #31),
+   no view changed, and the package builds for iOS 27.0 and watchOS 27.0. S5 (the watch target) is
+   6.2a.
 2. **6.1 Server contract — complete 2026-11-10.** `0058_watch_companion.sql` adds watch kind,
    parent, monotonic `credential_epoch`, the one-active-watch index, `target_device_id` and
    `execution_target` on issued plans, and owner/revision/activity on workouts. Mint/list/revoke,
@@ -575,6 +577,34 @@ outbox/journal and the session state machine. Both the iPhone and watch targets 
 only platform services and views. The package must not import SwiftUI, UIKit, WatchKit, HealthKit
 or WatchConnectivity (contract §6); platform differences are injected, not branched with
 `#if os()`.
+
+### AppModel offline/sync coordinator decomposition (A1c, #22)
+
+**Status:** complete 2026-12-19. This is a separate axis from the S1–S4 `StrengthCore`
+extraction above and does not reopen it. The offline/sync cluster was moved out of `AppModel`
+behind coordinator hosts while `AppModel` remains the `ObservableObject` facade and state
+owner:
+
+- `CredentialCoordinator` — credential revocation, explicit/401 forget/restore ordering and
+  journal preservation.
+- `OfflineCaptureCoordinator` — sole AppModel-side `OfflineCaptureStore` owner, synchronous
+  initial load, capture mirror, recovery/conflict state and store transactions.
+- `PendingMutationCoordinator` — pending-mutation journal, mutation presentation state and
+  local-first queue entry points.
+- `WatchHandoffCoordinator` — durable watch handoff receiver, outbox provenance/quarantine,
+  watch status reconciliation and execution push.
+- `OfflineReplayCoordinator` — per-operation replay, acknowledgement, add-set renumbering,
+  abandon settlement and failure/conflict policy.
+- `OfflineDrainCoordinator` — serialized drain scheduling/ordering, start binding, bounded
+  retry and retry/discard actions.
+
+The observation and store-ownership decision record is
+[APPMODEL-COORDINATORS.md](https://github.com/georgesdib/StrengthApp/blob/development/docs/technical/APPMODEL-COORDINATORS.md);
+the current ownership table is in
+[OFFLINE-EXECUTION.md](https://github.com/georgesdib/StrengthApp/blob/development/docs/technical/OFFLINE-EXECUTION.md).
+The client AppModel structural guard (`scripts/check-appmodel-budget.sh`, self-tested and run
+by `scripts/ci.sh`) pins the reduced facade budgets; the decision record and ownership table
+record the landed slices and parity evidence, not this plan.
 
 ## 9. Tests and quality gates
 

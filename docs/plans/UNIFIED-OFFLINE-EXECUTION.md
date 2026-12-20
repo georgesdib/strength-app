@@ -179,8 +179,10 @@ accounting, `performed_at` is display.
 **Server implemented 2026-11-23** (`strength_coach/reconciliation.py`); the client half is C2.
 
 - A phone that cannot reach the watch after finishing uploads with a `late_reconciliation` event
-  carrying `pending_devices` and `closes_at = ended_at + 7 days`. It does not ask the athlete to
-  choose between waiting and losing data; nothing is lost.
+  carrying `pending_devices` and a deadline `reconciliation_window_days` (default 7) measured
+  from **when the server opens the window**, not from `ended_at`: a phone-held finish can replay
+  days after the session was recorded and must still open a live window for the watch's pending
+  sets. It does not ask the athlete to choose between waiting and losing data; nothing is lost.
 - The summary payload carries `reconciliation: {state, pending_devices, closes_at}`, and
   `pending_devices` lists only what is still outstanding. The phone shows "Apple Watch data
   pending" and refreshes when the watch syncs.
@@ -207,6 +209,15 @@ accounting, `performed_at` is display.
   an earlier `ended_at` appends a `late_finish` event with that instant and the completing device,
   and `ended_at` is never rewritten. A rejected late event also carries the originating device, so
   a refusal stays attributable.
+- **WP2c implemented 2026-12-19:** a later or retried finish of an already-completed session is
+  accepted idempotently for the same pairing (or a valid preserved header). It does not repeat
+  materialisation; a non-empty `pending_devices` opens the window, an earlier `ended_at` appends
+  `late_finish`, and `session_rpe`, `notes` and `productivity` fill only fields still blank.
+  Recorded completion values are never overwritten, and a different pairing still receives
+  `409 workout_not_active`.
+  A stale explicit `plan_item_index` is kept as extra work with preserved provenance and the
+  add-set response carries `attribution_dropped: {exercise_id, plan_item_index, set_index}` so the
+  athlete can be told instead of the attribution being silently rewritten.
 - `clean_set` is append-only in both directions (update and delete are blocked by triggers), which
   is why repair is expressed as supersession rather than mutation.
 
@@ -1293,3 +1304,10 @@ Neither lost a set or a workout; both sat outside the tests the ODroid added.
   the server refuses a repeated id *inside* one batch (`409 event_conflict`) while accepting it
   across requests. Merging now skips ids already pending for that workout, so the retry lands
   once. Test: `testARetriedCompletionIsNotQueuedTwiceInOneBatch`.
+
+**Issue #34 error-code correction (2026-12-19).** The iOS sets endpoint now returns the
+set-identity collision as `400 set_index_conflict` (the stable code) with the long-standing
+message text unchanged. The watch accepts that code and the legacy `400 validation_failed`
+envelope whose message starts with `set_index_conflict` while either side upgrades. This changes
+only the set-identity error code; the O3 late-execution-change conflict above remains a
+`validation_failed` refusal.

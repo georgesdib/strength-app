@@ -114,10 +114,12 @@ Out of scope, permanently or until a separate approved decision:
 
 ## 5. Phase 5A protection
 
-Phase 5A (2026-10-30 to 2027-01-22) is active. AFC is read-only composition and must not change
-any value the validation reads, or any behaviour that produces those values.
+Phase 5A ran from 2026-10-30 to its closure on 2026-12-18, without Phase 5B. AFC was read-only
+composition during the window and must not change any value the validation read, or any behaviour
+that produced those values. The gate closed without Phase 5B; any later change is a separate
+owner decision.
 
-Frozen until the 2027-01-22 gate:
+Frozen during the window:
 
 - `attendance.summary` output: `target` and `pct` are unchanged. A declared break affects the
   DUP cycle and the deload clock only (`DEC-CONTINUITY-04`, `DEC-CONTINUITY-05`); it does not
@@ -430,6 +432,11 @@ number is inspected: a 12-week window, at least 20 comparable sessions, and succ
 criteria written in advance. It produces a report, never a proposal, and it may start now because
 it changes nothing.
 
+**Draft pre-registration:** [AFC-5A-PREREGISTRATION.md](AFC-5A-PREREGISTRATION.md) — prepared
+2026-12-18, awaiting owner approval; no e1RM outcome analysis has been run. The draft explicitly
+records that no counterfactual exists in the stored record and proposes a candidate-opportunity
+scope; the owner must confirm that scope before approval.
+
 **Stagnation definition (inherited from AFC-3, written before use).** A lift is stagnant when its
 e1RM shows no positive trend over 12 weeks while median RIR stayed inside the engine's tolerance,
 with at least 8 comparable sessions. Fewer sessions or an effort drift means *unknown*, never
@@ -441,9 +448,9 @@ explicit athlete approval, and no automatic application. AFC-5b may show proposa
 the gate is declared satisfied; AFC-5c is limited to the two levers above and to narrow,
 approved changes.
 
-**Timing.** Until the Phase 5A review on 2027-01-22 only design and AFC-5a historical analysis are
-allowed. Shadow proposals, any user-visible surface, and any prescription change wait until after
-that gate and the separate safety gate.
+**Timing.** The Phase 5A gate closed on 2026-12-18 without Phase 5B. AFC-5 remains separately
+gated and is not started: only design and AFC-5a historical analysis were allowed during Phase 5A,
+and any later proposal still needs its own owner decision and the separate safety gate.
 
 **Out of scope permanently.** Automatic adaptation, a learned policy that writes prescriptions,
 selection/rotation changes, deload-timing changes, and any adaptation justified only by a
@@ -473,12 +480,14 @@ beside or after them, but never before AFC-2.
 - **Tracked follow-ups (review tasks, not code).** Two pending items are now reminders in the
   app's periodic-review panel, so they cannot be forgotten: `afc_device_acceptance` (physical
   iPhone acceptance of the report and its observation; **closed 2026-11-14 in the review panel**)
-  and `afc_5a_historical` (AFC-5a historical analysis; waits until
-  2027-01-23, the day after the Phase 5A gate). Neither starts
-  work by itself; the first is a checklist and the second is a precondition.
+  and `afc_5a_historical` (AFC-5a historical analysis; the app reminder is set for
+  2027-01-23, the day after the planned Phase 5A gate). Neither starts work by itself; the first
+  is a checklist and the second is a precondition. The Phase 5A gate closed early on 2026-12-18,
+  but AFC-5 remains separately gated. A draft pre-registration is ready for owner review at
+  [AFC-5A-PREREGISTRATION.md](AFC-5A-PREREGISTRATION.md); it is not approved or run.
 - **Interpretation caveat for the gate.** A declared break depresses `attendance.pct` and can
   raise `ATTENDANCE_LOW` in the Phase 5A read-out. This is expected behaviour under
-  `DEC-W7-01`, not a defect. Note it when reading the 2027-01-22 review.
+  `DEC-W7-01`, not a defect. Note it when reading the Phase 5A review (closed 2026-12-18).
 
 ## 10. Related
 

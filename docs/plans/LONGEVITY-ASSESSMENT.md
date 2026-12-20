@@ -183,8 +183,11 @@ be unregistered. No schema, no migration, no stored data to unwind.
 ## 10. Open items
 
 - Resting-heart-rate findings are **not** in this plan. The baseline machinery exists
-  (`features/readiness_baseline.py`); a sustained-deviation finding would be a separate decision, and
-  it sits on the readiness surface frozen by Phase 5A until 2027-01-22.
-- A strength-preservation verdict needs numeric gates and the Phase 5A gate first (LIM-61).
+  (`features/readiness_baseline.py`); a sustained-deviation finding would be a separate decision.
+  The readiness surface it referenced is retired, and the Phase 5A gate closed without Phase 5B
+  on 2026-12-18.
+- A strength-preservation verdict still needs numeric gates; the Phase 5A gate closed without
+  validating the monitoring metrics (LIM-61, accepted 2026-12-19; monitoring stays provisional and
+  descriptive only).
 - No open longevity product question remains: `Q14` closed with `DEC-LONGEVITY-03`; the Phase 5A
-  evidence gate (`Q30`) is tracked in the monitoring register, not in this plan.
+  evidence gate (`Q30`) closed on 2026-12-18 and is indexed in the monitoring register.

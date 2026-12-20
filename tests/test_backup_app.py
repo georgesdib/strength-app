@@ -12,8 +12,11 @@ import contextlib
 import hashlib
 import importlib.util
 import io
+import os
+import shutil
 import sqlite3
 import stat
+import subprocess
 import sys
 import tarfile
 import tempfile
@@ -54,6 +57,80 @@ def _sqlite(path: Path, *values: str) -> None:
 
 class BackupAppTests(unittest.TestCase):
     """Exercise the whole-portfolio copy rules, snapshots and CLI guards."""
+
+    gpg: str | None = None
+    gpg_home: Path | None = None
+    public_home: Path | None = None
+    recipient = ""
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.gpg = shutil.which("gpg")
+        cls.gpg_home = None
+        cls.public_home = None
+        cls.recipient = ""
+        cls._gpg_temp: tempfile.TemporaryDirectory[str] | None = None
+        if cls.gpg is None:
+            return
+        cls._gpg_temp = tempfile.TemporaryDirectory(prefix="backup-app-gpg-")
+        cls.gpg_home = Path(cls._gpg_temp.name)
+        cls.gpg_home.chmod(0o700)
+        env = {**os.environ, "GNUPGHOME": str(cls.gpg_home)}
+        subprocess.run(
+            [
+                cls.gpg, "--batch", "--quiet", "--passphrase", "",
+                "--quick-generate-key",
+                "Strength App Test <backup-test@strength-app.invalid>",
+                "ed25519", "cert,sign", "never",
+            ],
+            check=True, capture_output=True, text=True, env=env,
+        )
+        result = subprocess.run(
+            [
+                cls.gpg, "--batch", "--quiet", "--with-colons", "--list-keys",
+                "backup-test@strength-app.invalid",
+            ],
+            check=True, capture_output=True, text=True, env=env,
+        )
+        cls.recipient = next(
+            line.split(":")[9] for line in result.stdout.splitlines() if line.startswith("fpr:")
+        )
+        subprocess.run(
+            [
+                cls.gpg, "--batch", "--quiet", "--passphrase", "",
+                "--quick-add-key", cls.recipient, "cv25519", "encr", "never",
+            ],
+            check=True, capture_output=True, text=True, env=env,
+        )
+        cls.public_home = cls.gpg_home / "public-only"
+        cls.public_home.mkdir(mode=0o700)
+        exported = subprocess.run(
+            [
+                cls.gpg, "--homedir", str(cls.gpg_home), "--batch", "--quiet",
+                "--armor", "--export", cls.recipient,
+            ],
+            check=True, capture_output=True, text=True, env=env,
+        )
+        subprocess.run(
+            [
+                cls.gpg, "--homedir", str(cls.public_home), "--batch", "--quiet",
+                "--import",
+            ],
+            input=exported.stdout, check=True, capture_output=True, text=True, env=env,
+        )
+
+    @classmethod
+    def tearDownClass(cls) -> None:
+        if cls._gpg_temp is not None:
+            gpgconf = shutil.which("gpgconf")
+            if gpgconf is not None:
+                for home in (cls.gpg_home, cls.public_home):
+                    if home is not None:
+                        subprocess.run(
+                            [gpgconf, "--homedir", str(home), "--kill", "all"],
+                            check=False, capture_output=True, text=True,
+                        )
+            cls._gpg_temp.cleanup()
 
     def setUp(self) -> None:
         temporary = tempfile.TemporaryDirectory()
@@ -101,6 +178,36 @@ class BackupAppTests(unittest.TestCase):
         archives = list(destination.glob("*.tar.gz"))
         self.assertEqual(len(archives), 1)
         return archives[0]
+
+    def _require_gpg(self) -> None:
+        if self.gpg is None or self.gpg_home is None:
+            self.skipTest("gpg is not installed")
+
+    def _run_encrypted(self, destination: Path, *args: str) -> Path:
+        self._require_gpg()
+        with mock.patch.object(backup_app, "ROOT", self.root):
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(
+                    backup_app.main([
+                        str(destination),
+                        "--encrypt-recipient", self.recipient,
+                        "--gpg-home", str(self.gpg_home),
+                        *args,
+                    ]),
+                    0,
+                )
+        archives = list(destination.glob("*.tar.gz.gpg"))
+        self.assertEqual(len(archives), 1)
+        return archives[0]
+
+    def _fake_archive(self, destination: Path, stem: str, encrypted: bool = False) -> Path:
+        destination.mkdir(parents=True, exist_ok=True)
+        suffix = ".tar.gz.gpg" if encrypted else ".tar.gz"
+        archive = destination / f"strength-app-{stem}{suffix}"
+        archive.write_bytes(b"old archive")
+        checksum = archive.with_suffix(archive.suffix + ".sha256")
+        checksum.write_text(f"old  {archive.name}\n", encoding="utf-8")
+        return archive
 
     def _members(self, archive: Path) -> set[str]:
         with tarfile.open(archive, "r:gz") as tar:
@@ -244,6 +351,128 @@ class BackupAppTests(unittest.TestCase):
                 self.assertEqual(backup_app.main([str(self.workspace / "backups")]), 2)
         self.assertIn("submodule 'StrengthApp' is not initialized", stderr.getvalue())
         self.assertFalse((self.workspace / "backups").exists())
+
+    def test_encrypted_backup_is_restorable_and_leaves_no_plaintext(self) -> None:
+        destination = self.workspace / "backups"
+        archive = self._run_encrypted(destination)
+        self.assertEqual(archive.suffix, ".gpg")
+        self.assertEqual(list(destination.glob("*.tar.gz")), [])
+        checksum = archive.with_suffix(archive.suffix + ".sha256")
+        digest, name = checksum.read_text(encoding="utf-8").split()
+        self.assertEqual(name, archive.name)
+        self.assertEqual(digest, hashlib.sha256(archive.read_bytes()).hexdigest())
+        result = subprocess.run(
+            [
+                self.gpg, "--homedir", str(self.gpg_home), "--batch", "--quiet",
+                "--decrypt", str(archive),
+            ],
+            check=True, capture_output=True,
+        )
+        with tarfile.open(fileobj=io.BytesIO(result.stdout), mode="r:gz") as tar:
+            names = {name for name in tar.getnames() if not name.endswith("/")}
+        self.assertIn("strength-app/README.md", names)
+        self.assertNotIn("strength-app/strength-training-app/.env", names)
+
+    def test_encryption_refuses_unknown_recipient_without_writing(self) -> None:
+        self._require_gpg()
+        destination = self.workspace / "backups"
+        stderr = io.StringIO()
+        with mock.patch.object(backup_app, "ROOT", self.root):
+            with contextlib.redirect_stderr(stderr):
+                self.assertEqual(
+                    backup_app.main([
+                        str(destination),
+                        "--encrypt-recipient", "nobody@example.invalid",
+                        "--gpg-home", str(self.gpg_home),
+                    ]),
+                    2,
+                )
+        self.assertIn("GnuPG recipient key not found", stderr.getvalue())
+        self.assertFalse(destination.exists())
+
+    def test_ciphertext_verification_uses_public_key_only(self) -> None:
+        self._require_gpg()
+        with tempfile.TemporaryDirectory() as temporary:
+            work = Path(temporary)
+            plain = work / "plain.txt"
+            plain.write_text("check\n", encoding="utf-8")
+            encrypted = work / "plain.gpg"
+            subprocess.run(
+                [
+                    self.gpg, "--homedir", str(self.gpg_home), "--batch", "--quiet",
+                    "--trust-model", "always", "--compress-algo", "none",
+                    "--recipient", self.recipient, "--output", str(encrypted),
+                    "--encrypt", str(plain),
+                ],
+                check=True, capture_output=True, text=True,
+            )
+            backup_app._verify_ciphertext(encrypted, self.public_home)
+
+    def test_gpg_home_requires_encryption_recipient(self) -> None:
+        stderr = io.StringIO()
+        with mock.patch.object(backup_app, "ROOT", self.root):
+            with contextlib.redirect_stderr(stderr):
+                self.assertEqual(
+                    backup_app.main([str(self.workspace / "backups"), "--gpg-home", "/tmp"]),
+                    2,
+                )
+        self.assertIn("--gpg-home requires --encrypt-recipient", stderr.getvalue())
+
+    def test_keep_prunes_only_older_tool_archives(self) -> None:
+        destination = self.workspace / "backups"
+        oldest = self._fake_archive(destination, "20000101-000000")
+        newer = self._fake_archive(destination, "20000102-000000", encrypted=True)
+        legacy = destination / "strength-training-app-20000103-000000.tar.gz"
+        legacy.write_bytes(b"legacy")
+        note = destination / "README.txt"
+        note.write_text("keep\n", encoding="utf-8")
+        with mock.patch.object(backup_app, "ROOT", self.root):
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(backup_app.main([str(destination), "--keep", "2"]), 0)
+        self.assertFalse(oldest.exists())
+        self.assertFalse(oldest.with_suffix(oldest.suffix + ".sha256").exists())
+        self.assertTrue(newer.exists())
+        self.assertTrue(newer.with_suffix(newer.suffix + ".sha256").exists())
+        self.assertTrue(legacy.exists())
+        self.assertTrue(note.exists())
+        archives = [
+            path.name
+            for path in destination.glob("strength-app-*.tar.gz*")
+            if not path.name.endswith(".sha256")
+        ]
+        self.assertEqual(len(archives), 2)
+
+    def test_keep_zero_disables_pruning(self) -> None:
+        destination = self.workspace / "backups"
+        old = self._fake_archive(destination, "20000101-000000")
+        with mock.patch.object(backup_app, "ROOT", self.root):
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(backup_app.main([str(destination), "--keep", "0"]), 0)
+        self.assertTrue(old.exists())
+
+    def test_failed_verification_leaves_existing_archives_untouched(self) -> None:
+        destination = self.workspace / "backups"
+        old = self._fake_archive(destination, "20000101-000000")
+        stderr = io.StringIO()
+        with mock.patch.object(backup_app, "ROOT", self.root):
+            with mock.patch.object(
+                backup_app, "_verify_tar", side_effect=RuntimeError("bad tar")
+            ):
+                with contextlib.redirect_stderr(stderr):
+                    self.assertEqual(
+                        backup_app.main([str(destination), "--keep", "1"]),
+                        1,
+                    )
+        self.assertIn("bad tar", stderr.getvalue())
+        self.assertTrue(old.exists())
+        self.assertEqual(
+            [
+                path.name
+                for path in destination.iterdir()
+                if path.name.endswith((".tar.gz", ".tar.gz.gpg"))
+            ],
+            [old.name],
+        )
 
 
 if __name__ == "__main__":

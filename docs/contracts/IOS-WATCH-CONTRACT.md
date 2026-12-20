@@ -120,7 +120,7 @@ execution. See the [offline execution reliability plan](../plans/OFFLINE-EXECUTI
 | D2 | Plan fetch requires the server (or a cached plan); start works offline from the cached plan, and logging and finish work offline and replay. Execution writes commit through the phone. |
 | D3 | **Amended 2026-11-23.** Both devices of the pairing may log sets, rate form and finish a session, subject to the merge rules; the phone declares execution substitutions/additions. Ownership is provenance only. |
 | D4 | iOS and watchOS share a `StrengthCore` Swift package; views stay per-platform. |
-| D5 | `issued_plan_ttl_seconds` becomes 14400 (4h). The same-server-date rule is unchanged, so a plan still cannot cross midnight. |
+| D5 | `issued_plan_ttl_seconds` becomes 14400 (4h). The same-server-date rule is unchanged, so a plan still cannot cross midnight. **Superseded 2026-12-20** (strength-app#5): the TTL is retired; a ready plan stays startable until the later of `ready_at + 1h` and 22:00 Europe/London on `for_date`, so a late-evening plan may cross midnight. See the R7 contract's 2026-12-20 amendment. |
 | D6 | Idle warning at 3h without activity; automatic abandonment at 24h. Sets are preserved. |
 | D7 | Heart rate is displayed; zones are not. Each device that saves a workout writes it once; duplicates are accepted (D11). |
 | D8 | The watch never computes training numbers; it displays server values and sends user input. |
@@ -186,6 +186,13 @@ Each stage is a separate, reviewable change; the iPhone suite must be green at e
    deployment target, Info.plist and CI job belongs to 6.2, where credentials and plan fetch give
    it a purpose. It is not part of the 6.0 core extraction.
 
+**Note (2026-12-19).** S4's session-reducer extraction is complete and changed no view. The
+separate A1c decomposition (#22) later moved the offline/sync coordinator cluster out of
+`AppModel` behind coordinator hosts without changing the session-reducer contract or this
+contract; `AppModel` still remains the `ObservableObject` facade and state host. Current
+coordinator ownership is recorded in the [iOS client plan](../plans/IOS-CLIENT-PLAN.md) and the
+[client decision record](https://github.com/georgesdib/StrengthApp/blob/development/docs/technical/APPMODEL-COORDINATORS.md).
+
 ### 6.4 Acceptance
 
 - Every stage: the existing iPhone unit suite passes with the same test count (tests may move, not
@@ -217,7 +224,8 @@ of the extraction.
 - The phone calls `POST /api/ios/v1/devices/watch` with `{"label":"Watch"}`. In one
   transaction the server revokes the parent's active watch (if any), inserts the new device with
   `credential_epoch = max(prior epochs for the parent, 0) + 1`, and returns
-  `{device_id, label, epoch, token}` once; only the digest is stored.
+  `{device_id, label, epoch, token}` once; the device row stores only the digest. The optional
+  keyed receipt that allows a lost response to be replayed is described below.
 - **Superseded 2026-11-23 (S5):** replacing a watch no longer retires the pairing's live plan;
   the plan belongs to the pairing and the new watch reads it through its parent phone. There is no
   target column and no "requested for Apple Watch" state. The historical paragraph below is retained
@@ -228,9 +236,17 @@ of the extraction.
   phone (which resolves the plan by requester) and the watch (which resolves it by target) could
   disagree about the same row — "requested for Apple Watch" on the phone, "No workout for Apple
   Watch" on the watch, for a workout that already existed.
-- Minting is **identity-idempotent**, not receipt-idempotent: a lost response produces a new
-  epoch and device, and the previous watch token is revoked. There is never a second active watch
-  and no plaintext token is stored for replay. Mint is rate-limited per phone.
+- Minting accepts an optional `Idempotency-Key` through the existing receipt machinery. With a
+  key, a retry replays the original `201` response — same device, epoch and token — instead of
+  revoking the just-minted watch and minting another; the same key with a different body is
+  `409 idempotency_conflict`. Because that response carries the watch token, its receipt is
+  retained only for a short bounded window (`watch_mint_receipt_retention_seconds`, default
+  3600), not the standard receipt retention, and expired receipts — including that plaintext
+  token — are pruned before they can replay and on authenticated requests. Without a key,
+  minting remains **identity-idempotent**: a lost response produces a new epoch and device, and
+  the previous watch token is revoked. There is never a second active watch. Mint is rate-limited
+  per phone. The phone sends a stable key for one mint attempt across retries and relaunches and
+  clears it when the credential is adopted. **Implemented 2026-12-19.**
 - The tracked server config enables minting (`watch_enabled: true`). The code default stays
   `false`, so a missing or malformed config still fails closed.
 - The phone mints when no active watch exists, when the watch reports missing credentials, or when
@@ -364,10 +380,16 @@ of the extraction.
 
 ## 8. Plan availability and start
 
-- `issued_plan_ttl_seconds` changes from 3600 to 14400 in `config/ios.v1.yaml`; validation
-  already allows 60–86400. This is a start window, not a workout lifetime.
-- The server-date rule stays: a plan whose `for_date` is not today returns `410 plan_expired`.
-  Late-night sessions regenerate rather than extend.
+- *(Superseded 2026-12-20, strength-app#5.)* `issued_plan_ttl_seconds` changes from 3600 to
+  14400 in `config/ios.v1.yaml`; validation already allows 60–86400. This is a start window, not
+  a workout lifetime. The TTL is now retired: `plan_expires_at` is the later of `ready_at + 1h`
+  and 22:00 Europe/London on `for_date`, and the watch cache follows that stamp with no local
+  TTL. A plan pre-generated at 02:00 Europe/London is the pairing's plan for the day on both
+  devices; a settings/config/generator change supersedes it without regenerating, and the next
+  `plans/current` read on either device reports `none`.
+- The server-date rule stays in Europe/London terms: `for_date` may be today or yesterday at
+  start (the past-midnight hour), judged by the recorded start against the plan's own window;
+  older returns `410 plan_expired`.
 - The plan request carries no target. The plan is scoped to the pairing — the phone that
   requested it, or the phone that minted the requesting watch — and `GET /api/ios/v1/plans/current`
   resolves it for either device of that pairing. Either non-revoked device may start it; there is
@@ -377,7 +399,12 @@ of the extraction.
 - `POST /api/ios/v1/workouts` with `issued_plan_id` starts the session and sets
   `owner_device_id` to the calling device. A retried start with the same plan returns the
   existing in-progress workout; the existing `409 workout_active`, `410 plan_expired`,
-  `410 plan_consumed` and `409 plan_not_ready` responses keep their meaning.
+  `410 plan_consumed` and `409 plan_not_ready` responses keep their meaning. A
+  `410 plan_consumed` whose `details.workout_id` names the replayed start's execution
+  acknowledges that start while the watch's optimistic session remains, so queued sets continue
+  through the late window; other `plan_consumed` refusals stay conflicts. If a refused start is
+  retried and the server then returns the workout, the watch adopts it and recreates the local
+  session instead of discarding the success receipt.
 - The watch starts offline from its cached plan and no longer needs the server or phone to begin.
   The start binds the execution at first sync; execution writes then go through the phone.
 - The watch must have HealthKit workout authorisation before it starts (section 11). If it does
@@ -574,6 +601,10 @@ On launch, the watch reads its session store and `GET .../execution`:
 | finishing | in_progress | Resume finalisation: retry the server finish and the HealthKit save (section 12). |
 | finished | completed | Clear the store after the summary is acknowledged. |
 
+A finish whose acknowledgement was lost replays as `409 workout_not_active`; the response's
+`details.status` tells the watch whether the workout is `completed` (settle as a committed
+finish) or `abandoned` (keep it as a conflict).
+
 ### 11.6 Execution telemetry (watch)
 
 The watch emits only what it observes: `set_started`, `set_completed`, `rest_started`,
@@ -624,7 +655,12 @@ acknowledged; without a mapping it sends none. Payloads stay minimal: `set_index
 
 ### 12.2 Finish protocol
 
-1. Persist a finish intent: `{endedAt, sRPE, effort, hkState: pending, serverAcked: false}`.
+1. Persist a finish intent with `deliveryState: pending | phoneHeld | serverCommitted` (the
+   legacy `serverAcked` boolean is still decoded/encoded for older builds and is true only when
+   `deliveryState == serverCommitted`). A phone-held accepted acknowledgement records
+   `phoneHeld`, not a server commit; the watch removes its ledger row because the phone owns it,
+   shows the finish as locally finished but waiting to sync, and never reports it as saved or
+   synced until a server-committed acknowledgement or authoritative completed snapshot arrives.
 2. End collection at `ended_at` and call `finishWorkout` on the live builder.
 3. On success, persist `hkState: saved`. On failure, leave `pending` and retry on the next
    launch/foreground.
@@ -721,7 +757,7 @@ editable throughout.
 
 | Route | Change |
 |---|---|
-| `POST /api/ios/v1/devices/watch` | New. Phone-authenticated; revokes the previous watch, mints a new epoch, returns the token once. |
+| `POST /api/ios/v1/devices/watch` | New. Phone-authenticated; revokes the previous watch, mints a new epoch, returns the token once. Optional `Idempotency-Key`: a retry with the same key and body replays the original `201` (same device, epoch and token) for a short bounded receipt window instead of revoking and re-minting; without a key each call replaces as before. **Implemented 2026-12-19 on the server; the phone sends the stable key.** |
 | `GET /api/ios/v1/devices` | New. Lists devices with kind, label, epoch, created/last-seen/revoked. |
 | `DELETE /api/ios/v1/devices/{device_id}` | New. Revokes the watch from phone or itself. Revoking a phone also revokes its active child watch and returns `revoked_watch_ids`. |
 | `POST /api/ios/v1/prescriptions` | No execution target. Issues one plan for the pairing (the phone and its active watch); a request from either device supersedes the pairing's previous live plan. |
@@ -729,7 +765,7 @@ editable throughout.
 | `POST /api/ios/v1/workouts` | Any non-revoked device of the plan's pairing starts it; no target check. Sets `owner_device_id` (provenance), `plan_revision = 0` and `last_activity_at`; response includes them. |
 | `GET /api/ios/v1/workouts/{id}/execution` | Adds `owner_device_id`, `plan_revision`, `last_activity_at`, `stale`, the frozen `plan`, and the `execution` block `{workout_id, watermark, substitutions, additions}`. |
 | `POST /api/ios/v1/workouts/{id}/execution` | New, phone token only (`403 not_phone` from a watch): appends one `substitution` or `addition`; the server solves the prefill or records `prefilled_load_kg: null` with `prefill_reason`, and the response is the same `execution` block. Idempotent by the body `event_id`. |
-| Existing set/form/finish routes | No owner check; any pairing device writes. A set may carry `substitutes_plan_item_index`. A stale `plan_item_index` is kept as extra work instead of returning `409 plan_item_mismatch`, which is retired for new clients. |
+| Existing set/form/finish routes | No owner check; any pairing device writes. A set may carry `substitutes_plan_item_index`. A stale `plan_item_index` is kept as extra work instead of returning `409 plan_item_mismatch`, which is retired for new clients; the add-set response carries `attribution_dropped: {exercise_id, plan_item_index, set_index}` when that happened. |
 | Plan-edit routes | Removed. All five R8 routes return `404`; a substitution or addition is the only mid-session change. |
 | `POST /api/ios/v1/workouts/{id}/takeover` | Removed. Returns 404. |
 | Existing abandon route | Allowed by any device; records the device. |
@@ -738,7 +774,7 @@ editable throughout.
 | `POST /api/workout/start` (web UI) | `409 plan_pending_for_phone` when an unexpired phone plan is outstanding for today; `start_anyway: true` proceeds. **Implemented 2026-11-23.** |
 | `GET /api/ios/v1/plans/current` | Adds `load_catalogue` (`load-catalogue/v1`): one entry per taxonomy exercise, built by the resolver (`engine.build_item`) with `base_load_kg`, `accessory_load_kg`, `increment_kg`, flags, the live `dose_load_kg`/`dose_sets_cap` override and `vbt_target`, so a substitution can be prefilled offline with the same decision the server would make. Null on a plan built before the column existed. **Implemented 2026-11-23.** |
 | `POST /api/ios/v1/workouts/{id}/execution` | Accepts `prefill_load_kg`, `prefill_catalogue_version` and `prefill_as_of`; verifies the value against the snapshot the plan shipped and records `prefill_verified`, `prefill_expected_load_kg`, `prefill_source`, `sets` (the replacement's own count, capped by a live erector dose), `set_groups` (the slot's structure re-solved for the substitute), `top_set {status, reason_code}` (always `not_applicable`/`substituted`) and `resolved_by` (`server` or `catalogue`), plus a mismatch reason, without rejecting the change. There is no legacy flag: a value means the phone applied the catalogue, a version with no value records a catalogue miss, and neither means the server solves. **Implemented 2026-11-23.** |
-| `POST /api/ios/v1/workouts/{id}/complete` | Accepts `pending_devices`; a non-empty list opens a `reconciliation_window_days` (default 7) window recorded as a `late_reconciliation` event with the deadline. A completion whose `ended_at` is earlier than the recorded completion appends a `late_finish` event with that instant and the device, and never rewrites `ended_at`. **Implemented 2026-11-23.** |
+| `POST /api/ios/v1/workouts/{id}/complete` | Accepts `pending_devices`; a non-empty list opens a `reconciliation_window_days` (default 7) window recorded as a `late_reconciliation` event whose deadline is measured from when the server opens the window, not from `ended_at`. A completion whose `ended_at` is earlier than the recorded completion appends a `late_finish` event with that instant and the device, and never rewrites `ended_at`. A later or retried finish of an already-completed session is accepted idempotently for the same pairing (or a valid preserved header): it does not repeat materialisation, opens the window from `pending_devices`, records `late_finish` when earlier, and fills only missing `session_rpe`/`notes`/`productivity`; a different pairing keeps `409 workout_not_active`. **Implemented 2026-12-19.** |
 | `POST /api/ios/v1/workouts/{id}/form` | A rating may arrive after completion inside the open window and is written to both the draft and `session_form_rating`. **Implemented 2026-11-23.** |
 | `POST /api/ios/v1/workouts/{id}/update-set` | One correction event on the same `set_id`, so a correction keeps the set's identity instead of a remove-and-re-add; a late correction inside the window appends a superseding `clean_set` row, and one after a removal is `409 late_event_rejected`. **Implemented 2026-11-23.** |
 | `POST /api/ios/v1/workouts/{id}/remove-set` | A removal may arrive after completion inside the open window; it appends a `clean_set` tombstone (supersedes the row, itself voided) and refreshes the totals. A late correction of a removed set is `409 late_event_rejected`, preserved and never resurrected. **Implemented 2026-11-23.** |
@@ -765,8 +801,46 @@ owner decision on 2026-11-23. Canonical statement:
 
 `config/ios.v1.yaml` gains `idle_warn_seconds` (10800), `idle_abandon_seconds` (86400) and
 `watch_enabled` (tracked `true`; the code default remains `false` so a missing or malformed config fails closed; gates device minting), and
-`issued_plan_ttl_seconds` becomes 14400. All are validated with closed ranges and fail-closed
-parsing, like the existing TTLs.
+`issued_plan_ttl_seconds` becomes 14400 *(retired 2026-12-20; a stale key is ignored on load
+and rejected on save)*. All are validated with closed ranges and fail-closed parsing, like the
+existing TTLs.
+
+### 14.2 Preserved replay across credential invalidation (in force 2026-12-19)
+
+Canonical plan: [Preserving offline work across credential wipe](../plans/CREDENTIAL-WIPE-OFFLINE-WORK.md).
+
+- **Credential invalidation.** 401 and `403 device_revoked` delete the phone token, device
+  identity, watch link/session and authenticated read surfaces; the offline capture, outbox and
+  mutation journal are kept. Every other coded 403 is a permission failure and preserves
+  credentials and queued work. The watch mirrors this: 401 and `403 device_revoked` make it wipe
+  its token and keep its ledger rows; other 403s are permission refusals.
+  Explicit Forget preserves the same local work; a separate explicit discard removes it.
+- **Preserved replay header.** An optional `X-Preserved-Pairing: <old phone pairing device id>`
+  header on the preserved-work mutation routes (start, workout mutations, prescriptions,
+  HealthKit, illness and deload) names the superseded pairing that owns preserved work. It is
+  outside the JSON body, so request hashes and operation ids stay unchanged.
+  Requests without the header keep every strict pairing/origin rule. The header is not a
+  credential: normal bearer auth and mutation capability are still required, and watch
+  read-only restrictions are unchanged.
+- **Validation.** The old pairing must be a phone device in this server's `ios_device` table
+  (revoked allowed); an unknown or watch id is `400 preserved_pairing_unknown`. A plan start may
+  name an old plan when the header matches that plan's pairing and the plan is not expired and
+  is either unconsumed or adopted for the same execution; supersession is accepted only when
+  caused solely by revoking its own pairing, while newer-plan supersession and expiry keep
+  `plan_superseded`/`plan_expired`. Execution writes accept `origin_device_id` from the
+  preserved pairing (including revoked watches) or from the caller's current pairing for a
+  workout whose plan belongs to the preserved pairing. Cross-server work is never sent: the
+  client quarantines work whose stored `server_id` differs from the new pairing.
+  Those preserved-work mutation routes all honour and validate the header; none silently
+  ignores it. Watch minting stays exempt, and device revocation does not use preserved replay.
+  Existing clients that send it only on start and workout mutations remain compatible; clients
+  may extend preserved replay to the other routes without a server change.
+- **Idempotency and provenance.** Receipts resolve across the current device, the preserved
+  pairing and its watches; committed preserved operations store under both the current device
+  and the preserved pairing so repeated re-pairings cannot duplicate. Beyond receipt retention,
+  start adoption, exact set replay and finish replay provide domain idempotency. The original
+  plan pairing and set origin stay recorded; the current device is the owner/committer, and
+  the server logs an audit line for each preserved replay.
 
 ## 15. Data model
 
@@ -931,7 +1005,8 @@ retained as the Phase 6.7 acceptance record. Current offline execution acceptanc
 ## 20. Rollback
 
 - Set `watch_enabled: false` and stop minting watch devices; the watch app becomes unusable and
-  the phone is unaffected. Revert `issued_plan_ttl_seconds` and the idle keys.
+  the phone is unaffected. Revert the idle keys (`issued_plan_ttl_seconds` was retired
+  2026-12-20 and needs no revert).
 - Drop migration 0058 with its paired rollback row if the feature is abandoned before data depends
   on it. Ownership enforcement is inert for rows with `owner_device_id IS NULL`.
 - Each `StrengthCore` stage is independently revertible; reverting S1–S4 restores the app to its

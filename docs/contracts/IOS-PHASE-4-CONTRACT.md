@@ -106,6 +106,14 @@ cannot be replayed or have their idempotency key regenerated. They require recon
 explicit discard. Only explicitly acknowledged/resolved operations are removed. The 28-day window
 matches the server receipt window.
 
+**Preserved across credential invalidation (2026-12-19).** A credential wipe (401 or explicit
+Forget) and same-server re-pairing preserve the outbox and mutation journal; only credentials and
+session identity are wiped. Preserved entries never age out: they remain until acknowledged or
+explicitly discarded, and keep their original operation id, body and origin. Replay after
+same-server re-pairing sends `X-Preserved-Pairing: <old phone pairing device id>`; a different
+server identity is quarantined and never auto-replayed. HTTP `403 device_revoked` is credential
+death and follows the same wipe-and-preserve path; every other 403 is a permission failure.
+
 ### 4.3 Finish
 
 A queued finish records the local end timestamp, session RPE (or explicit not recorded), duration

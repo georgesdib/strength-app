@@ -58,9 +58,9 @@ document reads as pending work:
 
 One piece of knowledge is carried forward: wrist capture is feasible, wrist **inference without
 labels** is not, and timing-derived analysis of any kind inherits the watch's user-tapped set
-boundaries — recorded as accepted design choice `LIM-72` in the backend's
+boundaries — recorded as closed design choice `LIM-72` in the backend's
 [`LIMITATIONS-REGISTER.md`](https://github.com/georgesdib/strength-training-app/blob/development/docs/technical/reference/LIMITATIONS-REGISTER.md)
-and in [`HR-RECOVERY-PROBE.md`](https://github.com/georgesdib/strength-training-app/blob/development/docs/technical/features/HR-RECOVERY-PROBE.md#L68).
+and in [`HR-RECOVERY-PROBE.md`](https://github.com/georgesdib/strength-training-app/blob/development/docs/technical/features/HR-RECOVERY-PROBE.md).
 
 ## 1. Why this exists
 

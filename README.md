@@ -39,8 +39,10 @@ and privacy notes.
 
 [`scripts/backup_app.py`](scripts/backup_app.py) archives the portfolio and both application
 repositories with their Git history, consistent SQLite snapshots, local exports and
-`private/` data. Secrets and build output are excluded in every mode; the archive is mode 600
-but not encrypted. See [docs/BACKUP.md](docs/operations/BACKUP.md).
+`private/` data. Secrets and build output are excluded in every mode. The scheduled backup
+writes a GnuPG public-key encrypted archive (`.tar.gz.gpg`) and retains the newest four;
+manual runs can encrypt with `--encrypt-recipient` and `--keep`. See
+[docs/operations/BACKUP.md](docs/operations/BACKUP.md).
 
 ## Start here
 
