@@ -175,6 +175,16 @@ silent discard; auth/permission/network/ambiguous/5xx/408/429 outcomes, an aband
 quarantined different-server capture are never offered recovery. Permission refusals remain
 visible conflicts; 408/429 keep the start pending.
 
+**Exercise setup notes (2026-12-20).** A setup-note save is an attempted non-workout mutation: the
+iPhone records it in the pending-mutation journal with its own idempotency key and exact body,
+then replays it through `POST /api/ios/v1/exercises/{exercise_id}/note`. It is never placed in
+the workout outbox, does not depend on an active workout, and survives workout completion,
+abandonment and capture discard. The optimistic note is shown immediately; a transport, 5xx,
+401 or 403 failure leaves the journal entry pending, while a definitive 4xx becomes a visible
+conflict and reverts the local note to the last acknowledged value. Confirmed notes are cached
+in `StrengthApp/exercise-notes.json` and in the exercise reference bundle; note writes use no
+training decision, set, prescription or session record. Last successful write wins.
+
 ## 7. Client states
 
 The active workout shows:
