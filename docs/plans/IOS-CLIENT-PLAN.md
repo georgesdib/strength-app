@@ -1245,7 +1245,7 @@ older base.*
 - Verified by `PrescriptionVelocityTargetTests` and `StrengthApp/scripts/ci.sh` (watch and embedded
   watch builds; 441 tests, 1 skipped).
 
-### Phone-started watch session, entry-time rest and Health workout save — 2026-12-07 (implemented; device acceptance pending)
+### Phone-started watch session, entry-time rest and Health workout save — 2026-12-07 (implemented; device acceptance owner-confirmed 2026-12-20)
 
 - A workout started on the iPhone is announced to the watch over the existing execution-payload
   channel. An idle watch adopts the same server session instead of asking to start a second one,
