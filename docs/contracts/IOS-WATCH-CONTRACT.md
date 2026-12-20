@@ -407,6 +407,9 @@ of the extraction.
   session instead of discarding the success receipt.
 - The watch starts offline from its cached plan and no longer needs the server or phone to begin.
   The start binds the execution at first sync; execution writes then go through the phone.
+- If that captured start is definitively refused at sync and the capture holds performed work,
+  recovery is the phone's explicit "Save as manual workout" offer (§14.3); the watch never
+  commits a recovery itself.
 - The watch must have HealthKit workout authorisation before it starts (section 11). If it does
   not, it explains why and offers to log on the phone instead.
 - The watch derives a clock offset from the server time in `bootstrap`/`today` and stamps
@@ -541,6 +544,9 @@ server-side reservation or locking while the watch is offline.
 - **Timestamps:** `performed_at` and `ended_at` are captured at action time and replayed unchanged;
   the sync time never replaces them.
 - **Config changes** wait until the session is finished, synced and the outbox is empty (7.8).
+- **Refused captured start:** performed work in a phone-held capture group (including
+  handoff-held watch work) may be saved by the phone's explicit manual-workout recovery
+  (§14.3), preserving watch origin; a live-relay-only refusal stays a watch conflict.
 
 ## 11. Watch execution lifecycle
 
@@ -841,6 +847,27 @@ Canonical plan: [Preserving offline work across credential wipe](../plans/CREDEN
   start adoption, exact set replay and finish replay provide domain idempotency. The original
   plan pairing and set origin stay recorded; the current device is the owner/committer, and
   the server logs an audit line for each preserved replay.
+- **Manual recovery exit (2026-12-20, strength-app#6).** A preserved conflict whose start was
+  definitively refused is no longer discard-only when it holds performed work: §14.3.
+
+### 14.3 Manual-workout recovery (2026-12-20, strength-app#6)
+
+Canonical contract: [IOS-R7-CONTRACT](IOS-R7-CONTRACT.md) 2026-12-20 manual-recovery amendment.
+Watch-specific points only:
+
+- The phone commits `POST /api/ios/v1/workouts/manual-recovery`; the watch never calls it
+  (watch read-only rules unchanged). Recovery requires the server's `manual_recovery` capability
+  and the athlete's explicit confirmation on the phone, after a summary; it is never automatic.
+- Watch-origin work is preserved through each set's `origin_device_id` and the source operation
+  ids. Handoff-held watch work joins the phone's capture group and is recovered with it.
+- Offered only after a definitive `plan_expired`/`plan_superseded`/`plan_not_found`/
+  `plan_not_executable`/`plan_not_bindable` refusal (or `plan_consumed` with no server workout
+  for that execution) and only for performed work; never for auth/permission/network/ambiguous/
+  5xx/408/429 outcomes, an abandon group, or a quarantined different-server capture.
+- A refusal that exists only in the live relay, with no phone-held capture group, stays a watch
+  conflict; neither device may imply that work was saved as a manual workout.
+- The recovered workout's provenance is `manual_recovery`, distinct from an issued-plan workout
+  in history and everywhere else; the original plan stays invalid and unmutated.
 
 ## 15. Data model
 
@@ -888,7 +915,8 @@ runs lazily on start, today and execution reads and preserves every set.
 | HealthKit save fails at finish | Retry on launch; if the builder is gone, save the minimal persisted workout once; else report unsaved. |
 | Watch stolen/lost | Any device of the pairing may finish or abandon; revoke the watch device. |
 | Phone substitutes the current exercise | Allowed only before any set; watch applies at the next idle point. |
-| Server unreachable at start | Blocking message; retry within the plan TTL; no fabricated session. |
+| Server unreachable at start | Blocking message; retry within the plan's `plan_expires_at` window; no fabricated session. |
+| Captured start definitively refused, performed work held by phone | Phone offers explicit "Save as manual workout" recovery (§14.3) or scoped discard; watch origin preserved; live-relay-only refusal stays a watch conflict. |
 | Plan belongs to another pairing | `404 plan_not_found`; no state change; the device must request its own plan. |
 | Network drops mid-set | Set persists; partial flush on reconnect; no blocking error; backoff retry. |
 | Home URL changes mid-session | Config change deferred until the session is finished, synced and the outbox empty; old-URL operations flush first. |

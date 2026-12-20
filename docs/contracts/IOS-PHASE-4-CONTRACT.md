@@ -47,6 +47,10 @@ Out of scope:
 - background synchronization;
 - a generic sync framework or a server-side queue table.
 
+Manual-workout recovery of a definitively refused captured start is governed by the
+[IOS-R7-CONTRACT](IOS-R7-CONTRACT.md) 2026-12-20 amendment (strength-app#6), not by this
+contract; §6 records the conflict-policy pointer.
+
 ## 3. Owner decisions
 
 Confirmed 2026-11-08:
@@ -160,6 +164,16 @@ No queue table or migration is required for the outbox itself.
 - If the server read succeeds, the server active-workout state wins for authorization; pending
   local work remains explicit until replayed.
 
+**Manual-workout recovery (2026-12-20, strength-app#6).** When replay of a captured start is
+definitively refused (`plan_expired`, `plan_superseded`, `plan_not_found`,
+`plan_not_executable`, `plan_not_bindable`, or `plan_consumed` with no server workout for that
+execution) and the capture holds performed work, the conflict's exits are the athlete's
+explicit "Save as manual workout" confirmation — saving the performed work as a
+`manual_recovery` workout under the IOS-R7-CONTRACT manual-recovery amendment, the plan
+staying invalid — or a scoped explicit discard. There is no automatic conversion and no
+silent discard; auth/permission/network/ambiguous/5xx/408/429 outcomes, a bare unstarted
+plan, an abandon group and a quarantined different-server capture are never offered recovery.
+
 ## 7. Client states
 
 The active workout shows:
@@ -182,6 +196,8 @@ Automated:
 - ordered replay, at-most-once receipt replay, partial failure and conflict;
 - performed_at and ended_at validation;
 - no queued operation is silently dropped or attached to a different workout;
+- a definitively refused captured start with performed work offers explicit manual-workout
+  recovery or scoped discard, and is never auto-converted (strength-app#6);
 - online-only start/prescription/plan edit/HealthKit remain unavailable offline.
 
 Physical acceptance:
