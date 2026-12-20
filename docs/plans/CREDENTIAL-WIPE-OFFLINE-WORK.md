@@ -16,7 +16,7 @@
 | D3 | Explicit “Forget this device” also preserves offline work. Add an explicit “Discard offline work” action and warn when forgetting with unsynced work. Keep preserved work indefinitely until the owner discards it. |
 | D4 | Held is not server-acked. Model watch-held ownership separately from server commitment and never report held work as committed or synced. |
 | D5 | Cross-repository preserved replay (option A): the server accepts idempotent replay of preserved operations and plan starts from a superseded pairing of the same server/owner, with explicit provenance and rejection across servers/accounts. |
-| D6 | Capture without a live session is **included** (owner added it 2026-12-19): while unpaired or revoked the athlete may continue a preserved active workout and start from a still-valid cached server-issued plan. Expired, superseded or unstarted work is kept, explained to the owner and offered only explicit discard; the client never invents plan content or asks the server to create a workout retroactively. **Amended 2026-12-20 (strength-app#6):** performed captured work whose start is definitively refused may instead be saved, on explicit confirmation only, as a manual workout (`manual_recovery` provenance; the plan stays invalid and unmutated) under the [IOS-R7-CONTRACT](../contracts/IOS-R7-CONTRACT.md) manual-recovery amendment; a bare unstarted plan, an abandon group and a quarantined different-server capture remain discard-only. |
+| D6 | Capture without a live session is **included** (owner added it 2026-12-19): while unpaired or revoked the athlete may continue a preserved active workout and start from a still-valid cached server-issued plan. Expired, superseded or unstarted work is kept, explained to the owner and offered only explicit discard; the client never invents plan content or asks the server to create a workout retroactively. **Amended 2026-12-20 (strength-app#6):** captured work whose start is definitively refused may instead be saved, on explicit confirmation only, as a manual workout (`manual_recovery` provenance; the plan stays invalid and unmutated; zero sets allowed) under the [IOS-R7-CONTRACT](../contracts/IOS-R7-CONTRACT.md) manual-recovery amendment; an abandon group and a quarantined different-server capture remain discard-only. |
 
 ## 2. Scope and non-goals
 
@@ -168,8 +168,8 @@ preserved work. The server:
    already consumed to the same execution/workout (idempotent adoption). A plan superseded only
    by revocation of its old pairing remains eligible; expired/superseded-for-other-reasons
    plans keep their existing error and the client preserves the work as a conflict. Since
-   2026-12-20 (strength-app#6) that conflict has an explicit exit when the capture holds
-   performed work: "Save as manual workout" recovery via
+   2026-12-20 (strength-app#6) that conflict has an explicit exit when its start is definitively
+   refused: "Save as manual workout" recovery via
    `POST /api/ios/v1/workouts/manual-recovery` (preserved-pairing header honoured), or scoped
    explicit discard; see the IOS-R7-CONTRACT manual-recovery amendment.
 4. For execution writes: accepts `origin_device_id` from the preserved old pairing (including

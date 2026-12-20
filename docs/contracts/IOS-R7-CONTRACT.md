@@ -21,22 +21,24 @@ This amendment supersedes in part decision D3 in
 against a plan the server then refused could only be explicitly discarded. It extends §4.3, §6
 and §7 as follows. Everything not named here is unchanged.
 
-**Trigger and explicit action.** When replaying a captured start is definitively refused (below)
-and the capture holds performed work, the phone offers recovery; it never converts automatically
-and never silently discards. The offer is titled **"Save as manual workout"** and explains that
-the plan couldn't be used, so the session wasn't saved to the plan; saving records the performed
-work as a manual workout and the plan stays invalid. Before confirming, the athlete sees a summary
-of what will be saved. Declining is a scoped explicit discard of that capture group only.
-Performed work is required: a bare unstarted plan is not recoverable and keeps the discard-only
-exit. An abandon group is not offered recovery. A quarantined different-server capture remains
+**Trigger and explicit action.** When replaying a captured start is definitively refused (below),
+the phone offers recovery; it never converts automatically and never silently discards. The offer
+is titled **"Save as manual workout"** and explains that the plan couldn't be used, so the
+session wasn't saved to the plan; saving records the captured work as a manual workout and the
+plan stays invalid. Before confirming, the athlete sees a summary of what will be saved. Declining
+is a scoped explicit discard of that capture group only. Zero sets are allowed: a refused start
+with no sets is still offered, with a summary warning that only timing and ratings will be saved.
+An abandon group is not offered recovery. A quarantined different-server capture remains
 discard-only and is never sent.
 
 **Eligibility.** Recovery may be offered only after a definitive `plan_expired`,
 `plan_superseded`, `plan_not_found`, `plan_not_executable` or `plan_not_bindable` refusal.
 `plan_consumed` qualifies only after confirming no server workout exists for that capture
 execution; a same-execution consumed plan settles normally and is never offered. It is never
-offered after an auth or permission failure, a network failure, an ambiguous outcome, or a
-5xx/408/429 response — those keep the existing retry/preserved-conflict behaviour. This does not
+offered after an authentication failure, a permission failure, a network failure, an ambiguous
+outcome, a 5xx, 408 or 429 response. Authentication failures and 408/429 keep the start pending
+for a later replay; permission failures and other definitive non-recovery refusals remain visible
+conflicts. This does not
 undo the 2026-12-20 (#5) fingerprint exemption: captured offline starts remain exempt from the
 start-time fingerprint comparison, so recovery exists for the refusals that still occur — expiry,
 supersession, consumed-by-another-execution, not-executable, not-found and not-bindable.
@@ -44,7 +46,7 @@ supersession, consumed-by-another-execution, not-executable, not-found and not-b
 **Route and schema.** `POST /api/ios/v1/workouts/manual-recovery`, phone bearer only, honouring
 the preserved-pairing header (`X-Preserved-Pairing`) like the other preserved-work mutation
 routes, with a UUID `Idempotency-Key`. Bootstrap advertises it as capability `manual_recovery`;
-the phone offers recovery only when the capability is present. The body carries the captured
+the phone does not gate the offer on that capability. The body carries the captured
 facts: `issued_plan_id`, `execution_id`, `refusal_code`, `started_at`, `ended_at`, optional
 `session_type`/`for_date` (captured facts, authoritative only when the plan row is absent),
 optional `duration_min`, `session_rpe` or explicit not-recorded, optional `notes` and
@@ -78,18 +80,18 @@ capture group. A refusal that exists only in the live relay, with no phone-held 
 stays a watch conflict — recovery is not offered for it, and the UI must say so honestly rather
 than implying the work was saved.
 
-**Compatibility.** An old server has no route or capability, so the preserved conflict simply
-remains, with explicit discard as the only exit — no data loss and no silent conversion. An old
-client is unaffected: it never calls the route and keeps the discard-only conflict.
+**Compatibility.** The phone assumes the `manual_recovery` route exists; compatibility with a
+server predating it is not required. An older client is unaffected: it never calls the route and
+keeps the discard-only conflict.
 
 **Tests.** Server: each eligible refusal recovers; still-startable plan refused; duplicate
 execution returns `already_recovered`, different payload and normal-start-landed return their
 409s; original plan unmutated; recovered workout counted in history/volume/e1RM but excluded from
 adherence and role-quality previous-plan; preserved-pairing header honoured and unknown pairing
-rejected. Client: offer only on eligible definitive refusals with performed work, never on
+rejected. Client: offer only on the eligible definitive refusals above, never on
 auth/permission/network/ambiguous/5xx/408/429; explicit confirm with summary; decline discards
-only that group; abandon group and different-server quarantine not offered; old-server (no
-capability) conflict remains.
+only that group; abandon group and different-server quarantine not offered; 408/429 keep the
+start pending and permission refusals remain conflicts.
 
 ## 2026-12-20 amendment — daily pre-generation, London expiry and plan invalidation
 
