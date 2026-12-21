@@ -1,8 +1,10 @@
 # AFC-5a pre-registration — historical evaluation of adaptation candidates
 
-**Status:** **Draft for owner approval, prepared 2026-12-18.** Not approved, not locked, not
-run. No e1RM trend, stagnation classification or adaptation-candidate result has been
-inspected.
+**Status:** **Owner-approved 2026-12-21; locked; not run.** Approved as written, including the
+candidate-opportunity interpretation in §6. No e1RM trend, stagnation classification or
+adaptation-candidate result has been inspected. The §11 pre-run availability check found the
+H0 yield gate not met for the fixed window; a run under this pre-registration would stop at
+`inconclusive`.
 
 **Authority:** [AFC plan](AFC.md) §7 and `DEC-AFC-09` (scoped 2026-11-13); the Phase 5A gate
 closed on 2026-12-18 without Phase 5B (`DEC-MON-05`).
@@ -119,7 +121,7 @@ If the owner requires a different decision rule, it must be written here before 
 
 | Item | Location | Committed? |
 |---|---|---|
-| This pre-registration | `docs/plans/AFC-5A-PREREGISTRATION.md` | yes, as a draft until approved |
+| This pre-registration | `docs/plans/AFC-5A-PREREGISTRATION.md` | yes, approved 2026-12-21 |
 | Read-only analysis tool or one-off script | to be agreed; no app surface | not part of this draft |
 | Report and machine-readable result | `private/docs/` | **no** |
 | Public method/result record | this document plus the AFC plan | aggregate only |
@@ -136,10 +138,10 @@ If the owner requires a different decision rule, it must be written here before 
 
 ## 10. Approval checklist
 
-- [ ] Owner has confirmed the interpretation in §1 and §6.
-- [ ] Owner has confirmed the cohort, window, stable-effort and trend definitions.
-- [ ] Owner has approved the decision rule in writing.
-- [ ] A pre-run availability check, if performed, is recorded separately and is not treated as
+- [x] Owner has confirmed the interpretation in §1 and §6.
+- [x] Owner has confirmed the cohort, window, stable-effort and trend definitions.
+- [x] Owner has approved the decision rule in writing.
+- [x] A pre-run availability check is recorded separately and is not treated as
       the one analysis run.
 
 ## 11. Pre-run availability check (2026-12-18)
@@ -150,3 +152,13 @@ fixed window, the primary cohort is below the H0 minimum of 20 comparable sessio
 lift reaches the 8-session minimum. The H0 yield gate is therefore not met at this time. No e1RM outcome, RIR median, trend
 or stagnation classification was inspected, and no analysis was run. The thresholds were not
 loosened; a later attempt would need a new window and a new pre-registration.
+
+## 12. Approval record
+
+- **Owner approval (2026-12-21):** "I approve the pre-registration". This approves the
+  interpretation in §1 and §6, the cohort/window/stable-effort/trend definitions in §3–§4, and
+  the decision rule in §5–§6. It does not authorise AFC-5b or AFC-5c.
+- **Analysis status:** not run. The §11 pre-run availability check remains part of the frozen
+  record; under it the H0 yield gate is not met, so a run would be `inconclusive`. A later
+  window needs a new pre-registration.
+- **Frozen:** the window, cohort, definitions and decision rule may not be retuned.
