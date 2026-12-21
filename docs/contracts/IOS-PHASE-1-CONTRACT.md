@@ -42,8 +42,9 @@ HealthKit and no offline queue in this phase.
   address for the phone; the local development server binds `127.0.0.1` and the iOS Simulator
   reaches it there.
 - One credential per device, exchanged once from a one-time pairing code, stored in the iOS
-  Keychain, stored server-side only as a hash, and revocable from the CLI. No accounts, no
-  passwords, no sessions, no cookies.
+  Keychain, stored server-side only as a hash, and revocable from the CLI. An identical retried
+  exchange under the same pairing `Idempotency-Key` replays that credential for one hour rather
+  than minting another device. No accounts, no passwords, no sessions, no cookies.
 - The client talks only to the configured base URL. No analytics, telemetry, crash reporting or
   third-party endpoints.
 
@@ -90,10 +91,20 @@ Request (JSON, as the existing body reader requires):
 
 - `code`: 8 digits; spaces and hyphens are ignored before validation.
 - `label`: optional; defaults to `iPhone`; trimmed, 1–40 characters.
+- Optional header `Idempotency-Key: <uuid>` naming one pairing attempt. A retry with the same key
+  and the same normalized `code` and `label` replays the original device and token for one hour
+  after success, including after the code was marked used. Keys are global across pairing codes:
+  reusing a key with different input, including a different code or label, returns `409` with
+  `"code": "idempotency_conflict"`. A malformed key returns `400`. Without the header the legacy
+  one-use behaviour remains.
 
-Validation: the code row exists, `used_at` is null, `expires_at` is in the future, and
-`attempts < 5`. A failed attempt increments `attempts`. Success marks `used_at`, creates the
-device and returns the token. Codes are minted only by the CLI; there is no HTTP issuance.
+Validation: a supplied key must be a UUID; a live receipt for it is resolved first (an identical
+request replays the stored response, a different request is the `409` above). For a new exchange
+the code row exists, `used_at` is null, `expires_at` is in the future, and `attempts < 5`. A failed
+attempt increments `attempts`. Success marks `used_at`, creates the device and returns the token;
+with a key, the response is retained as a one-hour receipt (including the token in plaintext for
+that window, with expired receipts deleted on later pairing attempts). Codes are minted only by
+the CLI; there is no HTTP issuance.
 
 Response `200`:
 
@@ -109,12 +120,14 @@ Response `200`:
 }
 ```
 
-- `token` is shown once; the client must store it in Keychain immediately.
+- `token` is returned by the successful exchange and replayed only by the matching keyed retry;
+  the client must store it in Keychain immediately.
 - `server_date`/`server_time` come from the server's local clock (Europe/London in the owner's
   deployment); the client must not infer the training date from a UTC slice.
-- Error codes: `400` malformed body/code format, `401` wrong code, `410` expired or already
-  used, `429` attempts exhausted. All use the existing envelope `{"error": "…"}` with
-  `"fields": {…}` where a field is at fault.
+- Error codes: `400` malformed body/code format or malformed `Idempotency-Key`, `401` wrong
+  code, `410` expired or already used, `409` `idempotency_conflict` for key reuse with different
+  input, `429` attempts exhausted. All use the existing envelope `{"error": "…"}` with
+  `"fields": {…}` where a field is at fault; `409` also carries `"code": "idempotency_conflict"`.
 
 ### 5.2 Authentication for every other iOS route
 
@@ -162,6 +175,7 @@ The existing shape is kept: `{"error": "<message>"}` plus optional `"fields": {"
 | 401 | missing/unknown token, wrong pairing code |
 | 403 | revoked device |
 | 404 | unknown authenticated iOS route |
+| 409 | pairing `Idempotency-Key` reused with different input (`idempotency_conflict`) |
 | 410 | expired or used pairing code |
 | 411/413/415 | body handling, unchanged from the existing server |
 | 429 | pairing attempts exhausted |
@@ -257,6 +271,10 @@ No prescription, workout, readiness entry, review, HealthKit or offline UI in Ph
 - Pairing rejection: wrong code, malformed code, expired code, already-used code, attempts
   exhausted; each returns the documented status; no device is created.
 - Attempts increment on failure; a successful pair marks the code used and it cannot be reused.
+- Pairing idempotency: the same UUID key with the identical normalized request replays the
+  original device and token for one hour (including across concurrent retries and after the code
+  is used) and creates no second device; the same key with a different code or label returns
+  `409 idempotency_conflict`; a malformed key returns `400`; no key keeps the one-use behaviour.
 - Auth: missing header → 401; unknown token → 401; revoked device → 403; authenticated unknown
   iOS path → 404.
 - `bootstrap`: API version, server-local date, UTC offset and capabilities.
@@ -285,13 +303,15 @@ The default `pytest` suite, `tests/test_docs_manifest.py`, `tests/test_docs_cons
 ## 9. Acceptance criteria
 
 1. `strength-coach ios pair` prints a code; `POST /api/ios/v1/pair` exchanges it once for a
-   token.
+   token, and retrying the identical request with the same UUID `Idempotency-Key` replays that
+   token for one hour.
 2. The token authorises `bootstrap`, `today`, `history` and `progress`; no token is required
    by any existing route and none breaks.
 3. An unpaired or revoked device is rejected with 401 (credential invalid; the app returns to
    pairing while preserving offline work). A 403 permission refusal is surfaced without deleting
    the credential or returning to pairing.
-4. Expired, used and over-attempted codes are rejected; a used code cannot create a second device.
+4. Expired, used and over-attempted codes are rejected; a used code cannot create a second device
+   (the same key and request replays the original instead).
 5. On the iPhone 18 Pro simulator, the app pairs against the locally-run server on `127.0.0.1`,
    shows today's date/readiness and a history page, and keeps the token across relaunch.
 6. "Forget this device" clears the Keychain token and preserves offline capture/journal until an
