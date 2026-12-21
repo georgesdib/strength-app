@@ -30,7 +30,7 @@ The portfolio keeps no end-user guide of its own. Guides live next to the surfac
 
 - [Backend user guide](https://github.com/georgesdib/strength-training-app/blob/development/USER-GUIDE.md) — install, run, read the output, and the web UI walkthrough.
 - [iPhone user guide](https://github.com/georgesdib/StrengthApp/blob/development/USER-GUIDE.md) — pairing, workouts, HealthKit and troubleshooting.
-- Backend in-app guides: [amending the programme](https://github.com/georgesdib/strength-training-app/blob/development/docs/guides/AMENDING-THE-PROGRAMME.md), [volume budget guide](https://github.com/georgesdib/strength-training-app/blob/development/docs/guides/VOLUME-BUDGET.md), [session templates field guide](https://github.com/georgesdib/strength-training-app/blob/development/docs/guides/SESSION-TEMPLATES.md), [injury configuration](https://github.com/georgesdib/strength-training-app/blob/development/docs/guides/INJURY-CONFIG.md).
+- Backend in-app guides: [owner behaviour FAQ](https://github.com/georgesdib/strength-training-app/blob/development/docs/guides/FAQ.md), [amending the programme](https://github.com/georgesdib/strength-training-app/blob/development/docs/guides/AMENDING-THE-PROGRAMME.md), [volume budget guide](https://github.com/georgesdib/strength-training-app/blob/development/docs/guides/VOLUME-BUDGET.md), [session templates field guide](https://github.com/georgesdib/strength-training-app/blob/development/docs/guides/SESSION-TEMPLATES.md), [injury configuration](https://github.com/georgesdib/strength-training-app/blob/development/docs/guides/INJURY-CONFIG.md).
 
 ## Technical
 
