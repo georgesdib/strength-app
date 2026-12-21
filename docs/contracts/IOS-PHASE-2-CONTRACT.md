@@ -807,3 +807,35 @@ mutations. These are config/contract values, not new training rules.
   conventions.
 - [`WORKOUT-GENERATION.md`](https://github.com/georgesdib/strength-training-app/blob/development/docs/technical/methodology/WORKOUT-GENERATION.md) — deterministic prescription pipeline.
 - [`PRIVACY.md`](https://github.com/georgesdib/strength-training-app/blob/development/docs/technical/reference/PRIVACY.md) — public/private boundary and no personal data in the repository.
+
+## 18. Exercise setup notes amendment (2026-12-20)
+
+This addendum adds one athlete-authored, persistent setup note per exercise (for example a rack
+pin or seat height). Notes are display/settings content, not exercise taxonomy and not a training
+decision; Python remains the storage and validation authority.
+
+- **Storage.** The server stores one current note per exercise in `exercise_note`, not in
+  `config/exercises/overrides.v1.yaml`. A blank note clears the row. Notes are mutable settings;
+  they are not append-only training records.
+- **Read.** `GET /api/ios/v1/exercises/{id}` carries an additive top-level `note` string (empty
+  when absent). Each `GET /api/ios/v1/reference-bundle` entry's `detail` carries the same field,
+  and `/api/exercises/catalog` rows carry it for the web editor. Older servers omit the field;
+  the iOS model decodes a missing field as `nil`. A note change invalidates the cached reference
+  bundle for that exercise without changing the training-configuration digest.
+- **Write.** `POST /api/ios/v1/exercises/{exercise_id}/note` accepts exactly
+  `{"note": string}` under the existing bearer, mutation-capability, `Idempotency-Key` and
+  `X-Preserved-Pairing` rules. Whitespace is trimmed, the maximum is 2,000 characters, and an
+  empty string clears the note. The response is
+  `{"exercise_id", "note", "updated_at"}` where `updated_at` is null after a clear. Unknown
+  exercise is `404 exercise_not_found`; invalid body fields use the existing
+  `400 validation_failed` / `400 unknown_field` shapes. The existing web
+  `POST /api/exercises` accepts an optional `note` field so the exercise editor saves it with
+  the configuration form.
+- **Offline.** The iPhone journals a note write in the pending-mutation journal with its own
+  idempotency key and replays it through the same route; it is not a workout-outbox operation.
+  A pending note remains visible locally and survives workout completion or discard. The last
+  successful write wins; a definitive 4xx stays a visible journal conflict while the local note
+  reverts to the last acknowledged value.
+- **Compatibility.** Both the read field and route are additive. Deploy the server before the
+  iPhone build that writes notes; an old server simply has no note route or field. No migration
+  changes an existing table, and rollback may leave `exercise_note` in place.

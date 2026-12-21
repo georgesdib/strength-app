@@ -73,7 +73,7 @@ The portfolio keeps no end-user guide of its own. Guides live next to the surfac
 
 - [Documentation consolidation record](history/CONSOLIDATION-RECORD.md) — the 2026-11 record of moving the shared iOS contracts and the client plan into the portfolio.
 - [Watch motion metrics plan](history/WATCH-MOTION-METRICS.md) — **closed and abandoned 2026-11-22 — failed project.** Retained as the historical record: wrist capture works, rep segmentation and wrist velocity did not, and nothing was deployed, merged or promoted. No open questions and no pending work packages; the branches are kept unmerged as `watch-motion-capture-defunct`.
-- Component history lives with the component: backend [`docs/archive/`](https://github.com/georgesdib/strength-training-app/blob/development/docs/archive/README.md) and `ROADMAP-DONE.md`/`ROADMAP-RETIRED.md`; iPhone [`docs/acceptance/`](https://github.com/georgesdib/StrengthApp/blob/development/DEVICE-ACCEPTANCE.md) and [`docs/acceptance/watch/`](https://github.com/georgesdib/StrengthApp/blob/development/WATCH-ACCEPTANCE.md).
+- Component history lives with the component: backend [`docs/archive/`](https://github.com/georgesdib/strength-training-app/blob/development/docs/archive/README.md) (including the archived roadmap history); iPhone [`docs/acceptance/`](https://github.com/georgesdib/StrengthApp/blob/development/DEVICE-ACCEPTANCE.md) and [`docs/acceptance/watch/`](https://github.com/georgesdib/StrengthApp/blob/development/WATCH-ACCEPTANCE.md).
 
 ## Agent instructions
 

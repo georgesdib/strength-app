@@ -12,7 +12,7 @@ Every document belongs to exactly one of six shelves. The shelf is the reader's 
 | 2. Technical | How does it work? | `contracts/`, `decisions/` | `docs/technical/` | `docs/technical/` |
 | 3. Operations | How do I install, deploy, back up, release, monitor or troubleshoot it? | `operations/` | `docs/operations/` | `docs/operations/` |
 | 4. Plans and follow-ups | What are we building next, what is open, what is gated? | `plans/` | `ROADMAP.md`, `docs/plans/` | `docs/plans/`, `ROADMAP`-equivalent status in the client plan |
-| 5. Historical work | What was built, tried, completed or abandoned, and with what evidence? | `history/` | `ROADMAP-DONE.md`, `ROADMAP-RETIRED.md`, `docs/archive/` | `docs/acceptance/` |
+| 5. Historical work | What was built, tried, completed or abandoned, and with what evidence? | `history/` | `docs/archive/` (including the archived roadmap history) | `docs/acceptance/` |
 | 6. Agent instructions | How should an agent classify, prepare, run and report work here? | `AGENTS.md`, `docs/agent/` | `AGENTS.md`, `docs/agent/` | `AGENTS.md`, `docs/agent/` |
 
 Classification rules:
@@ -43,7 +43,7 @@ Classification rules:
 - [`docs/plans/README.md`](plans/README.md) is the portfolio-level plan and roadmap locator. It links the backend implementation roadmap without duplicating it because that file is consumed by backend tests and the docs viewer.
 - [`docs/plans/IOS-CLIENT-PLAN.md`](plans/IOS-CLIENT-PLAN.md) is the canonical cross-repository iOS phase plan.
 - [`docs/plans/AFC.md`](plans/AFC.md) is the canonical cross-repository Athlete Feedback & Coaching plan; the backend `docs/AFC.md` is a compatibility pointer.
-- [`docs/plans/CARDIO-STAGE.md`](plans/CARDIO-STAGE.md) is the canonical cross-repository cardio stage plan: HealthKit ingestion, canonical backend cardio data, overlap-based strength reconciliation and cardiovascular monitoring. It delivered the ROADMAP-DONE.md §4.13a A0/A1 evidence; A2/A3 were retired (ROADMAP-RETIRED.md §4.13a). Backend implementation status remains in the backend roadmap.
+- [`docs/plans/CARDIO-STAGE.md`](plans/CARDIO-STAGE.md) is the canonical cross-repository cardio stage plan: HealthKit ingestion, canonical backend cardio data, overlap-based strength reconciliation and cardiovascular monitoring. It delivered the backend `docs/archive/ROADMAP-DONE.md` §4.13a A0/A1 evidence; A2/A3 were retired (`docs/archive/ROADMAP-RETIRED.md` §4.13a). Backend implementation status remains in the backend roadmap.
 - [`docs/plans/TRAINING-INTELLIGENCE.md`](plans/TRAINING-INTELLIGENCE.md) is the canonical cross-repository Training Intelligence plan (capability layer, MCP server, iOS adapters, phases INT-1 to INT-13). It supersedes the forward-planning content of the earlier LLM and Apple Intelligence plans, names what remains in force, and must be amended rather than duplicated by any new intelligence proposal. Its [audit](plans/TRAINING-INTELLIGENCE-AUDIT.md) is a dated record, and [`docs/decisions/TRAINING-INTELLIGENCE-ADR.md`](decisions/TRAINING-INTELLIGENCE-ADR.md) holds its cross-repository decisions.
 - [`docs/contracts/README.md`](contracts/README.md) indexes the canonical server/client phase contracts, including the [Training Intelligence MCP/envelope contract](contracts/TRAINING-INTELLIGENCE-CONTRACT.md).
 - `docs/agent/` is the source for shared task routing, prompts. Machine-only private instructions remain untracked and local.
