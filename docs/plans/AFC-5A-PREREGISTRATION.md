@@ -1,20 +1,21 @@
 # AFC-5a pre-registration — historical evaluation of adaptation candidates
 
-**Status:** **Owner-approved 2026-12-21; locked; not run.** Approved as written, including the
-candidate-opportunity interpretation in §6. No e1RM trend, stagnation classification or
-adaptation-candidate result has been inspected. The §11 pre-run availability check found the
-H0 yield gate not met for the fixed window; a run under this pre-registration would stop at
-`inconclusive`.
+**Status:** **Draft for owner approval at trigger; prepared 2026-12-18, revised 2026-12-21.**
+Not approved, not locked, not run. The owner deferred approval until the rolling count-only gate
+in §3–§4 is first met; the earlier fixed-window approval was withdrawn the same day before any
+analysis ran. No e1RM trend, stagnation classification or adaptation-candidate result has been
+inspected.
 
 **Authority:** [AFC plan](AFC.md) §7 and `DEC-AFC-09` (scoped 2026-11-13); the Phase 5A gate
 closed on 2026-12-18 without Phase 5B (`DEC-MON-05`).
 
 **Owner:** the athlete.
 
-**Approval rule.** The owner must approve this document in writing before the analysis is run.
-After approval the window, cohort, definitions and decision rule are frozen. Any change is a
-new pre-registration. The analysis is run once. This document cannot authorise AFC-5b or
-AFC-5c.
+**Approval rule.** The owner approves this document in writing when the rolling count-only gate
+is first met, recording the trigger date and frozen 12-week window. Before that this document
+is a draft and no analysis may run. After approval the window, cohort, definitions and decision
+rule are frozen. Any further change is a new pre-registration. The analysis is run once. This
+document cannot authorise AFC-5b or AFC-5c.
 
 ---
 
@@ -36,15 +37,19 @@ AFC-5b/5c still require their own decision and the separate safety gate.
 within the existing volume policy.
 
 **Out of scope permanently:** exercise selection or rotation, deload timing, session type, RIR
-target changes, and anything a Phase 5A instrument reads. No new data capture, schema, API, UI
-or runtime change.
+target changes, and anything a Phase 5A instrument reads. No new data capture or schema. The only
+runtime change is the read-only gate monitor described in §12; it adds no training data, writes or
+analysis output.
 
 ## 3. Data and cohort
 
 - Source: the local server SQLite store, read-only. No writes, no export, no row-level data in
   the public repository.
-- Cutoff and primary window: **2026-09-25 to 2026-12-18 inclusive** — the 12 weeks ending on
-  the pre-registration date. This single window is fixed; no alternative window is searched.
+- **Analysis window:** the first rolling 12-week window ending on a date when the count-only H0
+  yield gate in §4 is met. A read-only server monitor checks the rolling 12-week period ending
+  today; at the first trigger the window's start and end are frozen and recorded (§12). The
+  window is not changed after the trigger, and no later window is searched. If the gate is never
+  met, no window is frozen and no analysis runs.
 - **Comparable session:** a completed app-tracked workout with a prescription snapshot and
   available adherence, not abandoned, technique or voided, following the AFC-3 comparability
   rules. Imported sessions are excluded for this protocol because they do not carry a
@@ -54,7 +59,7 @@ or runtime change.
 
 ## 4. Outcome and definitions
 
-**H0 — yield gate (reported first).** In the primary window, at least **20 comparable sessions**
+**H0 — yield gate (reported first).** In the frozen window, at least **20 comparable sessions**
 for the study and at least **8 comparable sessions** containing a target main lift. Below either
 minimum the verdict is `inconclusive`; the e1RM outcome is not analysed and no threshold is
 loosened.
@@ -86,7 +91,7 @@ inherited from `DEC-AFC-09`. They are not retuned after seeing the result.
    and the candidate list. No prescription proposal is generated.
 4. Report limitations and the absence of a counterfactual. No causal or efficacy claim is made.
 
-**Historical candidate-opportunity question:** does the primary window contain at least one main
+**Historical candidate-opportunity question:** does the frozen window contain at least one main
 lift that is stagnant at stable effort under the fixed definition?
 
 ## 6. Decision rule (proposed interpretation)
@@ -107,21 +112,25 @@ If the owner requires a different decision rule, it must be written here before 
 
 1. **One look.** Run once under the approved definitions. No re-run with a different exclusion,
    threshold or window to obtain a pass.
-2. **No data dredging.** No subgroup or alternative-window search; lift results are descriptive.
+2. **No data dredging.** After the trigger window is frozen, no subgroup or alternative-window
+   search; lift results are descriptive. The pre-registered rolling trigger is the only
+   window-selection mechanism.
 3. **Deviations are recorded** in the report with date and reason, and cannot change the verdict.
 4. **Uncertainty is reported** with every slope; small cells are reported descriptively and not
    interpreted.
 5. **Privacy.** Row-level output and the generated report stay under `private/`; the public
    record carries method, thresholds, aggregate verdict and caveats only. No exact single-athlete
    counts are committed.
-6. **No runtime change.** The analysis writes no database table, API route, CLI, web panel or
-   client field.
+6. **No analysis runtime change.** The analysis writes no database table, API route, CLI, web
+   panel or client field. The gate monitor is a read-only, non-persistent status: the server
+   computes the rolling count-only check and renders it in the Today page web UI follow-up
+   section; it exposes no outcome metrics and is not the analysis run.
 
 ## 8. Deliverables (if approved)
 
 | Item | Location | Committed? |
 |---|---|---|
-| This pre-registration | `docs/plans/AFC-5A-PREREGISTRATION.md` | yes, approved 2026-12-21 |
+| This pre-registration | `docs/plans/AFC-5A-PREREGISTRATION.md` | yes, draft pending trigger approval |
 | Read-only analysis tool or one-off script | to be agreed; no app surface | not part of this draft |
 | Report and machine-readable result | `private/docs/` | **no** |
 | Public method/result record | this document plus the AFC plan | aggregate only |
@@ -132,33 +141,47 @@ If the owner requires a different decision rule, it must be written here before 
    effect estimate is expected, stop: one observed training path cannot identify it without
    stronger assumptions.
 2. Confirm the comparability definition above, including exclusion of imported sessions.
-3. Confirm the fixed primary window (12 weeks ending 2026-12-18).
+3. Confirm the rolling trigger rule: the first rolling 12-week window meeting the count-only gate
+   becomes the fixed analysis window, with no later window searched.
 4. Confirm the stable-effort operationalisation (target band ±1 RIR) and the OLS trend rule.
 5. Confirm the decision rule and that a pass authorises only a 5b shadow-design draft.
 
 ## 10. Approval checklist
 
-- [x] Owner has confirmed the interpretation in §1 and §6.
-- [x] Owner has confirmed the cohort, window, stable-effort and trend definitions.
-- [x] Owner has approved the decision rule in writing.
-- [x] A pre-run availability check is recorded separately and is not treated as
+- [ ] Owner has confirmed the interpretation in §1 and §6.
+- [ ] Owner has confirmed the cohort, rolling-trigger window rule, stable-effort and trend
+      definitions.
+- [ ] Owner has approved the decision rule in writing.
+- [ ] A read-only gate check or monitor is recorded separately and is not treated as
       the one analysis run.
 
-## 11. Pre-run availability check (2026-12-18)
+## 11. Pre-run availability check on the earlier fixed window (2026-12-18)
 
 A read-only availability check was performed on 2026-12-18 at the owner's request; it did not
 change any definition or threshold above. Using the AFC-3 comparable-session definition in the
-fixed window, the primary cohort is below the H0 minimum of 20 comparable sessions, and no main
-lift reaches the 8-session minimum. The H0 yield gate is therefore not met at this time. No e1RM outcome, RIR median, trend
+previously proposed fixed window (2026-09-25 to 2026-12-18), the primary cohort was below the H0
+minimum of 20 comparable sessions, and no main lift reached the 8-session minimum. The H0 yield
+gate was therefore not met at that time. No e1RM outcome, RIR median, trend
 or stagnation classification was inspected, and no analysis was run. The thresholds were not
-loosened; a later attempt would need a new window and a new pre-registration.
+loosened. This check is the historical record of that window and is not the rolling trigger
+monitor described in §12.
 
-## 12. Approval record
+## 12. Rolling monitor, trigger and approval
 
-- **Owner approval (2026-12-21):** "I approve the pre-registration". This approves the
-  interpretation in §1 and §6, the cohort/window/stable-effort/trend definitions in §3–§4, and
-  the decision rule in §5–§6. It does not authorise AFC-5b or AFC-5c.
-- **Analysis status:** not run. The §11 pre-run availability check remains part of the frozen
-  record; under it the H0 yield gate is not met, so a run would be `inconclusive`. A later
-  window needs a new pre-registration.
-- **Frozen:** the window, cohort, definitions and decision rule may not be retuned.
+- **Gate monitor.** The server computes a read-only rolling check of the 12-week period ending
+  today and renders it in the Today page web UI follow-up section. It shows only the H0 yield
+  status, the gate-eligible session count, the best main-lift count and exclusion counts. It
+  does not display or compute e1RM, RIR medians, trends or stagnation, and it does not write
+  to the database.
+- **Trigger rule.** The first date on which the rolling window meets the §4 H0 yield gate is
+  the trigger. At that moment the window's start and end are frozen and recorded in this
+  document. No later window is searched. If the gate is never met, no window is frozen and the
+  analysis never runs.
+- **Approval and run.** The window is frozen first; the owner then approves this pre-registration
+  in writing at the trigger, recording the approval wording and date here. The one analysis run
+  follows approval. A passing monitor status alone does not start the analysis.
+- **Revision decision (2026-12-21).** The owner instructed that this pre-registration be edited
+  in place to use the rolling gate; the earlier fixed-window approval was withdrawn the same
+  day. Approval is deferred to the trigger.
+- **Current status:** draft; not approved, not locked, not run. No e1RM outcome, RIR median,
+  trend or stagnation classification has been inspected.
