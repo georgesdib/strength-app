@@ -628,7 +628,14 @@ HealthKit duration excludes paused time on both paths: a watch-started session p
 its HealthKit workout session, and a phone-saved workout carries pause/resume workout events
 for the intervals the phone holds at save time, including pauses captured offline or on the
 watch and replayed before the save. Apple Health/Fitness may still display the start-to-end
-span in some views; the workout's duration is the active time. A rest closes exactly once:
+span in some views; the workout's duration is the active time. Server analytics
+(strength-training-app#53) subtract the union of pause intervals from set, rest, exercise and
+timing-split durations: `total_elapsed_s` stays the wall-clock span, and when any pause/resume
+event exists the additive `paused_s` and `active_elapsed_s` (`total - paused`) are reported,
+with timing categories summing to `active_elapsed_s`; workouts with no pause events keep their
+legacy values and fields. A trailing pause extends to the workout end and is flagged unclosed
+in data quality; an unmatched resume is ignored for interval arithmetic and counted malformed.
+A rest closes exactly once:
 `rest_skipped` when the lifter ends it early — the −15 s control bound for zero is that command,
 matching the phone's Skip — or `rest_completed` when it runs out or the next set starts. A skip
 is a deliberate end, not a pause: the server derives duration and deviation from the timestamps,
