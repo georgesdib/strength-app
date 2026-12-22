@@ -615,15 +615,24 @@ finish) or `abandoned` (keep it as a conflict).
 The watch emits only what it observes: `set_started`, `set_completed`, `rest_started`,
 `rest_completed`, `rest_skipped`, `rest_extended`, `exercise_started` and
 `exercise_completed`. It never emits an event for a set or exercise that never started.
-Pause/resume (#57) is controlled only by the device that started the workout: the watch emits
-`workout_paused`/`workout_resumed` only for a watch-started session, and the phone emits them
-for a phone-started session, whose pause the watch mirrors (the additive `pause` state on the
-execution payload and the watch status heartbeat) without offering pause control of its own.
-Pausing freezes the elapsed clock and any open rest — its notification and the phone's Live
-Activity countdown stop, and resume continues with the remaining rest time — and set logging,
-corrections and Finish are disabled while paused. The paused state persists across relaunch
-on both devices and works fully offline; the events travel through the existing
-outbox/handoff/relay, so replay is idempotent and the preserved-pairing rules apply unchanged.
+Pause/resume (#57) can be initiated from either device while they are connected. The device
+that started the workout remains the authoritative record: it validates the requested
+transition against the active session and current pause state, applies it, emits
+`workout_paused`/`workout_resumed`, and mirrors the resulting pause state. The non-owning phone
+sends a `pause_control` user-info message to a watch-owned session; the non-owning watch sends
+the same message to a phone-owned session. A stale request, a duplicate state, a request for a
+different workout or a request while not active is ignored. If the devices are not connected
+the non-owner cannot pause or resume and its request makes no local state change. A
+phone-started session emits its pause events from the phone and mirrors the pause to the watch
+through the additive `pause` state on the execution payload and the watch status heartbeat; a
+watch-started session emits them from the watch and mirrors them to the phone through the
+status heartbeat. Pausing freezes the elapsed clock and any open rest — its notification and
+the phone's Live Activity countdown stop, and resume continues with the remaining rest time —
+and set logging, corrections and Finish are disabled while paused. The iPhone Today widget
+and watch Today complication snapshots also carry the paused flag while a workout is active.
+The paused state persists across relaunch on both devices and works fully offline; the events
+travel through the existing outbox/handoff/relay, so replay is idempotent and the
+preserved-pairing rules apply unchanged.
 HealthKit duration excludes paused time on both paths: a watch-started session pauses/resumes
 its HealthKit workout session, and a phone-saved workout carries pause/resume workout events
 for the intervals the phone holds at save time, including pauses captured offline or on the
