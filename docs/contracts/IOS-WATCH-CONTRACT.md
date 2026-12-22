@@ -614,8 +614,21 @@ finish) or `abandoned` (keep it as a conflict).
 
 The watch emits only what it observes: `set_started`, `set_completed`, `rest_started`,
 `rest_completed`, `rest_skipped`, `rest_extended`, `exercise_started` and
-`exercise_completed`. It never emits `workout_paused`/`workout_resumed` (the watch has no
-pause), or an event for a set or exercise that never started. A rest closes exactly once:
+`exercise_completed`. It never emits an event for a set or exercise that never started.
+Pause/resume (#57) is controlled only by the device that started the workout: the watch emits
+`workout_paused`/`workout_resumed` only for a watch-started session, and the phone emits them
+for a phone-started session, whose pause the watch mirrors (the additive `pause` state on the
+execution payload and the watch status heartbeat) without offering pause control of its own.
+Pausing freezes the elapsed clock and any open rest — its notification and the phone's Live
+Activity countdown stop, and resume continues with the remaining rest time — and set logging,
+corrections and Finish are disabled while paused. The paused state persists across relaunch
+on both devices and works fully offline; the events travel through the existing
+outbox/handoff/relay, so replay is idempotent and the preserved-pairing rules apply unchanged.
+HealthKit duration excludes paused time on both paths: a watch-started session pauses/resumes
+its HealthKit workout session, and a phone-saved workout carries pause/resume workout events
+for the intervals the phone holds at save time, including pauses captured offline or on the
+watch and replayed before the save. Apple Health/Fitness may still display the start-to-end
+span in some views; the workout's duration is the active time. A rest closes exactly once:
 `rest_skipped` when the lifter ends it early — the −15 s control bound for zero is that command,
 matching the phone's Skip — or `rest_completed` when it runs out or the next set starts. A skip
 is a deliberate end, not a pause: the server derives duration and deviation from the timestamps,
