@@ -21,6 +21,7 @@ Generated output is never committed: `dist/` and `strength-training-app/dist/` a
   `the range of supported deployment target versions is 15.0 to 27.2.x`. On the owner's MacBook
   the 27.3 toolchain is `/Applications/Xcode.app`; the script finds it, or honours
   `DEVELOPER_DIR`. `StrengthApp/scripts/require-xcode-27.3.sh` enforces the same rule.
+  This is only needed for the Swift half; see [Skipping the Swift half](#skipping-the-swift-half).
 
 ## Build and serve
 
@@ -32,6 +33,19 @@ Generated output is never committed: `dist/` and `strength-training-app/dist/` a
 The script logs each step to `StrengthApp/StrengthCore/.build/docc/build.log` and prints the last
 lines of that log on failure. Builds are incremental; only the symbol graphs and archives are
 cleared between runs.
+
+## Skipping the Swift half
+
+On a machine without Xcode, pass `--python-only` or set `SKIP_SWIFT_DOCS=1` to build only the
+Python API reference and the landing page:
+
+```bash
+SKIP_SWIFT_DOCS=1 ./scripts/build-docs.sh
+./scripts/build-docs.sh --python-only --serve
+```
+
+The Xcode lookup and every DocC step are skipped, and the landing page omits the Swift link. An
+existing `dist/swift-api/` is left untouched rather than deleted.
 
 ## How the Swift half works
 

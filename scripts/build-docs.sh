@@ -10,7 +10,10 @@
 # and Xcode 27.3, which the Swift package's iOS 27.3 deployment target demands.
 # Set DEVELOPER_DIR to point at that Xcode's Contents/Developer.
 #
-# Usage: scripts/build-docs.sh [--serve]
+# Xcode is only needed for the Swift half. On a machine without it, pass
+# --python-only or set SKIP_SWIFT_DOCS=1 to build just the Python API reference.
+#
+# Usage: scripts/build-docs.sh [--python-only] [--serve]
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -22,11 +25,23 @@ LOG="$BUILD/build.log"
 
 die() { printf 'error: %s\n' "$*" >&2; exit 1; }
 
+SKIP_SWIFT="${SKIP_SWIFT_DOCS:-0}"
+SERVE=0
+for arg in "$@"; do
+  case "$arg" in
+    --python-only) SKIP_SWIFT=1 ;;
+    --serve) SERVE=1 ;;
+    *) die "unknown argument: $arg (usage: $0 [--python-only] [--serve])" ;;
+  esac
+done
+
 finish() {
   printf '\nDocumentation ready:\n'
   printf '  %s/index.html\n' "$DIST"
   printf '  %s/python-api/index.html\n' "$DIST"
-  printf '  %s/swift-api/index.html\n' "$DIST"
+  if [[ "$SKIP_SWIFT" != "1" ]]; then
+    printf '  %s/swift-api/index.html\n' "$DIST"
+  fi
   printf '\nServe it:  python3 -m http.server -d "%s" 8791\n' "$DIST"
 }
 
@@ -60,11 +75,15 @@ find_developer_dir() {
   return 1
 }
 
-DEVELOPER_DIR="$(find_developer_dir)" ||
-  die "Xcode 27.3 not found; set DEVELOPER_DIR to that Xcode's Contents/Developer"
-export DEVELOPER_DIR
-printf '==> toolchain: %s (%s)\n' "$DEVELOPER_DIR" \
-  "$("$DEVELOPER_DIR/usr/bin/xcodebuild" -version 2>/dev/null | head -1)"
+if [[ "$SKIP_SWIFT" != "1" ]]; then
+  DEVELOPER_DIR="$(find_developer_dir)" ||
+    die "Xcode 27.3 not found; set DEVELOPER_DIR to that Xcode's Contents/Developer"
+  export DEVELOPER_DIR
+  printf '==> toolchain: %s (%s)\n' "$DEVELOPER_DIR" \
+    "$("$DEVELOPER_DIR/usr/bin/xcodebuild" -version 2>/dev/null | head -1)"
+else
+  printf '==> skipping Swift DocC generation (--python-only / SKIP_SWIFT_DOCS)\n'
+fi
 
 [[ -x "$SERVER/.venv/bin/python" ]] || die "missing $SERVER/.venv; create the server virtualenv first"
 "$SERVER/.venv/bin/python" -c 'import sphinx' 2>/dev/null ||
@@ -83,6 +102,7 @@ ln -s "$SERVER/dist/python-api" "$DIST/python-api"
 # DocC needs symbol graphs, not just catalogs, because the articles link symbols.
 # Each module converts against only its own graph: a shared graph directory puts
 # every module into every archive, and 'docc merge' rejects those as overlapping.
+if [[ "$SKIP_SWIFT" != "1" ]]; then
 rm -rf "$BUILD/symbols" "$BUILD/archives"
 mkdir -p "$BUILD/symbols/all" "$BUILD/archives"
 
@@ -145,6 +165,7 @@ cat >"$DIST/swift-api/index.html" <<'HTML'
 <body><p><a href="documentation/">StrengthApp Swift API</a></p></body>
 </html>
 HTML
+fi
 
 # --- landing page -----------------------------------------------------------
 cat >"$DIST/index.html" <<'HTML'
@@ -167,7 +188,13 @@ cat >"$DIST/index.html" <<'HTML'
 <p class="lede">Generated reference for the Python server and the Swift client.</p>
 <ul>
   <li><a href="python-api/index.html">Python API reference</a> &mdash; <code>strength_coach</code> and <code>tools</code>, generated from docstrings with Sphinx.</li>
+HTML
+if [[ "$SKIP_SWIFT" != "1" ]]; then
+  cat >>"$DIST/index.html" <<'HTML'
   <li><a href="swift-api/documentation/">Swift API reference</a> &mdash; StrengthCore, StrengthIntents and StrengthIntelligence, generated with DocC.</li>
+HTML
+fi
+cat >>"$DIST/index.html" <<'HTML'
 </ul>
 <p>Guides and architecture notes live in <a href="https://github.com/georgesdib/strength-app/tree/main/docs">the repository docs</a>.</p>
 </body>
@@ -176,6 +203,6 @@ HTML
 
 finish
 
-if [[ "${1:-}" == "--serve" ]]; then
+if [[ "$SERVE" == "1" ]]; then
   exec python3 -m http.server -d "$DIST" 8791
 fi
