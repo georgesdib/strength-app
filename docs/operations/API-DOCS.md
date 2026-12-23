@@ -34,6 +34,10 @@ The script logs each step to `StrengthApp/StrengthCore/.build/docc/build.log` an
 lines of that log on failure. Builds are incremental; only the symbol graphs and archives are
 cleared between runs.
 
+To build the API reference and then render the combined PDF in one command, use
+[`scripts/build-all-docs.sh`](../../scripts/build-all-docs.sh); see
+[DOCUMENTATION-PDF.md](DOCUMENTATION-PDF.md).
+
 ## Skipping the Swift half
 
 On a machine without Xcode, pass `--python-only` or set `SKIP_SWIFT_DOCS=1` to build only the
