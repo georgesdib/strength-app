@@ -614,8 +614,37 @@ finish) or `abandoned` (keep it as a conflict).
 
 The watch emits only what it observes: `set_started`, `set_completed`, `rest_started`,
 `rest_completed`, `rest_skipped`, `rest_extended`, `exercise_started` and
-`exercise_completed`. It never emits `workout_paused`/`workout_resumed` (the watch has no
-pause), or an event for a set or exercise that never started. A rest closes exactly once:
+`exercise_completed`. It never emits an event for a set or exercise that never started.
+Pause/resume (#57) can be initiated from either device while they are connected. The device
+that started the workout remains the authoritative record: it validates the requested
+transition against the active session and current pause state, applies it, emits
+`workout_paused`/`workout_resumed`, and mirrors the resulting pause state. The non-owning phone
+sends a `pause_control` user-info message to a watch-owned session; the non-owning watch sends
+the same message to a phone-owned session. A stale request, a duplicate state, a request for a
+different workout or a request while not active is ignored. If the devices are not connected
+the non-owner cannot pause or resume and its request makes no local state change. A
+phone-started session emits its pause events from the phone and mirrors the pause to the watch
+through the additive `pause` state on the execution payload and the watch status heartbeat; a
+watch-started session emits them from the watch and mirrors them to the phone through the
+status heartbeat. Pausing freezes the elapsed clock and any open rest — its notification and
+the phone's Live Activity countdown stop, and resume continues with the remaining rest time —
+and set logging, corrections and Finish are disabled while paused. The iPhone Today widget
+and watch Today complication snapshots also carry the paused flag while a workout is active.
+The paused state persists across relaunch on both devices and works fully offline; the events
+travel through the existing outbox/handoff/relay, so replay is idempotent and the
+preserved-pairing rules apply unchanged.
+HealthKit duration excludes paused time on both paths: a watch-started session pauses/resumes
+its HealthKit workout session, and a phone-saved workout carries pause/resume workout events
+for the intervals the phone holds at save time, including pauses captured offline or on the
+watch and replayed before the save. Apple Health/Fitness may still display the start-to-end
+span in some views; the workout's duration is the active time. Server analytics
+(strength-training-app#53) subtract the union of pause intervals from set, rest, exercise and
+timing-split durations: `total_elapsed_s` stays the wall-clock span, and when any pause/resume
+event exists the additive `paused_s` and `active_elapsed_s` (`total - paused`) are reported,
+with timing categories summing to `active_elapsed_s`; workouts with no pause events keep their
+legacy values and fields. A trailing pause extends to the workout end and is flagged unclosed
+in data quality; an unmatched resume is ignored for interval arithmetic and counted malformed.
+A rest closes exactly once:
 `rest_skipped` when the lifter ends it early — the −15 s control bound for zero is that command,
 matching the phone's Skip — or `rest_completed` when it runs out or the next set starts. A skip
 is a deliberate end, not a pause: the server derives duration and deviation from the timestamps,

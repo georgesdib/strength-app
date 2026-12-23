@@ -12,6 +12,15 @@
 start-transaction prescription are on `development`. §17 records where the implementation differs
 from the plan below; everything else here is current behaviour.
 
+## 2026-12-21 amendment — pre-generation respects declared breaks
+
+This extends the 2026-12-20 daily pre-generation amendment. When an active (not cancelled)
+declared break covers the pairing's `for_date`, the ensure operation skips that pairing and
+queues no plan, with result reason `declared_break`; it never generates a workout for a planned
+time off. A break outside the date or a cancelled break does not suppress generation. A valid
+live plan is left untouched, and an explicit athlete request (POST) remains available; this
+does not gate the ordinary request flow.
+
 ## 2026-12-20 amendment — manual-workout recovery for a refused captured start (strength-app#6)
 
 This amendment supersedes in part decision D3 in
@@ -112,6 +121,9 @@ two-lifetimes table, §6 deadline narrative, §11 publish rule, §14 decision 1)
   duplicated or overwritten, and a plan already consumed today is not replaced. Catch-up only
   ever ensures the current Europe/London date; it never creates a past date's plan and never
   regenerates a plan invalidated later in the day.
+- **Declared breaks skip pre-generation.** When an active (not cancelled) declared break covers
+  the pairing's `for_date`, pre-generation skips that pairing and queues no plan; see the
+  2026-12-21 amendment above.
 - **Confirmations are never answered for the athlete.** If illness, a scheduled deload or a drop
   confirmation needs a decision, pre-generation skips that pairing and the ordinary request flow
   presents the question. No plan is queued in that case.

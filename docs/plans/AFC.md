@@ -4,7 +4,9 @@
 compatibility pointer and is not authoritative.
 
 **Status:** AFC-2, AFC-2i, AFC-3 and AFC-4 are implemented 2026-11-13; physical iPhone acceptance
-of the AFC-2i report and its observation was owner-confirmed 2026-11-14. AFC-5 is scoped (docs only) and remains separate and gated.
+of the AFC-2i report and its observation was owner-confirmed 2026-11-14. AFC-5 is scoped (docs only);
+its AFC-5a pre-registration is a draft with a rolling 12-week gate and owner approval deferred until
+that gate is first met; it has not been run, while AFC-5b/5c remain separate and gated.
 
 documentation only beyond AFC-2 — no runtime behaviour, prompt, API, schema, dependency or
 training-rule change is included in this plan.
@@ -413,7 +415,8 @@ Scope: extend existing hosts only. No new tab.
 
 ### AFC-5 — evidence-gated prescription adaptation (separate)
 
-**Status: scoped 2026-11-13 (`DEC-AFC-09`); not implemented, no code.** Not part of AFC-1 to
+**Status: scoped 2026-11-13 (`DEC-AFC-09`); not implemented, no code.** The AFC-5a pre-registration
+is a draft; approval is deferred until its rolling count-only gate is first met, and it has not been run. Not part of AFC-1 to
 AFC-4 and not a dependency of them. It also owns the deferred AFC-3 second cut — stagnation and
 "improving performance with stable effort".
 
@@ -432,10 +435,12 @@ number is inspected: a 12-week window, at least 20 comparable sessions, and succ
 criteria written in advance. It produces a report, never a proposal, and it may start now because
 it changes nothing.
 
-**Draft pre-registration:** [AFC-5A-PREREGISTRATION.md](AFC-5A-PREREGISTRATION.md) — prepared
-2026-12-18, awaiting owner approval; no e1RM outcome analysis has been run. The draft explicitly
-records that no counterfactual exists in the stored record and proposes a candidate-opportunity
-scope; the owner must confirm that scope before approval.
+**Pre-registration:** [AFC-5A-PREREGISTRATION.md](AFC-5A-PREREGISTRATION.md) — prepared
+2026-12-18 and revised 2026-12-21; draft, not approved, not run. It defines a count-only rolling
+12-week trigger: the first rolling window meeting the H0 yield gate becomes the frozen analysis
+window, and the read-only status is surfaced in the Today page web UI follow-up section. Owner
+approval is deferred until that gate is first met. Its §11 check is the historical record of the
+earlier fixed window; no e1RM outcome analysis has been run.
 
 **Stagnation definition (inherited from AFC-3, written before use).** A lift is stagnant when its
 e1RM shows no positive trend over 12 weeks while median RIR stayed inside the engine's tolerance,
@@ -448,9 +453,11 @@ explicit athlete approval, and no automatic application. AFC-5b may show proposa
 the gate is declared satisfied; AFC-5c is limited to the two levers above and to narrow,
 approved changes.
 
-**Timing.** The Phase 5A gate closed on 2026-12-18 without Phase 5B. AFC-5 remains separately
-gated and is not started: only design and AFC-5a historical analysis were allowed during Phase 5A,
-and any later proposal still needs its own owner decision and the separate safety gate.
+**Timing.** The Phase 5A gate closed on 2026-12-18 without Phase 5B. The AFC-5a pre-registration
+was revised on 2026-12-21 to a rolling count-only trigger; it is not approved or run, and approval
+follows the first trigger. The earlier fixed-window check remains historical. AFC-5b/5c remain
+separately gated: any later proposal still needs its own owner decision and the separate safety
+gate.
 
 **Out of scope permanently.** Automatic adaptation, a learned policy that writes prescriptions,
 selection/rotation changes, deload-timing changes, and any adaptation justified only by a
@@ -459,7 +466,7 @@ correlation.
 ## 8. Sequence
 
 Documentation consolidation (AFC-0.5) → AFC-2 (completed) → AFC-2i (implemented) → AFC-3
-(completed) → AFC-4 (implemented) → AFC-5 (scoped, separate and gated).
+(completed) → AFC-4 (implemented) → AFC-5 (scoped; 5a draft pending rolling-gate trigger; 5b/5c gated).
 
 AFC-1 is dissolved and is not a step. AFC-2 came first because it needed no schema, no decision
 change and no new calculation, and because it produces the evidence contract AFC-3, AFC-4 and
@@ -482,9 +489,11 @@ beside or after them, but never before AFC-2.
   iPhone acceptance of the report and its observation; **closed 2026-11-14 in the review panel**)
   and `afc_5a_historical` (AFC-5a historical analysis; the app reminder is set for
   2027-01-23, the day after the planned Phase 5A gate). Neither starts work by itself; the first
-  is a checklist and the second is a precondition. The Phase 5A gate closed early on 2026-12-18,
-  but AFC-5 remains separately gated. A draft pre-registration is ready for owner review at
-  [AFC-5A-PREREGISTRATION.md](AFC-5A-PREREGISTRATION.md); it is not approved or run.
+  is a checklist and the second is a precondition. The Phase 5A gate closed early on 2026-12-18.
+  The pre-registration at [AFC-5A-PREREGISTRATION.md](AFC-5A-PREREGISTRATION.md) is a draft; it
+  defines a rolling count-only trigger, with approval deferred until the gate is first met, and
+  has not been run. Its §11 check is the historical fixed-window record. AFC-5b/5c remain separately
+  gated.
 - **Interpretation caveat for the gate.** A declared break depresses `attendance.pct` and can
   raise `ATTENDANCE_LOW` in the Phase 5A read-out. This is expected behaviour under
   `DEC-W7-01`, not a defect. Note it when reading the Phase 5A review (closed 2026-12-18).
