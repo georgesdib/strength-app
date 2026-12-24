@@ -12,6 +12,33 @@
 start-transaction prescription are on `development`. §17 records where the implementation differs
 from the plan below; everything else here is current behaviour.
 
+## 2026-12-24 amendment — web amendment of a live issued plan
+
+The local browser UI may amend a live ready issued plan through `POST /api/ios/plans/amend`
+(browser route; the iOS client contract and iOS code are unchanged). An amendment edits an item's
+sets/reps/load/RIR, or its ordered set groups for a structured item, validates the result and
+issues a **replacement issued plan** with a new `issued_plan_id` and `execution_id`, the same
+pairing/device scope and `for_date`, a fresh London `plan_expires_at` and validity fingerprint,
+and `plan_origin='requested'`. The replacement is inserted and the old plan is superseded in one
+transaction; the old plan is never mutated or consumed. The amendment is recorded in
+`plan_json.notes.amendment` (source issued plan id, timestamp and changed items) and an additive
+plan warning; warm-up loads and the session-time estimate are refreshed, and a stale VBT target
+is cleared when the edited item's load/reps/RIR changes. The API refuses consumed, expired,
+superseded, not-ready or input-invalidated plans and changes that are absent or invalid.
+
+Delivery uses the existing plan polling path: the phone picks up the replacement on its next
+successful `GET /api/ios/v1/plans/current`. If the phone never fetches it and starts the old plan
+offline, the old plan is superseded, so the start is refused with `410 plan_superseded`; the
+existing 2026-12-20 manual-workout recovery flow preserves the captured work as a manual workout
+or performs a scoped discard. No new client behaviour is required.
+
+The same browser surface may **discard** a live unstarted plan through
+`POST /api/ios/plans/discard` without issuing a replacement. A ready plan becomes superseded and
+a queued/building plan becomes skipped; the row remains as audit history, the phone's next
+`plans/current` read returns `none` and the existing client drops its cached plan/workout, and a
+stale offline start is refused as `plan_superseded` through the same recovery flow. A consumed
+plan cannot be discarded (410). No iOS code change is required.
+
 ## 2026-12-21 amendment — pre-generation respects declared breaks
 
 This extends the 2026-12-20 daily pre-generation amendment. When an active (not cancelled)
