@@ -73,6 +73,36 @@ a queued/building plan becomes skipped; the row remains as audit history, the ph
 stale offline start is refused as `plan_superseded` through the same recovery flow. A consumed
 plan cannot be discarded (410). No iOS code change is required.
 
+## 2026-12-24 amendment — phone uses the AI plan suggestion
+
+The AI plan-suggestion flow is now also available to the paired phone through two additive
+device-authenticated routes that wrap the browser operations above:
+
+- `POST /api/ios/v1/plans/suggest` — bearer, phone only, iOS mutations enabled. Body
+  `{issued_plan_id, messages, health_consent}` with the same schema, validation, preview and
+  errors as the browser route. The plan must belong to the authenticated pairing; another
+  pairing's plan is `404 plan_not_found`. There is no idempotency receipt because the route
+  writes no plan.
+- `POST /api/ios/v1/plans/amend` — bearer, phone only, iOS mutations enabled, `Idempotency-Key`
+  required. Body `{issued_plan_id, items}` with the same amendment semantics and response as the
+  browser route. The plan must belong to the pairing (a validated `X-Preserved-Pairing` header
+  is honoured, but a superseded plan still refuses); another pairing's plan is `404
+  plan_not_found`. Repeating the request with the same key replays the same replacement.
+- Both routes refuse a watch credential with `403 watch_read_only`. The browser routes remain
+  unauthenticated and unchanged.
+
+Phone flow: the pre-start **Review workout** screen offers **Modify with AI…** for a ready,
+unstarted plan. The sheet keeps a conversation; each Ask sends the recent messages (the server
+keeps the last 10, 4,000 characters each) and `health_consent: true` only after the athlete
+ticks the sheet's consent switch. The reply, warnings and server-validated proposal (changes
+and plan preview) are shown; Accept sends the proposal's operations to the paired amend route
+and then refreshes `plans/current`, so the replacement arrives through the existing path.
+Discard changes nothing. The feature is server-required and is not journaled offline. Loads,
+sets and constraint checks remain server-side; the model never authors loads.
+
+Compatibility: additive routes. An older server answers `404` to the phone and the sheet
+reports the failure; no existing route, schema or browser behaviour changes.
+
 ## 2026-12-21 amendment — pre-generation respects declared breaks
 
 This extends the 2026-12-20 daily pre-generation amendment. When an active (not cancelled)
