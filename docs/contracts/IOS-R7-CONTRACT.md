@@ -45,6 +45,21 @@ the same amendment path without writing; **Accept** sends those operations to
 produces no proposal. No iOS code change is required; delivery still uses `plans/current` and
 the existing `plan_superseded` / manual-recovery fallback.
 
+**Merged web/phone plan pathway (2026-12-24).** The web Prescribe build and the iOS issuance
+path now share one live issued plan per primary active phone pairing. A web build for today's
+date publishes a ready plan row with a new `issued_plan_id`/`execution_id` (and returns those ids
+to the browser) unless the plan is ineligible (constraint veto or pending ratings); the phone
+sees it through `GET /api/ios/v1/plans/current`, and the web sees it through
+`GET /api/plan/current`. Start is the claim: `POST /api/workout/start` with `issued_plan_id`
+atomically consumes the plan and creates a web-owned workout, while the phone's own start does
+the same via `POST /api/ios/v1/workouts`. The first successful claim wins: a web claim removes
+the plan from `plans/current`, and a phone claim removes it from the web's current plan. If the
+phone started offline from a plan later claimed by the web, its sync is refused as
+`plan_consumed`/`plan_superseded` and uses the existing manual-workout recovery fallback; no
+special phone-authority reservation is added. Legacy browser-held previews remain available
+when no phone is paired or for a plan without an issued id. No iOS code or schema migration is
+required.
+
 Delivery uses the existing plan polling path: the phone picks up the replacement on its next
 successful `GET /api/ios/v1/plans/current`. If the phone never fetches it and starts the old plan
 offline, the old plan is superseded, so the start is refused with `410 plan_superseded`; the
