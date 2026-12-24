@@ -26,6 +26,25 @@ plan warning; warm-up loads and the session-time estimate are refreshed, and a s
 is cleared when the edited item's load/reps/RIR changes. The API refuses consumed, expired,
 superseded, not-ready or input-invalidated plans and changes that are absent or invalid.
 
+The amendment operations also include a **substitution** (replace an item's exercise while
+preserving its slot shape and re-solving the replacement's load/warm-up/VBT through the shared
+replacement resolver, with `substitution_for` provenance) and an **addition** (insert a
+non-essential item after an anchor with a new unique stable plan identity, explicit sets/reps/RIR
+and solver-resolved load). Plan-item identities are stable `order_index` values; additions never
+renumber existing items. Constraint/suitability evaluation runs over the resulting exercise set
+before issuance, and a veto leaves the old plan live. Exercise removal is not part of this
+amendment.
+
+The same browser surface may request an AI proposal through `POST /api/ios/plans/suggest` using
+the configured LLM. The model sees the current plan, minimised applicable constraints/suitability
+facts, allowed taxonomy exercise vocabulary and the user's chat messages after explicit consent;
+it returns schema-checked amendment operations (numeric sets/reps/RIR edits, substitutions,
+additions) and never authoritative loads. The server validates and previews the proposal through
+the same amendment path without writing; **Accept** sends those operations to
+`/api/ios/plans/amend`, while **Discard** changes nothing. Invalid output or a constraint veto
+produces no proposal. No iOS code change is required; delivery still uses `plans/current` and
+the existing `plan_superseded` / manual-recovery fallback.
+
 Delivery uses the existing plan polling path: the phone picks up the replacement on its next
 successful `GET /api/ios/v1/plans/current`. If the phone never fetches it and starts the old plan
 offline, the old plan is superseded, so the start is refused with `410 plan_superseded`; the
