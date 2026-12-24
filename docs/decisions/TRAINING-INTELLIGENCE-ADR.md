@@ -500,8 +500,8 @@ Reintroducing PCC needs a new owner request and a new ADR.
 
 ## ADR-INT-016 — External chat model via a user API key (DeepSeek, accepted 2026-11-15)
 
-**Context.** PCC is unavailable and was withdrawn on 2026-11-24 (`ADR-INT-015`); it needed a paid
-Apple Developer Program membership and the managed entitlement. The owner wants the option to use
+**Context.** PCC is unavailable and was withdrawn on 2026-11-24 (`ADR-INT-015`); it needed the managed
+`com.apple.developer.private-cloud-compute` entitlement and Apple's eligibility approval. The owner wants the option to use
 another model with their own API key, specifically DeepSeek, and has clarified that it applies to
 **Chat only** — the weekly and overview explanations stay on-device. DeepSeek exposes an OpenAI-compatible `/chat/completions` API with tool calls.
 

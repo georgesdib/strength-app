@@ -12,6 +12,97 @@
 start-transaction prescription are on `development`. §17 records where the implementation differs
 from the plan below; everything else here is current behaviour.
 
+## 2026-12-24 amendment — web amendment of a live issued plan
+
+The local browser UI may amend a live ready issued plan through `POST /api/ios/plans/amend`
+(browser route; the iOS client contract and iOS code are unchanged). An amendment edits an item's
+sets/reps/load/RIR, or its ordered set groups for a structured item, validates the result and
+issues a **replacement issued plan** with a new `issued_plan_id` and `execution_id`, the same
+pairing/device scope and `for_date`, a fresh London `plan_expires_at` and validity fingerprint,
+and `plan_origin='requested'`. The replacement is inserted and the old plan is superseded in one
+transaction; the old plan is never mutated or consumed. The amendment is recorded in
+`plan_json.notes.amendment` (source issued plan id, timestamp and changed items) and an additive
+plan warning; warm-up loads and the session-time estimate are refreshed, and a stale VBT target
+is cleared when the edited item's load/reps/RIR changes. The API refuses consumed, expired,
+superseded, not-ready or input-invalidated plans and changes that are absent or invalid.
+
+The amendment operations also include a **substitution** (replace an item's exercise while
+preserving its slot shape and re-solving the replacement's load/warm-up/VBT through the shared
+replacement resolver, with `substitution_for` provenance) and an **addition** (insert a
+non-essential item after an anchor with a new unique stable plan identity, explicit sets/reps/RIR
+and solver-resolved load). Plan-item identities are stable `order_index` values; additions never
+renumber existing items. Constraint/suitability evaluation runs over the resulting exercise set
+before issuance, and a veto leaves the old plan live. Exercise removal is not part of this
+amendment.
+
+The same browser surface may request an AI proposal through `POST /api/ios/plans/suggest` using
+the configured LLM. The model sees the current plan, minimised applicable constraints/suitability
+facts, allowed taxonomy exercise vocabulary and the user's chat messages after explicit consent;
+it returns schema-checked amendment operations (numeric sets/reps/RIR edits, substitutions,
+additions) and never authoritative loads. The server validates and previews the proposal through
+the same amendment path without writing; **Accept** sends those operations to
+`/api/ios/plans/amend`, while **Discard** changes nothing. Invalid output or a constraint veto
+produces no proposal. No iOS code change is required; delivery still uses `plans/current` and
+the existing `plan_superseded` / manual-recovery fallback.
+
+**Merged web/phone plan pathway (2026-12-24).** The web Prescribe build and the iOS issuance
+path now share one live issued plan per primary active phone pairing. A web build for today's
+date publishes a ready plan row with a new `issued_plan_id`/`execution_id` (and returns those ids
+to the browser) unless the plan is ineligible (constraint veto or pending ratings); the phone
+sees it through `GET /api/ios/v1/plans/current`, and the web sees it through
+`GET /api/plan/current`. Start is the claim: `POST /api/workout/start` with `issued_plan_id`
+atomically consumes the plan and creates a web-owned workout, while the phone's own start does
+the same via `POST /api/ios/v1/workouts`. The first successful claim wins: a web claim removes
+the plan from `plans/current`, and a phone claim removes it from the web's current plan. If the
+phone started offline from a plan later claimed by the web, its sync is refused as
+`plan_consumed`/`plan_superseded` and uses the existing manual-workout recovery fallback; no
+special phone-authority reservation is added. Legacy browser-held previews remain available
+when no phone is paired or for a plan without an issued id. No iOS code or schema migration is
+required.
+
+Delivery uses the existing plan polling path: the phone picks up the replacement on its next
+successful `GET /api/ios/v1/plans/current`. If the phone never fetches it and starts the old plan
+offline, the old plan is superseded, so the start is refused with `410 plan_superseded`; the
+existing 2026-12-20 manual-workout recovery flow preserves the captured work as a manual workout
+or performs a scoped discard. No new client behaviour is required.
+
+The same browser surface may **discard** a live unstarted plan through
+`POST /api/ios/plans/discard` without issuing a replacement. A ready plan becomes superseded and
+a queued/building plan becomes skipped; the row remains as audit history, the phone's next
+`plans/current` read returns `none` and the existing client drops its cached plan/workout, and a
+stale offline start is refused as `plan_superseded` through the same recovery flow. A consumed
+plan cannot be discarded (410). No iOS code change is required.
+
+## 2026-12-24 amendment — phone uses the AI plan suggestion
+
+The AI plan-suggestion flow is now also available to the paired phone through two additive
+device-authenticated routes that wrap the browser operations above:
+
+- `POST /api/ios/v1/plans/suggest` — bearer, phone only, iOS mutations enabled. Body
+  `{issued_plan_id, messages, health_consent}` with the same schema, validation, preview and
+  errors as the browser route. The plan must belong to the authenticated pairing; another
+  pairing's plan is `404 plan_not_found`. There is no idempotency receipt because the route
+  writes no plan.
+- `POST /api/ios/v1/plans/amend` — bearer, phone only, iOS mutations enabled, `Idempotency-Key`
+  required. Body `{issued_plan_id, items}` with the same amendment semantics and response as the
+  browser route. The plan must belong to the pairing (a validated `X-Preserved-Pairing` header
+  is honoured, but a superseded plan still refuses); another pairing's plan is `404
+  plan_not_found`. Repeating the request with the same key replays the same replacement.
+- Both routes refuse a watch credential with `403 watch_read_only`. The browser routes remain
+  unauthenticated and unchanged.
+
+Phone flow: the pre-start **Review workout** screen offers **Modify with AI…** for a ready,
+unstarted plan. The sheet keeps a conversation; each Ask sends the recent messages (the server
+keeps the last 10, 4,000 characters each) and `health_consent: true` only after the athlete
+ticks the sheet's consent switch. The reply, warnings and server-validated proposal (changes
+and plan preview) are shown; Accept sends the proposal's operations to the paired amend route
+and then refreshes `plans/current`, so the replacement arrives through the existing path.
+Discard changes nothing. The feature is server-required and is not journaled offline. Loads,
+sets and constraint checks remain server-side; the model never authors loads.
+
+Compatibility: additive routes. An older server answers `404` to the phone and the sheet
+reports the failure; no existing route, schema or browser behaviour changes.
+
 ## 2026-12-21 amendment — pre-generation respects declared breaks
 
 This extends the 2026-12-20 daily pre-generation amendment. When an active (not cancelled)

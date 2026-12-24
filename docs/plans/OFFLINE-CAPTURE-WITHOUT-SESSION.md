@@ -1,12 +1,12 @@
-# Offline capture without a live session — deferred plan
+# Offline capture without a live session — folded decision record
 
-> **Canonical location:** this file, portfolio repository. It is a follow-up to the
-> credential-wipe fix and is not in force. No work package should start without owner
-> approval of the decisions in §3.
+> **Canonical location:** this file, portfolio repository. It was folded into the
+> credential-wipe fix on 2026-12-19; decisions D1–D5 are settled and the work is implemented
+> there. It is retained as the scoped decision record and is not a source of active work.
 
 **Status:** **Folded into the credential-wipe fix 2026-12-19.** The owner added capture without
 a live session to [Preserving offline work across credential wipe](CREDENTIAL-WIPE-OFFLINE-WORK.md)
-after this deferred plan was recorded. The decisions below were taken and the work is
+after this plan was recorded. The decisions below were taken and the work is
 implemented there; this document is retained as the scoped decision record.
 **Amended 2026-12-20 (strength-app#6):** decision D3 below is superseded in part — performed
 captured work whose start the server definitively refuses may, on explicit confirmation, be
@@ -15,7 +15,7 @@ saved as a manual workout instead of only being discarded. Canonical contract:
 
 **Owner:** the athlete. **Branch:** `development` in all three repositories.
 
-## 1. Why this is separate
+## 1. Why this was separate
 
 The original scope item is: *allow capture without a live session, so work recorded while
 unpaired or revoked is kept and can sync after re-pairing.*
@@ -24,11 +24,12 @@ Preserving already-captured work needs only that credential invalidation stop de
 offline store. Capturing **new** work with no session is a larger feature: it changes the
 workout UI while the app is in `.pairing`, the device identity written into local operations,
 and the server's rules for accepting work created under a prior pairing. This plan records
-those pieces and the server question that currently blocks “sync afterwards”.
+those pieces and the server question that blocked “sync afterwards”.
 
-The in-scope preservation fix and the server preserved-replay rule are planned in
+The in-scope preservation fix and the server preserved-replay rule were planned in
 [Preserving offline work across credential wipe](CREDENTIAL-WIPE-OFFLINE-WORK.md). This plan
-records the capture-without-session decisions that were folded into that plan.
+records the capture-without-session decisions that were folded into that plan and implemented
+there.
 
 ## 2. Verified constraints (2026-12-19)
 
@@ -45,7 +46,7 @@ records the capture-without-session decisions that were folded into that plan.
   and/or **start from a still-valid cached server-issued plan**. If the phone has never been
   paired, or the cached plan has expired, there is no server-issued execution identity to
   capture against. The client must not fabricate plan content.
-- Today the session is still needed for local bookkeeping and UI: `startWorkout` and several
+- At the time of this review the session was still needed for local bookkeeping and UI: `startWorkout` and several
   capture paths require `let session`, and `session.deviceID` supplies `ownerDeviceId` /
   `deviceId` on the optimistic workout and queued operation. The unpaired UI is the pairing
   screen.
@@ -59,7 +60,10 @@ records the capture-without-session decisions that were folded into that plan.
 - Capture therefore does not need a network session; commit does, exactly as offline capture
   works while paired but unreachable.
 
-### 2.3 The server currently rejects cross-pairing replay
+### 2.3 The server rejected cross-pairing replay (2026-12-19)
+
+The constraint below was recorded before the fix; decision D2 (option A) now allows
+same-server/owner preserved replay.
 
 Preserving the store and replaying under a new session is necessary but **not sufficient**:
 
@@ -85,33 +89,37 @@ Preserving the store and replaying under a new session is necessary but **not su
 
 ### 2.4 Ownership and safety gap
 
-`OfflineCapture` has no server or account identity field. Once the store survives credential
-invalidation, a capture must be stamped with its server/owner identity and replay must be
-gated on re-pairing to the same server/owner. Pairing to a different server or account must
-quarantine the work and ask, never upload it automatically. There also needs to be an explicit
-user action to discard preserved work (and a prompt when forgetting a device with unsynced
-work), rather than making credential invalidation the deletion event.
+At the time of this review, `OfflineCapture` had no server or account identity field. Once the
+store survived credential invalidation, a capture needed to be stamped with its server/owner
+identity and replay gated on re-pairing to the same server/owner. Pairing to a different server
+or account had to quarantine the work and ask, never upload it automatically. It also needed an
+explicit user action to discard preserved work (and a prompt when forgetting a device with
+unsynced work), rather than making credential invalidation the deletion event.
 
-## 3. Open decisions (owner)
+## 3. Owner decisions (settled 2026-12-19)
 
 | ID | Decision | Recommendation | Owner decision |
 |---|---|---|---|
 | D1 | Capture scope while unpaired: continue the preserved active workout only, or also start from a still-valid cached issued plan? | Both; never start without a server-issued plan. | Both (owner, 2026-12-19). |
 | D2 | Cross-pairing replay policy: (A) server accepts idempotent replay of preserved operations from a superseded pairing of the same server/owner, with explicit provenance and a plan-lineage rule; (B) client restamps origin to the new device, losing provenance unless the contract adds an original-origin field; (C) preserve the old watch/pairing identity across phone re-pair, changing the revocation model. | A, with a narrowly defined same-server/owner proof and audit trail; not C. | A (owner approved option A earlier, 2026-12-19). |
 | D3 | Expired, superseded, or never-committed work: preserve and surface it locally as a conflict, or add a server recovery path that retroactively creates a workout? | Preserve and surface locally; no automatic retroactive creation unless explicitly chosen. | Tell the owner and offer the only valid option, explicit discard; no retroactive server creation (owner, 2026-12-19). **Amended 2026-12-20 (strength-app#6):** where the start was definitively refused (`plan_expired`/`plan_superseded`/`plan_not_found`/`plan_not_executable`/`plan_not_bindable`, or `plan_consumed` with no server workout for that execution), the owner is instead offered explicit "Save as manual workout" recovery (summary shown, confirm-only; decline is a scoped explicit discard; zero sets allowed); never automatic. See [IOS-R7-CONTRACT](../contracts/IOS-R7-CONTRACT.md). |
-| D4 | Identity stamping, retention and discard: how long preserved work is kept, and what the user sees when forgetting with unsynced work or pairing a different server/account? | Stamp server/owner; quarantine on mismatch; explicit discard; prompt on forget. Retention period to be decided. | Stamp server/owner; quarantine on mismatch; explicit discard; prompt on forget; indefinite retention until explicit discard (owner, 2026-12-19). |
+| D4 | Identity stamping, retention and discard: how long preserved work is kept, and what the user sees when forgetting with unsynced work or pairing a different server/account? | Stamp server/owner; quarantine on mismatch; explicit discard; prompt on forget. | Stamp server/owner; quarantine on mismatch; explicit discard; prompt on forget; indefinite retention until explicit discard (owner, 2026-12-19). |
 | D5 | Watch re-pair interaction: may the phone sync held watch operations before the watch is re-paired? | Decide together with D2; the phone outbox owns them after a held ack. | The phone syncs held watch operations after the phone re-pairs; the watch reconciles when it re-pairs/connects (implemented under the main plan). |
 
-## 4. Draft work packages (blocked until §3 is decided)
+## 4. Work packages (folded; implemented under the credential-wipe plan)
 
-- **P0 — contract and decision:** choose D1–D5; update the canonical offline/watch contract and
-  the server/client compatibility matrix. No implementation before approval.
+These packages were folded into
+[Preserving offline work across credential wipe](CREDENTIAL-WIPE-OFFLINE-WORK.md) and
+implemented there; they are retained for traceability.
+
+- **P0 — contract and decision:** D1–D5 chosen; the canonical offline/watch contract and the
+  server/client compatibility matrix were updated.
 - **P1 — ownership, quarantine and discard:** stamp captures with server/owner identity; gate
   replay on match; add explicit discard and unsynced-work prompts.
 - **P2 — capture without a session:** separate the local device identity from the live session;
   allow continuing a preserved workout and starting from a valid cached plan while in
   `.pairing`; keep the UI honest about what can sync.
-- **P3 — server replay acceptance (if D2 = A):** plan-lineage and origin acceptance with
+- **P3 — server replay acceptance (D2 = A):** plan-lineage and origin acceptance with
   idempotency, provenance/audit, and tests that reject cross-account/cross-server replay.
 - **P4 — held watch integration:** keep held work owned by the phone across wipe and re-pair,
   drive it to the server under the accepted lineage rule, and add fault-matrix rows for held
@@ -119,7 +127,10 @@ work), rather than making credential invalidation the deletion event.
 - **P5 — documentation and acceptance:** update the canonical contract and plan, client/server
   docs, and the device-acceptance record.
 
-## 5. Draft acceptance criteria
+## 5. Acceptance criteria
+
+- Acceptance evidence is recorded in the completion evidence of
+  [Preserving offline work across credential wipe](CREDENTIAL-WIPE-OFFLINE-WORK.md).
 
 - Capture without a session works for a preserved active workout and a valid cached issued
   plan, and is durable across relaunch and device lock.
@@ -145,7 +156,8 @@ work), rather than making credential invalidation the deletion event.
 
 ## 7. Change control
 
-This plan is deferred and does not reopen any closed phase of the offline-execution plans.
-It resumes only after the owner decides §3 and approves an implementation plan, and its
-status must be updated in [the plans index](README.md) and the portfolio docs index at that
-time.
+This record does not reopen any closed phase of the offline-execution plans. Its decisions are
+settled and its work is implemented under
+[Preserving offline work across credential wipe](CREDENTIAL-WIPE-OFFLINE-WORK.md); any further
+change requires a new owner decision. Update [the plans index](README.md) and the portfolio docs
+index if its status ever changes.

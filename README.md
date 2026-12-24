@@ -35,6 +35,10 @@ server and iOS documentation, grouped and labelled by repository. See
 [docs/DOCUMENTATION-PDF.md](docs/operations/DOCUMENTATION-PDF.md) for installation, usage
 and privacy notes.
 
+[`scripts/build-all-docs.sh`](scripts/build-all-docs.sh) builds the generated API reference and
+the PDF in one command; pass `--python-only` on a machine without Xcode to skip the Swift DocC
+step.
+
 ## Whole-repository backup
 
 [`scripts/backup_app.py`](scripts/backup_app.py) archives the portfolio and both application

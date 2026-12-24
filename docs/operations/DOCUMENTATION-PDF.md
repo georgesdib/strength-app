@@ -97,6 +97,22 @@ The script accepts these options:
 | `--list` | Print the repository-grouped document list and exit. |
 | `--help` | Show usage, examples and dependency instructions. |
 
+## Build and render in one command
+
+[`scripts/build-all-docs.sh`](../../scripts/build-all-docs.sh) builds the generated API reference
+with `scripts/build-docs.sh` and then renders this PDF:
+
+~~~bash
+./scripts/build-all-docs.sh
+./scripts/build-all-docs.sh --python-only   # no Xcode: skip the Swift API reference
+./scripts/build-all-docs.sh --no-private    # PDF options are forwarded
+~~~
+
+Xcode is needed only for the Swift DocC step. With `--python-only` (or `SKIP_SWIFT_DOCS=1`), the
+Swift Markdown documents are still bundled; `dist/swift-api/` is left as it is. `--serve` serves
+the generated HTML reference after the PDF is written. Other options are passed to
+`scripts/docs_pdf.py`.
+
 ## What the PDF contains
 
 - A cover listing the three source repositories and their document counts.
@@ -149,4 +165,3 @@ The portfolio repository is the canonical home for this cross-repository
 tooling. Update this page, the root `README.md`, the docs index and
 the tests when the tool's behaviour changes. Keep component-specific
 documentation in its owning repository.
-
