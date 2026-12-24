@@ -1033,7 +1033,7 @@ no new analytical capability, and no INT-5 work.
 
 ### INT-4c — User-selectable model: on-device or Private Cloud (withdrawn 2026-11-24)
 
-**Status.** Parked 2026-11-15 (PCC needs a paid Apple Developer Program membership, the managed
+**Status.** Parked 2026-11-15 (PCC needs the managed
 `com.apple.developer.private-cloud-compute` entitlement and Apple's eligibility approval).
 **Withdrawn on 2026-11-24 at the owner's request:** PCC will not be integrated, no entitlement will
 be sought, no model picker is added and no Private Cloud path exists in the app.
