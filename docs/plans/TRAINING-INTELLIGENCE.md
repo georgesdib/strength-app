@@ -366,7 +366,7 @@ Rules:
   remaining session-details cost is accepted as-is after T-3a was closed on 2026-11-29.
 - If a cache is added later it keys on `(capability, validated_args, database_stamp, config_revision,
   builder_version)`, where the stamp is the existing `PRAGMA data_version` + `conn.total_changes`
-  pair already used by `features/e1rm_calibration.py`, and it lives in process memory.
+  pair already used by the intelligence context, and it lives in process memory.
 - Versions are independent and all appear in the envelope: `intelligence_version`,
   `schema_version`, `context.builder_version`, and each `method` string names the owning function.
 - A change to a metric definition is a change to the owning module only; the envelope does not
