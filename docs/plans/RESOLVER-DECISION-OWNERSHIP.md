@@ -1,0 +1,158 @@
+# Resolver decision ownership and on-device adapter contract
+
+**Status:** Active 2026-12-28: PR 0 (ownership ledger and this contract) in progress; the
+server derivation moves are pending; no on-device adapter exists. This plan records the
+cross-repository boundary for the Rust resolver after issue [#96](https://github.com/georgesdib/strength-training-app/issues/96).
+It does not revive the deferred [server-sidecar port](https://github.com/georgesdib/strength-training-app/blob/development/docs/plans/RUST-RESOLVER-PORT.md)
+or the deferred [phone-owned training record](PHONE-TRAINING-RECORD.md), and it does not put the
+phone-owned training record contract into force.
+
+**Tracking issue:** [strength-training-app#98](https://github.com/georgesdib/strength-training-app/issues/98)
+(move adapter decision logic to Rust / on-device adapter design). The field-by-field server
+ledger is [RUST-INPUT-OWNERSHIP.md](https://github.com/georgesdib/strength-training-app/blob/development/docs/technical/reference/RUST-INPUT-OWNERSHIP.md).
+
+## Owner decisions (2026-12-28)
+
+1. **Raw history in the input document:** yes. The document may carry bounded raw rows (clean
+   sets, symptom/injury logs, suitability ratings, constraint records, block/calendar state)
+   plus resolved YAML; the core derives decisions from them. The document stays in memory only;
+   snapshots keep the hash and diagnostics, not the rows.
+2. **On-device adapter:** none exists yet. This stack delivers the server-side derivation moves
+   and a written host-adapter contract only; no Swift adapter or Rust FFI work is in scope.
+3. **Deload:** the core owns scheduled/reactive/local trigger and scope. Athlete acceptance,
+   deferral and the issuance ledger stay adapter state and are supplied as typed facts.
+4. **Typed severity derivation and calibration fits:** move into the core, including the
+   flare/back-flare severity derivation and the continuity and VBT calibration fits, not just
+   their application.
+
+## Scope and non-goals
+
+In scope: the server Rust core and its Python adapter; the server-side ownership ledger; this
+cross-repository decision record and the future host-adapter contract.
+
+Non-goals: an iOS adapter implementation or Rust FFI; API, snapshot or UI changes; changing the
+flag-off Python resolver; reviving the deferred server-sidecar port or phone-owned training
+record; moving template/pool/config-projection resolution; changing the existing validity
+guard's independent role.
+
+## Ownership rule
+
+- **Core derivation:** anything that selects, fits or derives a value affecting the
+  prescription. The adapter supplies raw dated records plus resolved YAML/config; the core
+  derives the value.
+- **Adapter fact:** raw host data, taxonomy/catalogue projection, resolved YAML/config value or
+  request structure. On-device, the adapter supplies the same raw fact from its own record or
+  config bundle. It must not contain a second training decision.
+- **Permanent adapter:** host state, persistence, entropy, output conversion and the independent
+  validity guard. Not policy.
+
+Under this rule, the `on-device adapter equivalent` of a listed derivation is the data-access
+side only: bounded raw-row extraction, as-of reconstruction, config projection, host state,
+persistence, conversion and the independent guard. No listed decision is assigned to a Swift or
+Python decision equivalent; duplicating a decision in another language is what this plan
+removes.
+
+## Classification summary
+
+| Inventory item | Bucket | Plan |
+|---|---|---|
+| Deload decision (scheduled/reactive/scope/acceptance) | Core derivation, acceptance split | PR5: core derives trigger and scope; acceptance/deferral/issuance stays adapter state. |
+| Injury/flare state derivation | Core derivation | PR2: raw injury and symptom rows; includes back-flare state and policy. |
+| e1RM basis / exposure / dwell history | Core derivation | PR3: e1RM basis/decay, dwell counts and last-used; PR1: exposure. |
+| Eligibility / veto / suitability facts | Core derivation | PR2: raw ratings, constraints, registry/config and injury state. |
+| `top_set_would_apply` | Core derivation | PR1: folded with the existing `top_set_lift_ineligible` policy classification. |
+| Volume landmark / band facts | Core derivation | PR4: bounded multi-week history, breaks, injury blocks and YAML landmarks. |
+| DUP cycle resolution | Core derivation | PR1: YAML cycle, schemes/allowlists and the block-week anchor. |
+| Continuity gap / anchor | Core derivation | PR1: last-used date and basis; calibration fit in PR3. |
+| Per-lift adjustment derivation | Core derivation | PR2: injury ceiling; PR3: history components and VBT calibration. |
+| Substitution pre-validation | Core derivation + adapter mapping | PR2: delete the duplicated eligibility mirror; core returns the typed reason and the adapter maps it. |
+| Snapshot / seed lookup | Permanent adapter | Host storage, entropy and seed reuse; no training decision. |
+| Conversion / validity | Permanent adapter | Output-to-host conversion and an independent validity guard; the guard must stay independent on each host. |
+
+The full field audit is broader than the original 12 items. `load_fact` (shape, prior-load
+evidence and the PRG-DP-001 progression decision), dwell/last-used, `session.hinge_day`,
+`top_set_lift_ineligible`, top-set `top_rir`/taper, `back_flare_policy`, `spinal.spent` and the
+history-derived trim inputs were also adapter-derived and are assigned to the same PRs in the
+server ledger. `previous_choice` remains a raw plan-state fact. Template/pool/permitted-pattern
+resolution and taxonomy/catalogue mappings remain adapter-resolved input structure for now
+(the existing finite-pool contract); several are code-defined mappings and are named in the
+ledger for a separate YAML-authority audit.
+
+## On-device adapter contract (future host)
+
+This section is normative for an on-device host when one is scheduled. It does not describe an
+existing adapter; the Python server adapter is the only adapter today.
+
+### Host adapter duties
+
+1. Read host-owned records and the supplied config bundle. Export bounded raw rows with stable
+   identity, units, event date and recorded-at date, plus void/supersede/session tags. Do not
+   pre-apply policy thresholds or known-as-of decisions.
+2. Supply host state and request facts: session date/type, block/calendar anchors, competition
+   date, profile settings, request flags (top-set intent, technique/minimum, forced slot), the
+   deload acceptance/deferral/issuance ledger state and the seed/pin.
+3. Call the shared core (today the server sidecar; future host: FFI/static library). A missing
+   core, invalid document, invalid output or typed infeasibility fails the prescription; there
+   is no fallback to a second resolver implementation.
+4. Persist the core output, snapshot, seed and diagnostics. The snapshot keeps the input hash
+   and diagnostics, not the raw input document or raw history rows.
+5. Convert output to the host model and run an independent validity guard in the host language.
+   The guard restates the rules; it must not call the core's derivation code.
+6. Keep no policy or decision derivation in the adapter. Resolved YAML/config is supplied
+   fail-fast; missing configuration fails, never gets a code default; missing/unknown raw data
+   stays unknown, never optimistic.
+
+### Raw-fact rules
+
+- Every raw row carries the event date and the recorded-at date; the core applies known-as-of
+  filtering. The adapter only bounds the window and maps identities/units.
+- History sections are bounded to the windows the derivation needs. A full-history fit (for
+  example continuity or VBT calibration) is named and measured, not smuggled in as a current
+  snapshot.
+- The input document is in memory only. It is never logged or persisted; committed fixtures are
+  synthetic and contain no owner health data.
+- Schema versions are clean-slate; the core rejects an unknown version rather than guessing or
+  shimming.
+- A host adapter may change how facts are gathered from its store, but not what counts as a raw
+  fact, a decision or a permanent adapter step without amending this plan and the server ledger.
+
+### Conformance
+
+When adapter work is scheduled, each moved derivation gets shared synthetic fixtures and
+expected core/checker vectors. The host adapter must reproduce the raw facts from its own store
+and pass the independent host guard on those vectors. No parity test may pass by having the two
+implementations call the same decision code.
+
+## Stacked implementation plan
+
+PR 0 is two coordinated documentation changes because the shared contract belongs in this
+portfolio and the field-level ledger belongs with the Rust code: the server ledger and this
+plan.
+
+| PR | Repository | Scope | Status |
+|---|---|---|---|
+| PR 0 | strength-training-app + portfolio | Field-by-field ownership ledger and on-device adapter contract; no behaviour change. | This change. |
+| PR 1 | strength-training-app | Compact derivations already representable: DUP cycle, continuity gap/anchor, session hinge-day, competition-window top-set resolution, `top_set_would_apply`/`top_set_lift_ineligible`, exposure. | Pending. |
+| PR 2 | strength-training-app | Raw safety facts: injury/flare/back-flare state, eligibility/veto/suitability/injury facts, per-lift injury ceiling, removal of the substitution pre-validation duplicate. | Pending. |
+| PR 3 | strength-training-app | Raw training-history facts: e1RM basis/decay, dwell/last-used, load facts/progression evidence, per-lift components, continuity/VBT calibration. | Pending. |
+| PR 4 | strength-training-app | Raw volume-history facts: volume done/target/band, under-MEV, trim history inputs, scaled spinal spent. | Pending. |
+| PR 5 | strength-training-app | Deload decision trigger/scope; acceptance/deferral/issuance remains adapter state. | Pending. |
+| PR 6 | StrengthApp + strength-training-app | On-device adapter implementation and conformance, only when adapter work is scheduled. | Not started; deferred. |
+
+Each code PR carries a clean-slate schema bump, resolved-YAML fail-fast configuration,
+core-owned derivation, independent checker re-derivation, synthetic tests, documentation
+updates, bounded raw windows and exporter performance measurement. Flag-off Python behaviour is
+unchanged by the server derivation moves.
+
+## Out of scope and open boundary
+
+- Template, pool, permitted-pattern and required-pattern resolution stays the adapter's finite
+  input contract for this stack. An on-device host would need to reproduce that config/template
+  resolution; that is a separate decision.
+- Taxonomy/catalogue projections remain adapter facts. Code-defined mappings named in the server
+  ledger need a separate YAML-authority review, not this stack.
+- Post-core host steps (VBT target stamping, finalisation, persistence and notes not carried by
+  the core) are outside the input ledger and need a separate audit before an on-device host
+  prescribes. They are not silently counted as solved by this plan.
+- The deferred Rust resolver port and the phone-owned training record remain deferred; this plan
+  neither amends nor revives them.
