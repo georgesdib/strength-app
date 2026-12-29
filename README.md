@@ -35,7 +35,7 @@ server (including the Rust resolver) and iOS documentation, grouped and labelled
 [docs/DOCUMENTATION-PDF.md](docs/operations/DOCUMENTATION-PDF.md) for installation, usage
 and privacy notes.
 
-[`strength-training-app/tools/rustdocs_pdf.py`](strength-training-app/tools/rustdocs_pdf.py)
+[`strength-training-app/tools/rustdocs_pdf.py`](https://github.com/georgesdib/strength-training-app/blob/development/tools/rustdocs_pdf.py)
 renders the Rust API reference from rustdoc HTML as a standalone PDF.
 
 [`scripts/build-all-docs.sh`](scripts/build-all-docs.sh) builds the generated API reference

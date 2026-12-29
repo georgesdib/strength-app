@@ -50,7 +50,7 @@ Classification rules:
 
 ## Documentation tooling
 
-Cross-repository documentation rendering lives in the portfolio repository. [`scripts/docs_pdf.py`](../scripts/docs_pdf.py) builds one PDF from the portfolio, backend (Python and Rust) and iOS documentation, grouping and labelling each repository. The Rust-specific utility lives with the Rust code at [`strength-training-app/tools/rustdocs_pdf.py`](../strength-training-app/tools/rustdocs_pdf.py); it renders the rustdoc pages as a standalone PDF and owns the collector the combined builder uses, so the two stay in sync. Installation, usage and privacy rules are in [`DOCUMENTATION-PDF.md`](operations/DOCUMENTATION-PDF.md). Component repositories must not keep a duplicate copy of the portfolio tools.
+Cross-repository documentation rendering lives in the portfolio repository. [`scripts/docs_pdf.py`](../scripts/docs_pdf.py) builds one PDF from the portfolio, backend (Python and Rust) and iOS documentation, grouping and labelling each repository. The Rust-specific utility lives with the Rust code at [`strength-training-app/tools/rustdocs_pdf.py`](https://github.com/georgesdib/strength-training-app/blob/development/tools/rustdocs_pdf.py); it renders the rustdoc pages as a standalone PDF and owns the collector the combined builder uses, so the two stay in sync. Installation, usage and privacy rules are in [`DOCUMENTATION-PDF.md`](operations/DOCUMENTATION-PDF.md). Component repositories must not keep a duplicate copy of the portfolio tools.
 
 The generated API reference follows the same rule: [`scripts/build-docs.sh`](../scripts/build-docs.sh)
 orchestrates the repositories' own generators and serves their Sphinx, rustdoc and DocC references

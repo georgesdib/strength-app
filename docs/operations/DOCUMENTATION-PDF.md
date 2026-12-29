@@ -92,7 +92,7 @@ python3 scripts/docs_pdf.py -o build/strength-app-docs.pdf --title "Strength App
 
 ## Standalone Rust API PDF
 
-[strength-training-app/tools/rustdocs_pdf.py](../../strength-training-app/tools/rustdocs_pdf.py)
+[strength-training-app/tools/rustdocs_pdf.py](https://github.com/georgesdib/strength-training-app/blob/development/tools/rustdocs_pdf.py)
 renders the rustdoc pages on their own. It lives with the Rust code because the rustdoc HTML
 parser and page selection are Rust-specific; [scripts/docs_pdf.py](../../scripts/docs_pdf.py)
 imports its collector so the combined PDF and standalone output cannot drift apart. The
