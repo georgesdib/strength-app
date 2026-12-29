@@ -151,7 +151,8 @@ unchanged by the server derivation moves, with one documented exception: the str
 profile overrides (flare boundary and back-flare region) apply to the Rust resolver only;
 flag-off Python keeps the YAML boundary and its fixed `low_back` back-flare semantics, while
 ceiling and excluded-region overrides remain shared (issue #98 PR 2). The under-MEV
-injury-blocked group's known-as-of signal remains adapter-side until PR 4.
+injury-blocked group's known-as-of signal moved into the core in PR 4; no adapter-side
+injury-signal derivation remains on the flag-on path.
 
 ## Out of scope and open boundary
 
