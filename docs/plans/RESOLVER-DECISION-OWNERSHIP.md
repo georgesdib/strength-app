@@ -3,7 +3,8 @@
 **Status:** Active 2026-12-29: PR 0 (ownership ledger and this contract) merged as
 strength-training-app#115 and strength-app#19; PR 1 (compact derivations) is merged as
 strength-training-app#118 at input schema v18; PR 2 (raw safety facts) is merged as
-strength-training-app#119 at input schema v19; PR 3-5 pending; no on-device adapter exists.
+strength-training-app#119 at input schema v19; PR 3 (raw training-history facts) is open as
+strength-training-app#121 at input schema v21; PR 4-5 pending; no on-device adapter exists.
 This plan records the
 cross-repository boundary for the Rust resolver after issue [#96](https://github.com/georgesdib/strength-training-app/issues/96).
 It does not revive the deferred [server-sidecar port](https://github.com/georgesdib/strength-training-app/blob/development/docs/plans/RUST-RESOLVER-PORT.md)
@@ -137,7 +138,7 @@ plan.
 | PR 0 | strength-training-app + portfolio | Field-by-field ownership ledger and on-device adapter contract; no behaviour change. | Merged (strength-training-app#115, strength-app#19). |
 | PR 1 | strength-training-app | Compact derivations already representable: DUP cycle, block-start to block-week anchor, continuity gap/anchor, session hinge-day from the YAML session types, competition-window top-set resolution, `top_set_would_apply`/`top_set_lift_ineligible`, exposure. | Merged (strength-training-app#118, input schema v18). |
 | PR 2 | strength-training-app | Raw safety facts: injury/flare/back-flare state, eligibility/veto/suitability/injury facts, per-lift injury ceiling, removal of the substitution pre-validation duplicate. | Merged (strength-training-app#119, input schema v19). |
-| PR 3 | strength-training-app | Raw training-history facts: e1RM basis/decay, dwell/last-used, load facts/progression evidence, per-lift components, continuity/VBT calibration. | Pending. |
+| PR 3 | strength-training-app | Raw training-history facts: e1RM basis/decay, dwell/last-used, load facts/progression evidence, per-lift components, continuity/VBT calibration. | Open in strength-training-app#121 (input schema v21). |
 | PR 4 | strength-training-app | Raw volume-history facts: volume done/target/band, under-MEV, trim history inputs, scaled spinal spent. | Pending. |
 | PR 5 | strength-training-app | Deload decision trigger/scope; acceptance/deferral/issuance remains adapter state. | Pending. |
 | PR 6 | StrengthApp + strength-training-app | On-device adapter implementation and conformance, only when adapter work is scheduled. | Not started; deferred. |
