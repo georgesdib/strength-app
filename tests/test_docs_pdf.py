@@ -19,6 +19,12 @@ from collections import Counter
 from pathlib import Path
 
 MODULE_PATH = Path(__file__).resolve().parents[1] / "scripts" / "docs_pdf.py"
+RUSTDOCS_PDF_PATH = (
+    Path(__file__).resolve().parents[1]
+    / "strength-training-app"
+    / "tools"
+    / "rustdocs_pdf.py"
+)
 SPEC = importlib.util.spec_from_file_location("docs_pdf", MODULE_PATH)
 assert SPEC is not None and SPEC.loader is not None
 docs_pdf = importlib.util.module_from_spec(SPEC)
@@ -283,6 +289,63 @@ class DocsPdfTests(unittest.TestCase):
         }
         (module_dir / "iosapiclient.json").write_text(json.dumps(symbol), encoding="utf-8")
 
+    def write_rust_api(self) -> None:
+        """Create a minimal rustdoc site below the server fixture."""
+        base = self.root / "strength-training-app" / "rust" / "target" / "doc"
+        crate = base / "resolver_core"
+        crate.mkdir(parents=True, exist_ok=True)
+        (crate / "index.html").write_text(
+            '<!doctype html><html lang="en"><head>'
+            "<title>resolver_core - Rust</title></head><body>"
+            '<nav class="sidebar">navigation</nav>'
+            '<main><div class="width-limiter">'
+            '<section id="main-content" class="content" tabindex="-1">'
+            '<div class="main-heading"><h1>Crate <span>resolver_core</span>'
+            '<button id="copy-path">Copy item path</button></h1>'
+            '<span class="sub-heading"><a class="src" href="../src/lib.rs">Source</a></span>'
+            "</div>"
+            '<details class="toggle top-doc" open>'
+            '<summary class="hideme"><span>Expand description</span></summary>'
+            '<div class="docblock"><p>Crate docs.</p></div></details>'
+            '<h2 id="structs">Structs<a class="anchor" href="#structs">§</a></h2>'
+            '<dl><dt><a href="struct.Demo.html">Demo</a></dt></dl>'
+            "</section></div></main></body></html>",
+            encoding="utf-8",
+        )
+        (crate / "struct.Demo.html").write_text(
+            '<!doctype html><html lang="en"><head>'
+            "<title>Demo in resolver_core - Rust</title></head><body>"
+            '<nav class="sidebar">navigation</nav>'
+            '<main><div class="width-limiter">'
+            '<section id="main-content" class="content" tabindex="-1">'
+            '<div class="main-heading"><h1>Struct <span class="struct">Demo</span>'
+            '<button id="copy-path">Copy item path</button></h1>'
+            '<span class="sub-heading"><a class="src" href="../src/lib.rs">Source</a></span>'
+            "</div>"
+            '<pre class="rust item-decl"><code>pub struct Demo;</code></pre>'
+            '<details class="toggle top-doc" open>'
+            '<summary class="hideme"><span>Expand description</span></summary>'
+            '<div class="docblock"><p>Demo docs.</p></div></details>'
+            '<h2 id="fields">Fields<a class="anchor" href="#fields">§</a></h2>'
+            '<span id="structfield.value" class="structfield">'
+            "<code>pub value: u32</code></span>"
+            '<section id="impl-Demo"><h3>impl Demo</h3>'
+            '<a href="index.html#structs">Back to crate</a></section>'
+            "</section></div></main></body></html>",
+            encoding="utf-8",
+        )
+        cli = base / "resolver_cli"
+        cli.mkdir(parents=True, exist_ok=True)
+        (cli / "index.html").write_text(
+            '<!doctype html><html lang="en"><head>'
+            "<title>resolver_cli - Rust</title></head><body>"
+            '<nav class="sidebar">navigation</nav>'
+            '<main><section id="main-content" class="content">'
+            '<div class="docblock"><p>CLI docs.</p></div>'
+            "</section></main></body></html>",
+            encoding="utf-8",
+        )
+
     def test_python_api_pages_drop_navigation_and_link_between_pages(self) -> None:
         self.write_python_api()
 
@@ -315,6 +378,68 @@ class DocsPdfTests(unittest.TestCase):
         self.assertEqual(len({page.key for page in with_symbols}), 3)
         symbol = next(page for page in with_symbols if page.title == "IOSAPIClient")
         self.assertIn("class IOSAPIClient", symbol.body_html)
+
+    def test_rust_api_pages_drop_navigation_and_link_between_pages(self) -> None:
+        self.write_rust_api()
+
+        pages = docs_pdf.collect_rust_api(self.root)
+
+        self.assertEqual(
+            [page.title for page in pages], ["resolver_core", "Demo", "resolver_cli"]
+        )
+        by_title = {page.title: page for page in pages}
+        crate = by_title["resolver_core"]
+        item = by_title["Demo"]
+        self.assertNotIn("navigation", crate.body_html)
+        self.assertNotIn("Source", crate.body_html)
+        self.assertNotIn("Copy item path", crate.body_html)
+        self.assertNotIn("Expand description", crate.body_html)
+        self.assertIn("Crate docs.", crate.body_html)
+        self.assertIn(f'href="#{item.key}"', crate.body_html)
+        self.assertIn(f'id="{item.key}-fields"', item.body_html)
+        self.assertIn(f'href="#{crate.key}-structs"', item.body_html)
+        self.assertIn("impl Demo", item.body_html)
+        self.assertEqual(crate.repo_key, "server")
+        self.assertEqual(crate.group, "Rust API reference (resolver_core)")
+        self.assertEqual(
+            crate.source,
+            "strength-training-app/rust/target/doc/resolver_core/index.html",
+        )
+
+        without_symbols = docs_pdf.collect_rust_api(self.root, include_symbols=False)
+        self.assertEqual(
+            [page.title for page in without_symbols], ["resolver_core", "resolver_cli"]
+        )
+
+    def test_rust_api_pages_are_bundled_into_the_combined_reference(self) -> None:
+        self.write_python_api()
+        self.write_rust_api()
+        self.write_swift_api()
+        original = docs_pdf._markdown_to_html
+        docs_pdf._markdown_to_html = lambda text: "<h1>Document</h1>"
+        self.addCleanup(setattr, docs_pdf, "_markdown_to_html", original)
+
+        documents = self.collect()
+        api_pages = docs_pdf.collect_api_pages(root=self.root)
+        output = docs_pdf.build_html(documents, api_pages=api_pages)
+
+        self.assertEqual(
+            [page.title for page in api_pages if page.group == "Rust API reference (resolver_core)"],
+            ["resolver_core", "Demo"],
+        )
+        self.assertIn("Rust API reference (resolver_core)", output)
+        self.assertIn('id="api-rust-api-resolver-core-index"', output)
+        self.assertIn("CLI docs.", output)
+
+    def test_rust_readme_is_bundled_with_server_documents(self) -> None:
+        self.write("strength-training-app/rust/README.md", "# Rust resolver\n")
+
+        documents = self.collect()
+
+        server_paths = {
+            document.relative for document in documents if document.repo.key == "server"
+        }
+        self.assertIn("rust/README.md", server_paths)
 
     def test_api_pages_follow_the_selected_repositories(self) -> None:
         self.write_python_api()
@@ -357,6 +482,7 @@ class DocsPdfTests(unittest.TestCase):
             "portfolio",
             "strength-training-app",
             "StrengthApp",
+            "Rust",
             "--repo",
             "--no-private",
             "--no-api-reference",
@@ -388,6 +514,46 @@ class DocsPdfTests(unittest.TestCase):
         self.assertEqual(result, 1)
         self.assertIn("repository not found", errors.getvalue())
 
+    def load_rustdocs_pdf(self) -> object:
+        """Load the standalone Rust docs PDF utility module."""
+        spec = importlib.util.spec_from_file_location("rustdocs_pdf", RUSTDOCS_PDF_PATH)
+        assert spec is not None and spec.loader is not None
+        module = importlib.util.module_from_spec(spec)
+        sys.modules["rustdocs_pdf"] = module
+        spec.loader.exec_module(module)
+        return module
+
+    def test_rustdocs_pdf_utility_uses_the_same_pages_and_lists_them(self) -> None:
+        self.write_rust_api()
+        utility = self.load_rustdocs_pdf()
+        output = io.StringIO()
+
+        with contextlib.redirect_stdout(output):
+            result = utility.main(["--root", str(self.root), "--list"])
+
+        self.assertEqual(result, 0)
+        text = output.getvalue()
+        self.assertIn("== Rust API reference (resolver_core)", text)
+        self.assertIn("3 pages across 2 crates", text)
+        self.assertEqual(
+            [page.key for page in utility.collect_pages(root=self.root)],
+            [page.key for page in docs_pdf.collect_rust_api(self.root)],
+        )
+        self.assertIn(
+            "Rust API reference (resolver_core)",
+            utility.build_html(utility.collect_pages(root=self.root)),
+        )
+
+    def test_rustdocs_pdf_utility_reports_missing_rustdoc(self) -> None:
+        utility = self.load_rustdocs_pdf()
+        errors = io.StringIO()
+
+        with contextlib.redirect_stderr(errors):
+            result = utility.main(["--root", str(self.root)])
+
+        self.assertEqual(result, 1)
+        self.assertIn("no rustdoc pages found", errors.getvalue())
+
     @unittest.skipUnless(
         PDF_DEPENDENCIES_AVAILABLE,
         "optional documentation PDF dependencies are not installed",
@@ -405,4 +571,3 @@ class DocsPdfTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
-

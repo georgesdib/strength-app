@@ -2,7 +2,8 @@
 # Build the generated API reference and the combined documentation PDF in one run.
 #
 #   scripts/build-docs.sh          -> dist/python-api, dist/swift-api, dist/index.html
-#   scripts/docs_pdf.py            -> dist/strength-app-docs.pdf
+#   scripts/build-docs.sh          -> Python, Rust and Swift API sites
+#   scripts/docs_pdf.py            -> dist/strength-app-docs.pdf (Markdown + API pages)
 #
 # Xcode 27.3 is only needed for the Swift API reference. Pass --python-only (or
 # set SKIP_SWIFT_DOCS=1) on a machine without it; the Swift Markdown docs remain
@@ -25,8 +26,9 @@ Usage: scripts/build-all-docs.sh [--python-only] [--serve] [PDF options...]
 Build the generated API reference, then render the combined documentation PDF
 to dist/strength-app-docs.pdf unless an output path is passed below.
 
-  --python-only  Skip the Swift DocC generation; needs no Xcode. Equivalent to
-                 setting SKIP_SWIFT_DOCS=1 for scripts/build-docs.sh.
+  --python-only  Skip the Swift DocC generation; needs no Xcode. The Python and
+                 Rust API references still build. Equivalent to setting
+                 SKIP_SWIFT_DOCS=1 for scripts/build-docs.sh.
   --serve        After building, serve dist/ on http://127.0.0.1:8791/.
   --help         Show this help and exit.
 
@@ -37,6 +39,8 @@ All other options are passed to scripts/docs_pdf.py, for example:
 The PDF needs the optional Python dependencies:
   python3 -m venv .venv
   .venv/bin/pip install -r scripts/requirements-docs.txt
+
+The Rust API reference needs cargo/rustdoc on PATH (or ~/.cargo/bin).
 TEXT
 }
 

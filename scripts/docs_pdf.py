@@ -16,11 +16,12 @@ documents become internal PDF links.
 
 When the generated reference sites exist (build them with
 'scripts/build-docs.sh'), the bundle also carries their pages: the Sphinx module
-pages from 'strength-training-app/dist/python-api/' and the DocC catalog
-articles and topic lists from 'dist/swift-api/'. DocC's HTML is a JavaScript
-shell, so those pages are rendered from the RenderNode JSON the site serves
-rather than from the served HTML. Skip them with '--no-api-reference', or add
-every DocC symbol page with '--api-symbols'.
+pages from 'strength-training-app/dist/python-api/', the rustdoc pages from
+'strength-training-app/rust/target/doc/', and the DocC catalog articles and
+topic lists from 'dist/swift-api/'. DocC's HTML is a JavaScript shell, so those
+pages are rendered from the RenderNode JSON the site serves rather than from the
+served HTML. Skip them with '--no-api-reference', or add every DocC symbol page
+with '--api-symbols'.
 
 Run from the portfolio repository root:
 
@@ -46,6 +47,7 @@ from __future__ import annotations
 
 import argparse
 import html
+import importlib.util
 import json
 import re
 import sys
@@ -98,8 +100,8 @@ def default_repos(root: Path = ROOT) -> tuple[Repo, ...]:
             short_label="Server",
             path=root / "strength-training-app",
             description=(
-                "Python strength-coaching server: training rules, API, data model, "
-                "migrations, backend operations and live implementation status."
+                "Python strength-coaching server and Rust resolver: training rules, API, "
+                "data model, migrations, backend operations and live implementation status."
             ),
             root_documents=(
                 "README.md",
@@ -107,6 +109,7 @@ def default_repos(root: Path = ROOT) -> tuple[Repo, ...]:
                 "ROADMAP.md",
                 "AGENTS.md",
                 "CHANGELOG.md",
+                "rust/README.md",
             ),
         ),
         Repo(
@@ -188,6 +191,9 @@ HREF_RE = re.compile(r'href="([^"]+)"')
 PYTHON_API_RELATIVE = Path("strength-training-app") / "dist" / "python-api"
 SWIFT_API_RELATIVE = Path("dist") / "swift-api"
 SWIFT_MODULES = ("StrengthCore", "StrengthIntents", "StrengthIntelligence")
+RUST_API_RELATIVE = (
+    Path("strength-training-app") / "rust" / "target" / "doc"
+)
 
 
 def _slug(text: str) -> str:
@@ -447,6 +453,66 @@ def collect_swift_api(root: Path = ROOT, include_symbols: bool = False) -> list[
     return pages
 
 
+def _load_rustdocs_utility(root: Path) -> object | None:
+    """Load the server-owned rustdoc collector from the selected checkout."""
+    candidates = (
+        Path(root) / "strength-training-app" / "tools" / "rustdocs_pdf.py",
+        ROOT / "strength-training-app" / "tools" / "rustdocs_pdf.py",
+    )
+    for candidate in candidates:
+        if not candidate.is_file():
+            continue
+        module_name = f"strength_training_rustdocs_pdf_{abs(hash(candidate))}"
+        spec = importlib.util.spec_from_file_location(module_name, candidate)
+        if spec is None or spec.loader is None:
+            continue
+        module = importlib.util.module_from_spec(spec)
+        sys.modules[module_name] = module
+        spec.loader.exec_module(module)
+        return module
+    return None
+
+
+def collect_rust_api(
+    root: Path = ROOT,
+    include_symbols: bool = True,
+    rustdoc_dir: Path | str | None = None,
+    crates: tuple[str, ...] | list[str] | None = None,
+) -> list[ApiPage]:
+    """Return the rustdoc pages from the generated Rust reference.
+
+    The rustdoc HTML parser lives with the Rust code in
+    'strength-training-app/tools/rustdocs_pdf.py'; this wrapper loads it for the
+    combined PDF so the standalone utility and the bundle select the same pages.
+    Rustdoc writes one HTML page per crate, module and public item below
+    'strength-training-app/rust/target/doc/' (or *rustdoc_dir* when given).
+    """
+    root = Path(root)
+    utility = _load_rustdocs_utility(root)
+    if utility is None:
+        return []
+    doc_dir = (
+        Path(rustdoc_dir) if rustdoc_dir is not None else root / RUST_API_RELATIVE
+    )
+    pages = utility.collect_rust_pages(
+        root=root,
+        include_symbols=include_symbols,
+        rustdoc_dir=doc_dir,
+        crates=crates,
+    )
+    return [
+        ApiPage(
+            key=page.key,
+            title=page.title,
+            repo_key="server",
+            group=page.group,
+            source=page.source,
+            body_html=page.body_html,
+        )
+        for page in pages
+    ]
+
+
 def collect_api_pages(
     root: Path = ROOT,
     repos: tuple[Repo, ...] | list[Repo] | None = None,
@@ -461,6 +527,7 @@ def collect_api_pages(
     pages: list[ApiPage] = []
     if "server" in selected:
         pages.extend(collect_python_api(root))
+        pages.extend(collect_rust_api(root))
     if "ios" in selected:
         pages.extend(collect_swift_api(root, include_symbols=include_swift_symbols))
     return pages
@@ -775,22 +842,31 @@ def build_html(
             )
         api = api_by_repo.get(repo.key, [])
         if api:
-            sections.append(
-                f'<section class="api-divider repo-{key}" id="api-group-{key}">'
-                f'<h1>{html.escape(api[0].group)}</h1>'
-                f'<p>Generated reference bundled from {len(api)} '
-                f'{_plural(len(api), "page")} of the rendered documentation site.</p>'
-                f"</section>"
-            )
+            api_groups: dict[str, list[ApiPage]] = {}
             for page in api:
-                sections.append(
-                    f'<section class="doc api-page repo-{key}" id="{page.section_id}">'
-                    f'<div class="source">'
-                    f'<span class="source-repo">{html.escape(page.group)}</span>'
-                    f'<span class="source-path">{html.escape(page.source)}</span>'
-                    f'</div><h1 class="api-title">{html.escape(page.title)}</h1>'
-                    f"{page.body_html}</section>"
+                api_groups.setdefault(page.group, []).append(page)
+            for group_index, (group, group_pages) in enumerate(api_groups.items(), start=1):
+                divider_id = (
+                    f"api-group-{key}"
+                    if group_index == 1
+                    else f"api-group-{key}-{group_index}"
                 )
+                sections.append(
+                    f'<section class="api-divider repo-{key}" id="{divider_id}">'
+                    f'<h1>{html.escape(group)}</h1>'
+                    f'<p>Generated reference bundled from {len(group_pages)} '
+                    f'{_plural(len(group_pages), "page")} of the rendered documentation site.</p>'
+                    f"</section>"
+                )
+                for page in group_pages:
+                    sections.append(
+                        f'<section class="doc api-page repo-{key}" id="{page.section_id}">'
+                        f'<div class="source">'
+                        f'<span class="source-repo">{html.escape(page.group)}</span>'
+                        f'<span class="source-path">{html.escape(page.source)}</span>'
+                        f'</div><h1 class="api-title">{html.escape(page.title)}</h1>'
+                        f"{page.body_html}</section>"
+                    )
 
     badges = "".join(
         f'<span class="cover-repo repo-{_repo_css_class(repo.key)}">'
@@ -1054,19 +1130,12 @@ img { max-width: 100%; }
 """
 
 
-def render_pdf(
-    documents: list[Document],
+def render_html_pdf(
+    html_content: str,
     output: Path = DEFAULT_OUTPUT,
-    title: str = DEFAULT_TITLE,
     base_url: Path | None = None,
-    api_pages: tuple[ApiPage, ...] | list[ApiPage] = (),
 ) -> int:
-    """Render the bundle and return its page count.
-
-    'output' defaults to dist/strength-app-docs.pdf under the portfolio root.
-    'base_url' is the directory used to resolve relative asset paths; it
-    defaults to the workspace recorded on the first document.
-    """
+    """Render a self-contained HTML document to PDF and return its page count."""
     try:
         from weasyprint import HTML
     except (ImportError, OSError) as exc:  # pragma: no cover - optional dependencies
@@ -1080,12 +1149,30 @@ def render_pdf(
     output = Path(output).resolve()
     output.parent.mkdir(parents=True, exist_ok=True)
     if base_url is None:
-        base_url = documents[0].workspace if documents else ROOT
-    document = HTML(
-        string=build_html(documents, title, api_pages), base_url=str(Path(base_url).resolve())
-    ).render()
+        base_url = ROOT
+    document = HTML(string=html_content, base_url=str(Path(base_url).resolve())).render()
     document.write_pdf(str(output))
     return len(document.pages)
+
+
+def render_pdf(
+    documents: list[Document],
+    output: Path = DEFAULT_OUTPUT,
+    title: str = DEFAULT_TITLE,
+    base_url: Path | None = None,
+    api_pages: tuple[ApiPage, ...] | list[ApiPage] = (),
+) -> int:
+    """Render the bundle and return its page count.
+
+    'output' defaults to dist/strength-app-docs.pdf under the portfolio root.
+    'base_url' is the directory used to resolve relative asset paths; it
+    defaults to the workspace recorded on the first document.
+    """
+    if base_url is None:
+        base_url = documents[0].workspace if documents else ROOT
+    return render_html_pdf(
+        build_html(documents, title, api_pages), output, base_url=base_url
+    )
 
 
 def _print_list(
@@ -1127,7 +1214,7 @@ EPILOG = """examples (run from the portfolio repository root):
   python3 scripts/docs_pdf.py --no-private
       Exclude local private/docs notes from the bundle.
   python3 scripts/docs_pdf.py --no-api-reference
-      Leave out the generated Python and Swift API reference pages.
+      Leave out the generated Python, Rust and Swift API reference pages.
   python3 scripts/docs_pdf.py --api-symbols
       Also bundle every DocC symbol page, not just the catalog articles.
   python3 scripts/docs_pdf.py -o build/strength-app-docs.pdf --title "Strength App docs"
@@ -1159,8 +1246,8 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="scripts/docs_pdf.py",
         description=(
-            "Build one PDF from the documentation in the portfolio, Python server "
-            "and iOS client repositories."
+            "Build one PDF from the documentation in the portfolio, server (Python "
+            "and Rust) and iOS client repositories."
         ),
         epilog=EPILOG,
         formatter_class=argparse.RawDescriptionHelpFormatter,
@@ -1203,7 +1290,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--no-api-reference",
         action="store_true",
-        help="omit the generated Python and Swift API reference pages",
+        help="omit the generated Python, Rust and Swift API reference pages",
     )
     parser.add_argument(
         "--api-symbols",
@@ -1264,4 +1351,3 @@ def main(argv: list[str] | None = None) -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
-

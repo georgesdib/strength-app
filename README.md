@@ -31,13 +31,19 @@ the subject. [docs/README.md](docs/README.md) is the shelf map.
 ## Combined documentation PDF
 
 [`scripts/docs_pdf.py`](scripts/docs_pdf.py) builds one PDF from the portfolio,
-server and iOS documentation, grouped and labelled by repository. See
+server (including the Rust resolver) and iOS documentation, grouped and labelled by repository. See
 [docs/DOCUMENTATION-PDF.md](docs/operations/DOCUMENTATION-PDF.md) for installation, usage
 and privacy notes.
 
-[`scripts/build-all-docs.sh`](scripts/build-all-docs.sh) builds the generated API reference and
-the PDF in one command; pass `--python-only` on a machine without Xcode to skip the Swift DocC
-step.
+[`strength-training-app/tools/rustdocs_pdf.py`](strength-training-app/tools/rustdocs_pdf.py)
+renders the Rust API reference from rustdoc HTML as a standalone PDF.
+
+[`scripts/build-all-docs.sh`](scripts/build-all-docs.sh) builds the generated API reference
+(Python, Rust and Swift) and the PDF in one command. Each repository owns its generator: the
+server's `tools/build_api_docs.py` and `tools/build_rust_docs.py`, and the client's
+`scripts/build-docs.sh`; the portfolio script orchestrates them and assembles the site. Pass
+`--python-only` on a machine without Xcode to skip the Swift DocC step (the Python and Rust API
+references still build).
 
 ## Whole-repository backup
 

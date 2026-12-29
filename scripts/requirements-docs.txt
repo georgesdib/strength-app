@@ -1,4 +1,5 @@
-# Optional dependencies for scripts/docs_pdf.py (cross-repository documentation PDF).
+# Optional dependencies for the cross-repository documentation PDF
+# (scripts/docs_pdf.py) and the server's Rust API PDF utility.
 # Install once into a local virtual environment:
 #   python3 -m venv .venv
 #   .venv/bin/pip install -r scripts/requirements-docs.txt

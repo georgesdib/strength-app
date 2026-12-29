@@ -2,7 +2,7 @@
 
 The portfolio owns the tool that renders all three documentation sets:
 [scripts/docs_pdf.py](../../scripts/docs_pdf.py). It builds one searchable PDF
-from the portfolio repository, the Python server repository
+from the portfolio repository, the Python/Rust server repository
 (`strength-training-app/`) and the iOS/watchOS repository
 (`StrengthApp/`).
 
@@ -16,7 +16,7 @@ repository.
 | Repository | Default root documents | Additional Markdown |
 |---|---|---|
 | Portfolio (strength-app) | `README.md`, `AGENTS.md` | every file below `docs/`, plus `private/docs/` when present |
-| Server (strength-training-app) | `README.md`, `USER-GUIDE.md`, `ROADMAP.md`, `AGENTS.md`, `CHANGELOG.md` | every file below `docs/`, plus `private/docs/` when present |
+| Server (strength-training-app) | `README.md`, `USER-GUIDE.md`, `ROADMAP.md`, `AGENTS.md`, `CHANGELOG.md`, `rust/README.md` | every file below `docs/`, plus `private/docs/` when present |
 | iOS client (StrengthApp) | `README.md`, `USER-GUIDE.md`, `DEVICE-ACCEPTANCE.md`, `WATCH-ACCEPTANCE.md`, `AGENTS.md` | every file below `docs/`, plus `private/docs/` when present |
 
 Use `--list` to print the exact set without rendering, or
@@ -32,9 +32,11 @@ repository's Markdown documents:
 | Source | Pages included |
 |---|---|
 | `strength-training-app/dist/python-api/generated/*.html` | every Sphinx module page, with navigation, search and permalink markers removed |
+| `strength-training-app/rust/target/doc/*/**.html` | every rustdoc page for each workspace crate (`resolver_core`, `resolver_cli`), with rustdoc navigation, source links and permalinks removed |
 | `dist/swift-api/data/documentation/` | each DocC catalog article and each module's topic list |
 
-Build those sites first with [`scripts/build-docs.sh`](../../scripts/build-docs.sh) (see
+Build those sites first with [`scripts/build-docs.sh`](../../scripts/build-docs.sh), which calls
+each repository's own generator and links its output under `dist/` (see
 [`API-DOCS.md`](API-DOCS.md)). When a site is absent its pages are simply skipped.
 
 DocC's served HTML is a JavaScript shell with no content, so its pages are rendered from the
@@ -44,6 +46,12 @@ the package has thousands, and they would dominate the printed bundle — and ca
 
 Sphinx module pages include private members, exactly as the HTML reference does, so adding them
 roughly doubles the size of the PDF.
+
+Rustdoc pages are parsed from the HTML `cargo doc` writes. Every rustdoc page is included by
+default (crate, module and item pages); `--api-symbols` only affects DocC. Links between rustdoc
+pages become internal PDF links too, and rustdoc's automatic/blanket trait-implementation
+boilerplate is omitted. Both this tool and the standalone Rust PDF utility below share the same
+rustdoc collector, so their page selection cannot drift apart.
 
 ## Install dependencies
 
@@ -82,6 +90,35 @@ python3 scripts/docs_pdf.py --no-private
 python3 scripts/docs_pdf.py -o build/strength-app-docs.pdf --title "Strength App docs"
 ~~~
 
+## Standalone Rust API PDF
+
+[strength-training-app/tools/rustdocs_pdf.py](../../strength-training-app/tools/rustdocs_pdf.py)
+renders the rustdoc pages on their own. It lives with the Rust code because the rustdoc HTML
+parser and page selection are Rust-specific; [scripts/docs_pdf.py](../../scripts/docs_pdf.py)
+imports its collector so the combined PDF and standalone output cannot drift apart. The
+standalone PDF uses its own print stylesheet:
+
+~~~bash
+cd strength-training-app
+
+# Write dist/rustdocs.pdf from the default rustdoc output
+python3 tools/rustdocs_pdf.py
+
+# Inspect the pages, or render one crate
+python3 tools/rustdocs_pdf.py --list
+python3 tools/rustdocs_pdf.py --crate resolver_core
+
+# Choose another rustdoc directory or output path
+python3 tools/rustdocs_pdf.py --rustdoc-dir rust/target/doc -o build/rust.pdf
+~~~
+
+It accepts `--root PATH`, `--rustdoc-dir PATH`, `--output PATH`/`-o PATH`, `--title TEXT`,
+`--crate NAME` (repeatable) and `--list`. `--root` defaults to the server checkout and also
+accepts the portfolio root. The input comes from
+`cargo doc --manifest-path strength-training-app/rust/Cargo.toml --no-deps --locked`; the
+utility never builds rustdoc itself. `scripts/build-docs.sh` runs that command for the combined
+docs site and PDF so the bundled Rust API reference is regenerated rather than stale.
+
 The script accepts these options:
 
 | Option | Purpose |
@@ -92,7 +129,7 @@ The script accepts these options:
 | `--repo KEY` | Include only `portfolio`, `server` or `ios`; repeatable. |
 | `--include PATH` | Add a Markdown file below the root; repeatable. |
 | `--no-private` | Exclude `private/docs/` notes. |
-| `--no-api-reference` | Omit the generated Python and Swift API reference pages. |
+| `--no-api-reference` | Omit the generated Python, Rust and Swift API reference pages. |
 | `--api-symbols` | Include every DocC symbol page, not just the catalog articles. |
 | `--list` | Print the repository-grouped document list and exit. |
 | `--help` | Show usage, examples and dependency instructions. |
@@ -100,7 +137,8 @@ The script accepts these options:
 ## Build and render in one command
 
 [`scripts/build-all-docs.sh`](../../scripts/build-all-docs.sh) builds the generated API reference
-with `scripts/build-docs.sh` and then renders this PDF:
+(Python via Sphinx, Rust via rustdoc, Swift via DocC) with the repositories' generators through
+`scripts/build-docs.sh` and then renders this PDF:
 
 ~~~bash
 ./scripts/build-all-docs.sh
@@ -109,9 +147,9 @@ with `scripts/build-docs.sh` and then renders this PDF:
 ~~~
 
 Xcode is needed only for the Swift DocC step. With `--python-only` (or `SKIP_SWIFT_DOCS=1`), the
-Swift Markdown documents are still bundled; `dist/swift-api/` is left as it is. `--serve` serves
-the generated HTML reference after the PDF is written. Other options are passed to
-`scripts/docs_pdf.py`.
+Swift Markdown documents are still bundled; `dist/swift-api/` is left as it is. The Python and
+Rust API references still build. `--serve` serves the generated HTML reference after the PDF is
+written. Other options are passed to `scripts/docs_pdf.py`.
 
 ## What the PDF contains
 
@@ -128,6 +166,8 @@ the generated HTML reference after the PDF is written. Other options are passed 
 - An API reference section per repository, after its Markdown documents, with its own
   contents group and a source badge naming the generated file. Links between API pages
   become internal PDF links too.
+- The server section carries both the Python Sphinx pages and the Rust rustdoc pages,
+  each under its own generated-reference heading.
 
 ## Privacy and generated files
 

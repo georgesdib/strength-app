@@ -1,27 +1,35 @@
 #!/usr/bin/env bash
-# Build the combined documentation site for the Python server and the Swift client.
+# Build the combined documentation site from the repositories' own generators.
 #
-#   Python docstrings        -> Sphinx HTML   (strength-training-app/dist/python-api)
-#   Swift /// + .docc files  -> DocC site     (dist/swift-api)
-#   Both                     -> dist/index.html landing page
+#   Server Python docstrings -> strength-training-app/tools/build_api_docs.py
+#                              -> strength-training-app/dist/python-api
+#   Server Rust rustdoc      -> strength-training-app/tools/build_rust_docs.py
+#                              -> strength-training-app/rust/target/doc
+#   Client Swift DocC        -> StrengthApp/scripts/build-docs.sh
+#                              -> StrengthApp/build/docs/swift-api
+#   Portfolio                -> dist/* symlinks and dist/index.html landing page
+#
+# The owning repositories keep their generators and tool setups; this script only
+# orchestrates them and assembles the shared site.
 #
 # Requires the server's docs extra:
 #   cd strength-training-app && .venv/bin/python -m pip install -e '.[docs]'
-# and Xcode 27.3, which the Swift package's iOS 27.3 deployment target demands.
+# the Rust toolchain (cargo/rustdoc) for the Rust API reference, and Xcode 27.3,
+# which the Swift package's iOS 27.3 deployment target demands.
 # Set DEVELOPER_DIR to point at that Xcode's Contents/Developer.
 #
 # Xcode is only needed for the Swift half. On a machine without it, pass
-# --python-only or set SKIP_SWIFT_DOCS=1 to build just the Python API reference.
+# --python-only or set SKIP_SWIFT_DOCS=1 to build just the Python and Rust API
+# references.
 #
 # Usage: scripts/build-docs.sh [--python-only] [--serve]
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 SERVER="$ROOT/strength-training-app"
-CORE="$ROOT/StrengthApp/StrengthCore"
+IOS="$ROOT/StrengthApp"
 DIST="$ROOT/dist"
-BUILD="$CORE/.build/docc"
-LOG="$BUILD/build.log"
+LOG="$DIST/build.log"
 
 die() { printf 'error: %s\n' "$*" >&2; exit 1; }
 
@@ -39,6 +47,7 @@ finish() {
   printf '\nDocumentation ready:\n'
   printf '  %s/index.html\n' "$DIST"
   printf '  %s/python-api/index.html\n' "$DIST"
+  printf '  %s/rust-api/index.html\n' "$DIST"
   if [[ "$SKIP_SWIFT" != "1" ]]; then
     printf '  %s/swift-api/index.html\n' "$DIST"
   fi
@@ -55,32 +64,8 @@ run_step() {
   fi
 }
 
-# The iOS 27.3 deployment target needs Xcode 27.3; the active toolchain is often older.
-find_developer_dir() {
-  local candidate version
-  if [[ -n "${DEVELOPER_DIR:-}" ]]; then
-    printf '%s' "$DEVELOPER_DIR"
-    return 0
-  fi
-  # Capture the version instead of piping into grep -q: under pipefail grep's
-  # early exit can raise SIGPIPE and make the test fail despite a match.
-  for candidate in /Applications/Xcode.app "$HOME/Downloads/Xcode.app" "$HOME/Downloads/Xcode-beta.app"; do
-    [[ -x "$candidate/Contents/Developer/usr/bin/xcodebuild" ]] || continue
-    version="$("$candidate/Contents/Developer/usr/bin/xcodebuild" -version 2>/dev/null | head -1 || true)"
-    if [[ "$version" == "Xcode 27.3" ]]; then
-      printf '%s' "$candidate/Contents/Developer"
-      return 0
-    fi
-  done
-  return 1
-}
-
 if [[ "$SKIP_SWIFT" != "1" ]]; then
-  DEVELOPER_DIR="$(find_developer_dir)" ||
-    die "Xcode 27.3 not found; set DEVELOPER_DIR to that Xcode's Contents/Developer"
-  export DEVELOPER_DIR
-  printf '==> toolchain: %s (%s)\n' "$DEVELOPER_DIR" \
-    "$("$DEVELOPER_DIR/usr/bin/xcodebuild" -version 2>/dev/null | head -1)"
+  printf '==> Swift API reference is built by StrengthApp/scripts/build-docs.sh\n'
 else
   printf '==> skipping Swift DocC generation (--python-only / SKIP_SWIFT_DOCS)\n'
 fi
@@ -89,82 +74,30 @@ fi
 "$SERVER/.venv/bin/python" -c 'import sphinx' 2>/dev/null ||
   die "Sphinx is not installed; run: cd strength-training-app && .venv/bin/python -m pip install -e '.[docs]'"
 
-mkdir -p "$BUILD" "$DIST"
+mkdir -p "$DIST"
 : >"$LOG"
 
-# --- Python docstrings ------------------------------------------------------
+# --- Python API reference (server-owned) -----------------------------------
 run_step "Python API reference (Sphinx)" \
   "$SERVER/.venv/bin/python" "$SERVER/tools/build_api_docs.py"
 rm -rf "$DIST/python-api"
 ln -s "$SERVER/dist/python-api" "$DIST/python-api"
 
-# --- Swift DocC -------------------------------------------------------------
-# DocC needs symbol graphs, not just catalogs, because the articles link symbols.
-# Each module converts against only its own graph: a shared graph directory puts
-# every module into every archive, and 'docc merge' rejects those as overlapping.
+# --- Rust API reference (server-owned) -------------------------------------
+[[ -f "$SERVER/tools/build_rust_docs.py" ]] ||
+  die "missing $SERVER/tools/build_rust_docs.py"
+run_step "Rust API reference (rustdoc)" \
+  python3 "$SERVER/tools/build_rust_docs.py"
+rm -rf "$DIST/rust-api"
+ln -s "$SERVER/rust/target/doc" "$DIST/rust-api"
+
+# --- Swift DocC reference (client-owned) -----------------------------------
 if [[ "$SKIP_SWIFT" != "1" ]]; then
-rm -rf "$BUILD/symbols" "$BUILD/archives"
-mkdir -p "$BUILD/symbols/all" "$BUILD/archives"
-
-cd "$CORE"
-build_target() {
-  xcodebuild build -quiet \
-    -scheme "$1" \
-    -destination 'generic/platform=iOS' \
-    -derivedDataPath "$BUILD/dd" \
-    -clonedSourcePackagesDirPath "$BUILD/spm" \
-    -packageCachePath "$BUILD/pkgcache" \
-    OTHER_SWIFT_FLAGS="\$(inherited) -emit-symbol-graph -emit-symbol-graph-dir $BUILD/symbols/all" \
-    CODE_SIGNING_ALLOWED=NO
-}
-
-for target in StrengthCore StrengthIntents StrengthIntelligence; do
-  graph="$BUILD/symbols/all/$target.symbols.json"
-  rm -f "$graph"
-  run_step "symbol graph: $target" build_target "$target"
-  if [[ ! -f "$graph" ]]; then
-    # An up-to-date build compiles nothing, so nothing was emitted. A clean tree
-    # forces the compiler to write this module's symbol graph again.
-    printf '==> symbol graph: %s (clean rebuild)\n' "$target"
-    rm -rf "$BUILD/dd"
-    run_step "symbol graph: $target (clean)" build_target "$target"
-  fi
-  [[ -f "$graph" ]] || die "no symbol graph for $target in $BUILD/symbols/all"
-
-  mkdir -p "$BUILD/symbols/$target"
-  cp "$graph" "$BUILD/symbols/$target/"
-
-  run_step "DocC archive: $target" \
-    xcrun docc convert "Sources/$target/$target.docc" \
-      --additional-symbol-graph-dir "$BUILD/symbols/$target" \
-      -o "$BUILD/archives/$target.doccarchive"
-done
-
-run_step "merge archives" \
-  xcrun docc merge \
-    "$BUILD/archives/StrengthCore.doccarchive" \
-    "$BUILD/archives/StrengthIntents.doccarchive" \
-    "$BUILD/archives/StrengthIntelligence.doccarchive" \
-    -o "$BUILD/archives/StrengthApp.doccarchive" \
-    --synthesized-landing-page-name "StrengthApp Swift API"
-
-rm -rf "$DIST/swift-api"
-# The base path needs its leading slash: without it DocC emits baseUrl="/" on every
-# page, the browser then requests /js/... from the server root and renders nothing.
-run_step "Swift static site" \
-  xcrun docc process-archive transform-for-static-hosting "$BUILD/archives/StrengthApp.doccarchive" \
-    --output-path "$DIST/swift-api" --hosting-base-path /swift-api
-
-# DocC's own root index.html keeps baseUrl="/" and would render blank under /swift-api;
-# replace it with a redirect into the documentation root.
-cat >"$DIST/swift-api/index.html" <<'HTML'
-<!doctype html>
-<html lang="en">
-<head><meta charset="utf-8"><title>StrengthApp Swift API</title>
-<meta http-equiv="refresh" content="0; url=documentation/"></head>
-<body><p><a href="documentation/">StrengthApp Swift API</a></p></body>
-</html>
-HTML
+  [[ -x "$IOS/scripts/build-docs.sh" ]] ||
+    die "missing $IOS/scripts/build-docs.sh"
+  "$IOS/scripts/build-docs.sh"
+  rm -rf "$DIST/swift-api"
+  ln -s "$IOS/build/docs/swift-api" "$DIST/swift-api"
 fi
 
 # --- landing page -----------------------------------------------------------
@@ -185,9 +118,10 @@ cat >"$DIST/index.html" <<'HTML'
 </head>
 <body>
 <h1>Strength App documentation</h1>
-<p class="lede">Generated reference for the Python server and the Swift client.</p>
+<p class="lede">Generated reference for the Python server, the Rust resolver and the Swift client.</p>
 <ul>
   <li><a href="python-api/index.html">Python API reference</a> &mdash; <code>strength_coach</code> and <code>tools</code>, generated from docstrings with Sphinx.</li>
+  <li><a href="rust-api/resolver_core/index.html">Rust API reference</a> &mdash; <code>resolver_core</code> and <code>resolver_cli</code>, generated from rustdoc comments with cargo doc.</li>
 HTML
 if [[ "$SKIP_SWIFT" != "1" ]]; then
   cat >>"$DIST/index.html" <<'HTML'
