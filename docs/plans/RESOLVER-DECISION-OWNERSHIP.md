@@ -5,9 +5,9 @@ strength-training-app#115 and strength-app#19; PR 1 (compact derivations) is mer
 strength-training-app#118 at input schema v18; PR 2 (raw safety facts) is merged as
 strength-training-app#119 at input schema v19; PR 3 (raw training-history facts) is merged as
 strength-training-app#121 at input schema v21; PR 4 (raw volume-history facts) is merged as
-strength-training-app#124 at schema v22; PR 5 is planned in
-strength-training-app#125 at schema v23. Remaining server-side adapter work is tracked in
-strength-training-app#126; on-device work (formerly PR 6) is tracked in StrengthApp#71; no
+strength-training-app#124 at schema v22; PR 5 is open as
+strength-training-app#127 (sub-issue #125) at schema v23. Remaining server-side adapter work is
+tracked in strength-training-app#126; on-device work is tracked in StrengthApp#71; no
 on-device adapter exists.
 This plan records the
 cross-repository boundary for the Rust resolver after issue [#96](https://github.com/georgesdib/strength-training-app/issues/96).
@@ -144,7 +144,7 @@ plan.
 | PR 2 | strength-training-app | Raw safety facts: injury/flare/back-flare state, eligibility/veto/suitability/injury facts, per-lift injury ceiling, removal of the substitution pre-validation duplicate. | Merged (strength-training-app#119, input schema v19). |
 | PR 3 | strength-training-app | Raw training-history facts: e1RM basis/decay, dwell/last-used, load facts/progression evidence, per-lift components, continuity/VBT calibration. | Merged (strength-training-app#121, input schema v21). |
 | PR 4 | strength-training-app | Raw volume-history facts: volume done/target/band, under-MEV, trim history inputs, scaled spinal spent. | Merged (strength-training-app#124, input schema v22). |
-| PR 5 | strength-training-app | Deload decision trigger/scope; acceptance/deferral/issuance remains adapter state. | Planned in strength-training-app#125 (schema v23). |
+| PR 5 | strength-training-app | Deload decision trigger/scope; acceptance/deferral/issuance remains adapter state. | Open as strength-training-app#127 (schema v23); sub-issue #125. |
 
 Each code PR carries a clean-slate schema bump, resolved-YAML fail-fast configuration,
 core-owned derivation, independent checker re-derivation, synthetic tests, documentation
@@ -159,7 +159,7 @@ injury-signal derivation remains on the flag-on path.
 ## Post-stack adapter tracking
 
 - Remaining server-side adapter work after PR 5: strength-training-app#126.
-- On-device adapter implementation and conformance (formerly PR 6): StrengthApp#71.
+- On-device adapter implementation and conformance: StrengthApp#71.
 
 ## Out of scope and open boundary
 
