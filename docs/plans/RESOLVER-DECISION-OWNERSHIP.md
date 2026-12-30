@@ -6,9 +6,11 @@ strength-training-app#118 at input schema v18; PR 2 (raw safety facts) is merged
 strength-training-app#119 at input schema v19; PR 3 (raw training-history facts) is merged as
 strength-training-app#121 at input schema v21; PR 4 (raw volume-history facts) is merged as
 strength-training-app#124 at schema v22; PR 5 is merged as
-strength-training-app#127 at schema v23. Remaining server-side adapter work is tracked in
-strength-training-app#126; on-device work is tracked in StrengthApp#71; no on-device adapter
-exists.
+strength-training-app#127 at schema v23. On 2026-12-30 the owner directed that the runtime
+independent validity guard be retired and that VBT target calibration move into the core; the
+server implementation is in [strength-training-app#136](https://github.com/georgesdib/strength-training-app/pull/136) (schema v25). Remaining server-side adapter work is
+tracked in strength-training-app#126; on-device work is tracked in StrengthApp#71; no on-device
+adapter exists.
 This plan records the
 cross-repository boundary for the Rust resolver after issue [#96](https://github.com/georgesdib/strength-training-app/issues/96).
 It does not revive the deferred [server-sidecar port](https://github.com/georgesdib/strength-training-app/blob/development/docs/plans/RUST-RESOLVER-PORT.md)
@@ -19,7 +21,7 @@ phone-owned training record contract into force.
 (move adapter decision logic to Rust / on-device adapter design). The field-by-field server
 ledger is [RUST-INPUT-OWNERSHIP.md](https://github.com/georgesdib/strength-training-app/blob/development/docs/technical/reference/RUST-INPUT-OWNERSHIP.md).
 
-## Owner decisions (2026-12-28)
+## Owner decisions (2026-12-28; extended 2026-12-30)
 
 1. **Raw history in the input document:** yes. The document may carry bounded raw rows (clean
    sets, symptom/injury logs, suitability ratings, constraint records, block/calendar state)
@@ -32,6 +34,11 @@ ledger is [RUST-INPUT-OWNERSHIP.md](https://github.com/georgesdib/strength-train
 4. **Typed severity derivation and calibration fits:** move into the core, including the
    flare/back-flare severity derivation and the continuity and VBT calibration fits, not just
    their application.
+5. **Runtime validity guard (2026-12-30):** retired from the request path.
+   When the Rust flag is on, the core's typed result is the training-decision
+   authority; there is no per-request Python re-derivation or independent
+   guard, and no CI certification gate is required. The offline
+   `rust_validity` checker remains development/test tooling only.
 
 ## Scope and non-goals
 
@@ -40,8 +47,12 @@ cross-repository decision record and the future host-adapter contract.
 
 Non-goals: an iOS adapter implementation or Rust FFI; API, snapshot or UI changes; changing the
 flag-off Python resolver; reviving the deferred server-sidecar port or phone-owned training
-record; moving template/pool/config-projection resolution; changing the existing validity
-guard's independent role.
+record; moving template/pool/config-projection resolution.
+
+In scope for the current extension: retiring the runtime independent validity guard, returning
+the conversion facts from the core, and moving the VBT target ladder into the core. The
+independent checker is retained offline for tests/tools, not as a request-path gate; no CI
+certification gate is added.
 
 ## Ownership rule
 
@@ -51,13 +62,13 @@ guard's independent role.
 - **Adapter fact:** raw host data, taxonomy/catalogue projection, resolved YAML/config value or
   request structure. On-device, the adapter supplies the same raw fact from its own record or
   config bundle. It must not contain a second training decision.
-- **Permanent adapter:** host state, persistence, entropy, output conversion and the independent
-  validity guard. Not policy.
+- **Permanent adapter:** host state, persistence, entropy and output conversion. Not policy.
+  The independent checker is offline test tooling, not a request-path gate.
 
 Under this rule, the `on-device adapter equivalent` of a listed derivation is the data-access
 side only: bounded raw-row extraction, as-of reconstruction, config projection, host state,
-persistence, conversion and the independent guard. No listed decision is assigned to a Swift or
-Python decision equivalent; duplicating a decision in another language is what this plan
+persistence and conversion. No listed decision is assigned to a Swift or Python decision
+equivalent; duplicating a decision in another language is what this plan
 removes.
 
 ## Classification summary
@@ -75,7 +86,7 @@ removes.
 | Per-lift adjustment derivation | Core derivation | PR2: injury ceiling; PR3: history components and VBT calibration. |
 | Substitution pre-validation | Core derivation + adapter mapping | PR2: delete the duplicated eligibility mirror; core returns the typed reason and the adapter maps it. |
 | Snapshot / seed lookup | Permanent adapter | Host storage, entropy and seed reuse; no training decision. |
-| Conversion / validity | Permanent adapter | Output-to-host conversion and an independent validity guard; the guard must stay independent on each host. |
+| Conversion | Permanent adapter | Output-to-host conversion only. There is no per-request independent validity guard; an offline checker remains test tooling. |
 
 The full field audit is broader than the original 12 items. `load_fact` (shape, prior-load
 evidence and the PRG-DP-001 progression decision), dwell/last-used, `session.hinge_day`,
@@ -104,8 +115,9 @@ existing adapter; the Python server adapter is the only adapter today.
    is no fallback to a second resolver implementation.
 4. Persist the core output, snapshot, seed and diagnostics. The snapshot keeps the input hash
    and diagnostics, not the raw input document or raw history rows.
-5. Convert output to the host model and run an independent validity guard in the host language.
-   The guard restates the rules; it must not call the core's derivation code.
+5. Convert output to the host model. There is no per-request independent
+   validity guard. Offline tests may use separately restated checks; they
+   must not call the core's derivation code.
 6. Keep no policy or decision derivation in the adapter. Resolved YAML/config is supplied
    fail-fast; missing configuration fails, never gets a code default; missing/unknown raw data
    stays unknown, never optimistic.
@@ -127,8 +139,8 @@ existing adapter; the Python server adapter is the only adapter today.
 ### Conformance
 
 When adapter work is scheduled, each moved derivation gets shared synthetic fixtures and
-expected core/checker vectors. The host adapter must reproduce the raw facts from its own store
-and pass the independent host guard on those vectors. No parity test may pass by having the two
+expected core vectors. The host adapter must reproduce the raw facts from its own store. Offline
+test tooling may independently check the results; no parity test may pass by having the two
 implementations call the same decision code.
 
 ## Stacked implementation plan
@@ -146,9 +158,21 @@ plan.
 | PR 4 | strength-training-app | Raw volume-history facts: volume done/target/band, under-MEV, trim history inputs, scaled spinal spent. | Merged (strength-training-app#124, input schema v22). |
 | PR 5 | strength-training-app | Deload decision trigger/scope; acceptance/deferral/issuance remains adapter state. | Merged (strength-training-app#127, input schema v23). |
 
+### 2026-12-30 authority and VBT target extension (strength-training-app#136)
+
+- Retire the runtime independent validity guard and return the conversion candidate facts
+  from the core.
+- Move the full VBT target ladder (lift, family, pooled; bands, fits, provenance, notes)
+  into the core; flag-on plan target stamping and the Web VBT status endpoint consume it.
+- Output schema v25 adds `adapter.candidates` and `adapter.vbt`. The flag-off Python
+  resolver is unchanged.
+- No CI certification gate is added; the offline checker and tests remain development
+  tooling.
+
 Each code PR carries a clean-slate schema bump, resolved-YAML fail-fast configuration,
-core-owned derivation, independent checker re-derivation, synthetic tests, documentation
-updates, bounded raw windows and exporter performance measurement. Flag-off Python behaviour is
+core-owned derivation, synthetic tests, documentation updates, bounded raw windows and exporter
+performance measurement. Independent checker re-derivation remains optional offline test
+tooling, not a runtime gate. Flag-off Python behaviour is
 unchanged by the server derivation moves, with one documented exception: the structural injury
 profile overrides (flare boundary and back-flare region) apply to the Rust resolver only;
 flag-off Python keeps the YAML boundary and its fixed `low_back` back-flare semantics, while
@@ -168,8 +192,8 @@ injury-signal derivation remains on the flag-on path.
   resolution; that is a separate decision.
 - Taxonomy/catalogue projections remain adapter facts. Code-defined mappings named in the server
   ledger need a separate YAML-authority review, not this stack.
-- Post-core host steps (VBT target stamping, finalisation, persistence and notes not carried by
-  the core) are outside the input ledger and need a separate audit before an on-device host
-  prescribes. They are not silently counted as solved by this plan.
+- Post-core host steps (VBT target stamping from the core result, finalisation, persistence and
+  notes not carried by the core) are outside the input ledger and need a separate audit before
+  an on-device host prescribes. They are not silently counted as solved by this plan.
 - The deferred Rust resolver port and the phone-owned training record remain deferred; this plan
   neither amends nor revives them.
