@@ -1,14 +1,14 @@
 # Resolver decision ownership and on-device adapter contract
 
-**Status:** Active 2026-12-29: PR 0 (ownership ledger and this contract) merged as
+**Status:** Active 2026-12-30: PR 0 (ownership ledger and this contract) merged as
 strength-training-app#115 and strength-app#19; PR 1 (compact derivations) is merged as
 strength-training-app#118 at input schema v18; PR 2 (raw safety facts) is merged as
 strength-training-app#119 at input schema v19; PR 3 (raw training-history facts) is merged as
 strength-training-app#121 at input schema v21; PR 4 (raw volume-history facts) is merged as
-strength-training-app#124 at schema v22; PR 5 is open as
-strength-training-app#127 (sub-issue #125) at schema v23. Remaining server-side adapter work is
-tracked in strength-training-app#126; on-device work is tracked in StrengthApp#71; no
-on-device adapter exists.
+strength-training-app#124 at schema v22; PR 5 is merged as
+strength-training-app#127 at schema v23. Remaining server-side adapter work is tracked in
+strength-training-app#126; on-device work is tracked in StrengthApp#71; no on-device adapter
+exists.
 This plan records the
 cross-repository boundary for the Rust resolver after issue [#96](https://github.com/georgesdib/strength-training-app/issues/96).
 It does not revive the deferred [server-sidecar port](https://github.com/georgesdib/strength-training-app/blob/development/docs/plans/RUST-RESOLVER-PORT.md)
@@ -144,7 +144,7 @@ plan.
 | PR 2 | strength-training-app | Raw safety facts: injury/flare/back-flare state, eligibility/veto/suitability/injury facts, per-lift injury ceiling, removal of the substitution pre-validation duplicate. | Merged (strength-training-app#119, input schema v19). |
 | PR 3 | strength-training-app | Raw training-history facts: e1RM basis/decay, dwell/last-used, load facts/progression evidence, per-lift components, continuity/VBT calibration. | Merged (strength-training-app#121, input schema v21). |
 | PR 4 | strength-training-app | Raw volume-history facts: volume done/target/band, under-MEV, trim history inputs, scaled spinal spent. | Merged (strength-training-app#124, input schema v22). |
-| PR 5 | strength-training-app | Deload decision trigger/scope; acceptance/deferral/issuance remains adapter state. | Open as strength-training-app#127 (schema v23); sub-issue #125. |
+| PR 5 | strength-training-app | Deload decision trigger/scope; acceptance/deferral/issuance remains adapter state. | Merged (strength-training-app#127, input schema v23). |
 
 Each code PR carries a clean-slate schema bump, resolved-YAML fail-fast configuration,
 core-owned derivation, independent checker re-derivation, synthetic tests, documentation
