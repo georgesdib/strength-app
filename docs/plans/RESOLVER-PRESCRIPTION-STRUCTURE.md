@@ -276,6 +276,9 @@ Rules:
   `top_set.competition_window`, `rules.context.trained_week_index`) in the intelligence method
   registry and module list, and are available to nudge, weekly-summary and chat dossiers. The LLM
   may explain them; it may not compute or alter them.
+  Flag-on, the same facts derive from the narrow read-only core context
+  (`prescribe.rust_context.read_only_context`, issue #145, PR #149) and name that method instead;
+  the Python methods above remain the flag-off provenance.
 
 ### 5.5 Evaluation hierarchy
 

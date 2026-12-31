@@ -509,6 +509,14 @@ its `calendar_week`, and a failed reactive evaluation is carried as the header's
 label), and a due scheduled event the athlete dismissed or deferred reports inactive. The
 projection never calls `features.deload.decision`.
 
+**2026-12-31 core-context amendment.** Flag-on, the programme facts (`trained_week`, `dup` and
+`competition`) are produced by the narrow read-only core context (issue #145, PR #149) and name
+`prescribe.rust_context.read_only_context` as their method and module; the header's competition
+`window` and the overview/state `block_week` come from that context, and the context is reused by
+the header and the injury signal in one request. Flag-off keeps the Python methods and provenance
+named in the 2026-11-19 amendment. The model may explain the facts; it may not compute or alter
+them.
+
 **Limitations (mandatory).** "No stored training block exists; this is a reporting window derived
 from the current settings profile and the rolling programme forecast (DEC-PROGRAMME-01,
 DEC-W7-01)."
