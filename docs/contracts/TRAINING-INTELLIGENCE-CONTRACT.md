@@ -261,7 +261,7 @@ before the remote model is called. The field-level outbound inventory required b
 | 4 | `get_adherence_analysis` | **yes** (INT-2) | yes | yes | `features/adherence_analytics.py` |
 | 5 | `get_prescription` | **yes** (INT-2) | yes | yes | `queries.prescription_detail()`, `prescribe/persistence.py` |
 | 6 | `get_vbt_analysis` | **yes** (INT-2) | yes | limited | `features/vbt_performance.py` |
-| 7 | `get_programme_block_summary` | **yes** (INT-2) | yes | yes | `features/deload.py`, `prescribe/volume_budget.py` |
+| 7 | `get_programme_block_summary` | **yes** (INT-2) | yes | yes | `features/programme.py`, `prescribe/volume_budget.py` |
 | 8 | `compare_training_periods` | **yes** (INT-2) | yes | yes | `features/attendance.py`, `features/adherence_analytics.py`, `features/volume.py` |
 
 `get_readiness_history` was removed with the readiness feature (`DEC-READINESS-25`); readiness is
@@ -292,8 +292,8 @@ before the first stored session is allowed and returns reduced coverage.
 
 **Source of truth.** `features/progress.dashboard()` for the window, `features/attendance.summary()`
 for target-based attendance, `features/strength_trend.summarize()` for per-lift direction,
-`features/volume.compute()` for pattern volume. Symptom/back fields returned by `dashboard()` are
-**projected out**.
+`features/volume.compute()` for pattern volume, and `features.programme.header()` for deload
+state. Symptom/back fields returned by `dashboard()` are **projected out**.
 
 **Deterministic.** Yes.
 
@@ -490,7 +490,7 @@ retained for catalogue familiarity and the limitation is mandatory.
 reactive state, reasons), `volume_budget` (target, exemptions, completed, projection, feasibility),
 `breaks`, `attendance`.
 
-**Source.** `settings_profile` effective period, `features/deload.py`,
+**Source.** `settings_profile` effective period, `features/programme.py` (programme header),
 `prescribe/volume_budget.py`, `features/breaks.py`,
 `features/attendance.summary()`.
 
@@ -501,6 +501,11 @@ is joined by `trained_week` and `competition` (date, days until, window); the fa
 `rules.context.trained_week_index`, `prescribe.undulation.for_week` and
 `prescribe.top_set.competition_window`, registered as methods. The model may explain them; it may
 not compute or alter them.
+
+**2026-12-31 deload amendment.** The `deload` fact is a projection of `features.programme.header`
+(issue #145). `active` reports the header's `active` and `suggested` states, `block_week` carries
+its `calendar_week`, and a failed reactive evaluation is carried as the header's
+`{status, failures}`. The projection never calls `features.deload.decision`.
 
 **Limitations (mandatory).** "No stored training block exists; this is a reporting window derived
 from the current settings profile and the rolling programme forecast (DEC-PROGRAMME-01,
@@ -543,7 +548,7 @@ sign of the canonical composite change across the week, never a second metric's 
 `quality`.
 
 **Source.** Composition only: `attendance`, `adherence_analytics`, `history.list_sessions`,
-`strength_trend`, `volume`, `readiness`, `deload`/`breaks`,
+`strength_trend`, `volume`, `readiness`, `programme.header` (deload state)/`breaks`,
 `observations`.
 
 **Deterministic.** Yes.
@@ -575,7 +580,7 @@ INT-4 work.
     "progression": {"value": [{"exercise_id": "bench_press", "direction": "up", "change_pct": 2.5, "n": 6}], "basis": "derived", "method": "strength_coach.features.strength_trend.summarize", "evidence_ids": ["ev:cc…"]},
     "volume": {"value": {"status": "within_budget", "groups": []}, "basis": "derived", "method": "strength_coach.features.volume.compute", "evidence_ids": ["ev:dd…"]},
     "readiness": {"value": {"observed_days": 4, "direction": "flat"}, "basis": "derived", "method": "strength_coach.features.readiness_score.compute", "gate": "signal", "evidence_ids": ["ev:ee…"]},
-    "programme": {"value": {"deload": "none_scheduled", "breaks": []}, "basis": "derived", "method": "strength_coach.features.deload.decision", "evidence_ids": []}
+    "programme": {"value": {"deload": "none_scheduled", "breaks": []}, "basis": "derived", "method": "strength_coach.features.programme.header", "evidence_ids": []}
   },
   "evidence": ["…"],
   "observations": [{"family": "rir", "text": "RIR was below the prescribed band in two comparable sessions.", "gate": "signal", "n": 2, "evidence_id": "ev:ff…", "limitations": ["Descriptive only."]}],
