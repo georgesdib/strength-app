@@ -503,7 +503,7 @@ is joined by `trained_week` and `competition` (date, days until, window); the fa
 not compute or alter them.
 
 **2026-12-31 deload amendment.** The `deload` fact is a projection of `features.programme.header`
-(issue #145). `active` reports the header's `active` and `suggested` states, `block_week` carries
+(issue #145, PR #147). `active` reports the header's `active` and `suggested` states, `block_week` carries
 its `calendar_week`, and a failed reactive evaluation is carried as the header's
 `{status, failures}`. `trigger` and `reason` are the header's (no combined `scheduled+reactive`
 label), and a due scheduled event the athlete dismissed or deferred reports inactive. The
