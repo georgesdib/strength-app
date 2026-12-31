@@ -14,6 +14,17 @@ so this document is closed. The offline execution reliability plan's full WP6 ph
 acceptance, including the connected mixed-device scenario, was owner-confirmed on 2026-12-20
 ([record 21](https://github.com/georgesdib/StrengthApp/blob/development/docs/acceptance/device/21-offline-execution-reliability.md));
 the §22 physical-device checklist remains unrun and waived.
+
+**2026-12-31 load-catalogue amendment (strength-training-app#137):** the flag-on iOS load
+catalogue is amended to the exact precomputed table `load-catalogue/v2`, returned by the Rust
+core in the same resolver call. §9.6 is the current shape and lookup contract; it supersedes the
+v1 client tail for flag-on plans, while §9.1–§9.5 remain the flag-off legacy path and the
+historical 2026-11-23 record. Server
+[strength-training-app#146](https://github.com/georgesdib/strength-training-app/pull/146) and
+client [StrengthApp#73](https://github.com/georgesdib/StrengthApp/pull/73) were open, not merged
+or deployed, at this update; the updated client build must be installed before the server emits
+v2. This is an open amendment to D9 and §9; the §1–§22 delivery status above is unchanged.
+
 **Gate:** §1–§21 are the WP0 record required by `AGENTS.md` before the refactor and record what
 was built and why. §22 is a WP0-style record for the follow-up and carries its own owner gate.
 **Owner decisions are recorded in §4.** The contract amendments in §13 are applied; the watch contract §14.1 is the canonical statement.
@@ -84,7 +95,7 @@ Read from the code, not inferred:
 | D6 | Rest timer state is device-local and derived from the last set event. It is never merged. | Two devices running independent timers would otherwise need a conflict rule for a UI convenience. |
 | D7 | Conflicts auto-resolve; only *edit versus remove of the same set* asks the athlete. A set logged against a slot the phone substituted keeps its performed exercise and plan-slot provenance. | A dialog per set is not usable in a gym; silent reinterpretation is not acceptable either. |
 | D8 | Late events are accepted on a completed session for **7 days**, recorded in the event stream, with derived metrics recomputed. After the window, events are preserved as rejected-late, never deleted. | Completion must not discard unreceived work; the bound keeps old sessions from changing under analytics. |
-| D9 | Offline substitution load comes from a **server-built load catalogue** shipped with the plan. The client applies only `round_down(base / (1 + (reps + rir)/30), increment)`; Python verifies it from the snapshot it issued and never re-solves. | Keeps the training decision on the server while allowing modification with no connection. |
+| D9 | Offline substitution load comes from a **server-built load catalogue** shipped with the plan. Flag-on `load-catalogue/v2` is an exact precomputed table: the client looks up load, effective RIR, availability, set cap/delta, dose and VBT by the stated coordinates and does not extrapolate or apply modifier arithmetic. Flag-off or older plans keep `load-catalogue/v1` and its documented tail. The server verifies a client-applied prefill from the snapshot it issued and never re-solves. | Keeps the training decision on the server while allowing modification with no connection. |
 | D10 | `owner_device_id` becomes provenance only. Authorization becomes: any non-revoked device of the pairing; revocation is enforced. | Ownership was doing correctness work (set-index uniqueness); that work moves to D2–D4. |
 | D11 | HealthKit duplicates are accepted. The watch writes a workout whenever it executed the session; the phone writes when it finishes one. Both may write, and the user deletes the duplicate in Health. No deferral, no pending-write state, no workout identity in the merge. | A missing workout is worse than a duplicate, and the user can delete one in seconds. Every deferral scheme needed cross-device state that the rest of the design does not otherwise require. An import-side overlap guard stays a contingency. |
 | D12 | The watch's direct-to-server *execution writes* are retired; it keeps its device credential for read-only surfaces. | D3 has one committer; a second write path would reintroduce dual authority. |
@@ -226,7 +237,10 @@ accounting, `performed_at` is display.
 
 ## 9. Load catalogue (D9)
 
-### 9.1 Shape
+**Current flag-on contract (2026-12-31):** `load-catalogue/v2` (§9.6). The v1 sections §9.1–§9.5
+below remain the legacy flag-off path and the historical 2026-11-23 record.
+
+### 9.1 Shape (load-catalogue/v1, flag-off legacy)
 
 One entry per exercise, shipped inside the issued plan:
 
@@ -249,7 +263,7 @@ One entry per exercise, shipped inside the issued plan:
 
 `base_load_kg` is already decayed and calibrated by the server. The client multiplies nothing.
 
-### 9.2 Client application
+### 9.2 Client application (v1 only)
 
 ```
 power or bodyweight     -> 0, or null with reason
@@ -262,7 +276,7 @@ Rounding uses decimal arithmetic from the decimal string, matching `loads.round_
 `Double` intermediate. Missing `rir` falls back to plain Epley (`reps / 30`), mirroring
 `estimate_e1rm`; this case must be tested because `load_for_reps` itself has no fallback.
 
-### 9.3 Generation and parity
+### 9.3 Generation and parity (v1)
 
 - **Implemented 2026-11-23 in `prescribe/catalogue.py`, with a stronger guarantee than the
   extraction originally proposed:** each entry is produced by calling `engine.build_item` itself,
@@ -277,7 +291,7 @@ Rounding uses decimal arithmetic from the decimal string, matching `loads.round_
 - Swift tests still need the same fixtures replayed, including boundary cases that land exactly on
   an increment.
 
-### 9.4 Recording
+### 9.4 Recording (v1)
 
 - `ExecutionChangeRequest` gains `prefill_load_kg`, `prefill_catalogue_version` and
   `prefill_as_of`. **Implemented 2026-11-23**; `prefill_requested` is retained as the documented
@@ -315,6 +329,97 @@ small — they act only on `item.flare` — but it must reorder the path to
 `build_item → flare effort → flare dose → warmup.attach → VBT`, because the effort hold re-solves
 the load and ramps must be rebuilt after it. Readiness-level modifiers stay out of scope and the
 asymmetry is recorded.
+
+### 9.6 Exact-table v2 (flag-on, 2026-12-31)
+
+Issue [strength-training-app#137](https://github.com/georgesdib/strength-training-app/issues/137)
+selected the exact precomputed table after `load-catalogue/v1` failed to reproduce the forced
+substitution path. For flag-on iOS issuance, the Rust core derives the table and returns it beside
+the resolved plan in the same resolver call; the phone decodes v1 and v2. Flag-off issuance keeps
+v1. The server implementation is
+[strength-training-app#146](https://github.com/georgesdib/strength-training-app/pull/146) and the
+client decoder [StrengthApp#73](https://github.com/georgesdib/StrengthApp/pull/73); both were open,
+not merged or deployed, at this update. Merge order is client first; the updated client build must
+be installed before the server flag-on path emits v2, because an older build decodes only v1.
+
+**Shape.** One entry per taxonomy exercise, with the grid stated in the document (the example
+shows scalar cells, which broadcast):
+
+```json
+{
+  "catalogue_version": "load-catalogue/v2",
+  "as_of": "2026-12-31",
+  "grid": {"reps_min": 1, "reps_max": 20, "rir_min": 0, "rir_max": 5},
+  "exercises": {
+    "competition_squat": {
+      "available": true,
+      "unavailable_reason": null,
+      "unavailable_detail": null,
+      "bodyweight": false,
+      "power": false,
+      "time_based": false,
+      "increment_kg": 0.5,
+      "load_source": "e1rm",
+      "load_unknown_reason": null,
+      "sets_cap": null,
+      "sets_delta": 0,
+      "dose_load_kg": null,
+      "dose_sets_cap": null,
+      "essential": {"load_kg": 130.0, "effective_rir": 2},
+      "accessory": null,
+      "vbt_targets": {
+        "5": {
+          "target_mps": 0.65,
+          "low_mps": 0.58,
+          "high_mps": 0.72,
+          "rep_count": 5,
+          "rir_low": 1,
+          "rir_high": 3,
+          "scope": "lift",
+          "n_sets": 3,
+          "n_sessions": 5
+        }
+      }
+    }
+  }
+}
+```
+
+`essential` and `accessory` each hold `load_kg` and `effective_rir`, either a scalar broadcast
+over the grid or values in row-major order (reps outer, RIR inner), 120 for the current grid.
+`accessory` is null when it is identical to `essential` or when the exercise is unavailable. The
+phone reads the grid from the document and does not assume its bounds. An unavailable exercise
+(`available: false`) carries a typed `unavailable_reason` (for example `injury_excluded`) and no
+table. A missing load carries `load_unknown_reason`. `sets_cap` and `sets_delta` state the set
+ceiling and delta the forced shape applies; the cells already carry any live dose load ceiling.
+VBT targets are sparse by rep count and absent when there is no trustworthy calibration.
+
+**Client application.** The phone is lookup-only for v2:
+
+- Select the essential or accessory shape and read the exact exercise, reps and RIR coordinate.
+  Power work reads the RIR floor; any other shape without an RIR and any coordinate outside the
+  stated grid gets no prefill (`outside_catalogue_grid`).
+- Use the returned `load_kg` and `effective_rir`; apply the stated `sets_delta` (floor one set)
+  then `sets_cap`. A live dose is straight sets and its load is already the cell value. An
+  unavailable exercise is never offered, a null cell keeps its stated reason, and a missing VBT
+  target stays absent.
+- The client does not use the v1 Epley/modifier tail or extrapolate for a v2 catalogue.
+- The server verifies from the issued snapshot and records `effective_rir` beside the request
+  `rir_target`; the execution event keeps `rir_target` as the slot/request RIR and carries the
+  catalogue's `effective_rir`, which the client displays after sync. `resolved_by` is
+  `"catalogue"` and `prefill_source` is `"catalogue_table"` (or `"flare_dose"`, `"bodyweight"`,
+  `"power"`, `"none"` for those cases).
+
+**Generation, parity and coverage.** The table is a dedicated core derivation reusing the forced
+path's own history basis/decay, load-fact, safety, eligibility, flare/continuity, `reduce_slot` and
+load-solve primitives; it is not synthetic sessions through selection/search and not a second
+policy implementation. The acceptance gate is Rust-to-Rust: every covered cell must equal the
+load and effective RIR of the forced-substitution path, with the plan unchanged when a catalogue
+is requested. There is no Python v1 parity oracle for v2. The covered grid is reps 1–20 and RIR
+0–5; outside it there is no prefill and the server solves on demand. The table is per issued plan
+(no cross-plan cache), requested only on iOS issuance, and best-effort: a failed or malformed
+catalogue omits it with a typed error and the plan still resolves. The v2 table is larger than v1;
+see §15 for the transport note and the unmeasured watch-transfer caveat.
 
 ## 10. Ownership and authorization (D10)
 
@@ -388,8 +493,8 @@ Proves the pipeline end to end. No substitutions, no concurrent logging.
 **S2 — concurrent and never-reject merge.** Ack-before-commit; provisional sets; renumbering;
 provenance UI; conflict classes and the single edit-vs-remove prompt.
 
-**S3 — offline plan changes.** Load catalogue, parity gate, client arithmetic, phone substitution,
-additions on either device, back-flare alignment.
+**S3 — offline plan changes.** Load catalogue (v1 scalar and its client tail; flag-on v2 exact
+table in §9.6), parity gate, phone substitution, additions on either device, back-flare alignment.
 
 **S4 — lifecycle.** Offline start, late reconciliation (D8), HealthKit boundary, termination and
 reboot recovery, upgrade mid-workout (adopt existing queues), device-restart acceptance.
@@ -453,6 +558,10 @@ application context or `transferUserInfo`.** A trimmed entry (~180 B, dropping t
 brings the library to ≈26 KB if a message transport is ever preferred, but file transfer removes
 both the ceiling and the size coupling.
 
+**2026-12-31 v2 note:** the exact v2 table is larger than the v1 scalar (roughly 100 KB on
+current full-history data) and still travels by `transferFile`; the watch-transfer cost of the
+larger table has not been separately device-measured.
+
 ## 16. Acceptance matrix (physical devices)
 
 **Server-side walking skeleton implemented 2026-11-23:** one HTTP conversation covers adopt → log →
@@ -496,9 +605,13 @@ acceptance is a MacBook responsibility. Branch `offline-execution` in `StrengthA
 `development`, and report test status per item; never commit `LiveConfig.swift`, and never claim a
 device result from a simulator run.
 
+**2026-12-31 note:** the catalogue-prefill steps below describe the v1 tail. For flag-on v2 plans
+the client is lookup-only under §9.6; keep the v1 tail for legacy/flag-off plans only.
+
 **Constraints that do not change:**
 
-- No resolver, no load calculation beyond the §9 formula, no training policy.
+- No resolver, no training policy, and no load calculation beyond the catalogue lookup (the §9.6
+  exact-table lookup for v2; the §9 v1 tail for legacy flag-off plans).
 - Ownership, mirror mode, `execution_target` and the picker are already removed (S5, 2026-11-23);
   do not reintroduce them. The watch writes through the phone, and the server refuses execution
   writes from a watch token.
@@ -758,11 +871,18 @@ When a substitute is confirmed offline, `localExecutionChange` builds the replac
 durable sources already on the phone — no server:**
 
 - **Loads** — from the **shipped load catalogue** (`CachedIssuedPlan.loadCatalogue` →
-  `activeCatalogue`), via `catalogue.prescription(...)`. Essential slots use the D9 tail
-  (`round_down(base/(1+(reps+rir)/30), increment)`); accessory slots use the held accessory load;
-  a live erector dose (`doseLoadKg`) overrides and caps sets; bodyweight/power/miss decline with a
-  reason (`no_catalogue_entry`, `no_increment`, `no_catalogue_base`, …).
-- **Sets** — the substituted **plan item's** set count (`item.sets`), capped by the dose set cap.
+  `activeCatalogue`), via `catalogue.prescription(...)`. A `load-catalogue/v2` table (flag-on
+  issuance, §9.6) returns the exact load and effective-RIR cell for the exercise's
+  essential/accessory shape and reps/RIR coordinate; the phone uses that cell and does not
+  extrapolate outside the grid. A `load-catalogue/v1` table (flag-off or older plans) keeps the
+  D9 tail: an essential slot uses
+  `round_down(base/(1+(reps+rir)/30), increment)`; an accessory slot uses the held accessory
+  load; a live erector dose (`doseLoadKg`) overrides and caps sets; bodyweight/power/miss decline
+  with a reason (`no_catalogue_entry`, `no_increment`, `no_catalogue_base`, …).
+- **Sets** — for v2, the substituted **plan item's** set count (`item.sets`) adjusted by
+  `sets_delta` (floor one set) and capped by `sets_cap`; a live dose is straight sets and its load
+  is already the table cell. For v1, the substituted plan item's set count, capped by the live
+  dose set cap.
 - **Set groups / shape** — the substituted plan item's `setGroups` reshaped by `catalogue`
   (`Self.shape`), so a top-set-plus-back-offs stays one group. Top-set **eligibility** is frozen
   to `not_applicable, reasonCode: substituted` — a substitute never inherits the original lift's
@@ -771,10 +891,14 @@ durable sources already on the phone — no server:**
   override; the substitution UI passes none, so it falls back to the item. An addition is
   different: the view supplies 8–12 reps and RIR 2, so an offline addition records the athlete's
   added work with the UI's default rather than a plan value.
-- **RIR** — the plan item's `rirTarget` (substitution only; see the addition note above).
-- **VBT target** — from the catalogue entry's `vbtTarget`, **only when the lift has a trustworthy
-  calibration**; an entry without one carries no target and the substitute shows none (never
-  reconstructed). This mirrors the server rule (DEC-RESOLVER-23, §9.4).
+- **RIR** — for v2, the table's effective RIR at the chosen shape/coordinates (power work reads
+  the RIR floor); the request/slot RIR remains `rir_target`, and the execution view displays the
+  effective RIR once synced. For v1, the plan item's `rirTarget` (substitution only; see the
+  addition note above).
+- **VBT target** — for v2, the entry's `vbt_targets` value at the exact rep count; for v1, the
+  entry's `vbtTarget`. **Only when the lift has a trustworthy calibration**; an entry without one
+  carries no target and the substitute shows none (never reconstructed). This mirrors the server
+  rule (DEC-RESOLVER-23, §9.6).
 
 So loads, sets, reps, RIR and (when calibrated) VBT all come from the catalogue plus the frozen
 plan item — the phone does not re-solve training. **But** the current UI still hits the server

@@ -1,6 +1,6 @@
 # Resolver decision ownership and on-device adapter contract
 
-**Status:** Active 2026-12-30: PR 0 (ownership ledger and this contract) merged as
+**Status:** Active 2026-12-31: PR 0 (ownership ledger and this contract) merged as
 strength-training-app#115 and strength-app#19; PR 1 (compact derivations) is merged as
 strength-training-app#118 at input schema v18; PR 2 (raw safety facts) is merged as
 strength-training-app#119 at input schema v19; PR 3 (raw training-history facts) is merged as
@@ -8,9 +8,16 @@ strength-training-app#121 at input schema v21; PR 4 (raw volume-history facts) i
 strength-training-app#124 at schema v22; PR 5 is merged as
 strength-training-app#127 at schema v23. On 2026-12-30 the owner directed that the runtime
 independent validity guard be retired and that VBT target calibration move into the core; the
-server implementation is in [strength-training-app#136](https://github.com/georgesdib/strength-training-app/pull/136) (schema v25). Remaining server-side adapter work is
-tracked in strength-training-app#126; on-device work is tracked in StrengthApp#71; no on-device
-adapter exists.
+server implementation is in
+[strength-training-app#136](https://github.com/georgesdib/strength-training-app/pull/136)
+(schema v25). On 2026-12-31 the owner selected option B for the offline load catalogue: the exact
+precomputed table (`load-catalogue/v2`, schema v26) is core-derived and returned beside the plan
+in the same resolver call for iOS issuance; the server implementation is
+[strength-training-app#146](https://github.com/georgesdib/strength-training-app/pull/146) and the
+client decoder is [StrengthApp#73](https://github.com/georgesdib/StrengthApp/pull/73), both open
+and not merged or deployed at this update. Remaining server-side adapter work is tracked in
+strength-training-app#126; on-device work is tracked in StrengthApp#71; no on-device adapter
+exists.
 This plan records the
 cross-repository boundary for the Rust resolver after issue [#96](https://github.com/georgesdib/strength-training-app/issues/96).
 It does not revive the deferred [server-sidecar port](https://github.com/georgesdib/strength-training-app/blob/development/docs/plans/RUST-RESOLVER-PORT.md)
@@ -21,7 +28,7 @@ phone-owned training record contract into force.
 (move adapter decision logic to Rust / on-device adapter design). The field-by-field server
 ledger is [RUST-INPUT-OWNERSHIP.md](https://github.com/georgesdib/strength-training-app/blob/development/docs/technical/reference/RUST-INPUT-OWNERSHIP.md).
 
-## Owner decisions (2026-12-28; extended 2026-12-30)
+## Owner decisions (2026-12-28; extended 2026-12-31)
 
 1. **Raw history in the input document:** yes. The document may carry bounded raw rows (clean
    sets, symptom/injury logs, suitability ratings, constraint records, block/calendar state)
@@ -39,6 +46,10 @@ ledger is [RUST-INPUT-OWNERSHIP.md](https://github.com/georgesdib/strength-train
    authority; there is no per-request Python re-derivation or independent
    guard, and no CI certification gate is required. The offline
    `rust_validity` checker remains development/test tooling only.
+6. **Load catalogue (2026-12-31):** the flag-on iOS load catalogue is the exact precomputed
+   table derived by the core and returned in the same resolver call; the phone is lookup-only
+   for it. The Python v1 builder remains the flag-off path. See
+   [strength-training-app#137](https://github.com/georgesdib/strength-training-app/issues/137).
 
 ## Scope and non-goals
 
@@ -49,10 +60,10 @@ Non-goals: an iOS adapter implementation or Rust FFI; API, snapshot or UI change
 flag-off Python resolver; reviving the deferred server-sidecar port or phone-owned training
 record; moving template/pool/config-projection resolution.
 
-In scope for the current extension: retiring the runtime independent validity guard, returning
-the conversion facts from the core, and moving the VBT target ladder into the core. The
-independent checker is retained offline for tests/tools, not as a request-path gate; no CI
-certification gate is added.
+In scope for the current extensions: retiring the runtime independent validity guard, returning
+the conversion facts from the core, moving the VBT target ladder into the core, and (2026-12-31)
+deriving the exact flag-on iOS load catalogue in the core. The independent checker is retained
+offline for tests/tools, not as a request-path gate; no CI certification gate is added.
 
 ## Ownership rule
 
@@ -108,8 +119,8 @@ existing adapter; the Python server adapter is the only adapter today.
    identity, units, event date and recorded-at date, plus void/supersede/session tags. Do not
    pre-apply policy thresholds or known-as-of decisions.
 2. Supply host state and request facts: session date/type, block/calendar anchors, competition
-   date, profile settings, request flags (top-set intent, technique/minimum, forced slot), the
-   deload acceptance/deferral/issuance ledger state and the seed/pin.
+   date, profile settings, request flags (top-set intent, technique/minimum, forced slot, iOS
+   load-catalogue request), the deload acceptance/deferral/issuance ledger state and the seed/pin.
 3. Call the shared core (today the server sidecar; future host: FFI/static library). A missing
    core, invalid document, invalid output or typed infeasibility fails the prescription; there
    is no fallback to a second resolver implementation.
@@ -180,6 +191,38 @@ ceiling and excluded-region overrides remain shared (issue #98 PR 2). The under-
 injury-blocked group's known-as-of signal moved into the core in PR 4; no adapter-side
 injury-signal derivation remains on the flag-on path.
 
+### 2026-12-31 exact load-catalogue extension (strength-training-app#137)
+
+The owner selected option B after `load-catalogue/v1` failed the exactness gate against the
+forced-substitution path. The flag-on iOS load catalogue is the exact precomputed table
+`load-catalogue/v2`, derived by the core and returned beside the plan in the same resolver call.
+
+- **Core-owned decision:** the table states, for every taxonomy exercise, the solved load and
+  effective RIR for the plan's essential and accessory shapes over the current grid (reps 1–20,
+  RIR 0–5), availability with its typed refusal reason, set cap/delta, erector dose and VBT
+  targets by rep count. Derivation reuses the forced path's own history, safety, eligibility,
+  modifier, slot-reduction and load-solve primitives; it is not a second training-policy
+  implementation and not a phone-side calculation.
+- **Phone is lookup-only:** for v2 the client reads the cell for the exercise, shape, reps and
+  RIR, applies the stated set delta and cap, uses the load/dose ceiling already carried by the
+  cells, and reads the VBT target at the rep count. It applies no Epley or modifier arithmetic
+  to choose a load and does not extrapolate outside the stated grid. An unavailable exercise or
+  a null cell keeps its stated reason rather than falling back to a computed load.
+- **Adapter duties unchanged:** the host supplies the request facts (only iOS issuance requests
+  the catalogue; web, preview and what-if builds do not), stores and transports the returned
+  JSON beside the issued plan, and verifies a client-applied prefill against the issued snapshot.
+  It does not derive the table. The request is best-effort: failure omits the catalogue with a
+  typed error and the plan stands.
+- **Legacy path:** flag-off issuance still uses the Python-built `load-catalogue/v1`. There is no
+  Python fallback on the flag-on Rust path and no cross-plan catalogue cache.
+- **Implementation status 2026-12-31:** server
+  [strength-training-app#146](https://github.com/georgesdib/strength-training-app/pull/146)
+  (schema v26) and client
+  [StrengthApp#73](https://github.com/georgesdib/StrengthApp/pull/73) are open, not merged or
+  deployed. The client decode must be merged and installed before the server flag-on path emits
+  v2; older clients decode only v1. The shared offline and watch contracts are amended in this
+  repository.
+
 ## Post-stack adapter tracking
 
 - Remaining server-side adapter work after PR 5: strength-training-app#126.
@@ -190,10 +233,14 @@ injury-signal derivation remains on the flag-on path.
 - Template, pool, permitted-pattern and required-pattern resolution stays the adapter's finite
   input contract for this stack. An on-device host would need to reproduce that config/template
   resolution; that is a separate decision.
-- Taxonomy/catalogue projections remain adapter facts. Code-defined mappings named in the server
-  ledger need a separate YAML-authority review, not this stack.
+- Taxonomy/catalogue projections remain adapter facts (these are the exercise taxonomy inputs,
+  not the 2026-12-31 load-catalogue table, which is core-derived). Code-defined mappings named
+  in the server ledger need a separate YAML-authority review, not this stack.
 - Post-core host steps (VBT target stamping from the core result, finalisation, persistence and
   notes not carried by the core) are outside the input ledger and need a separate audit before
-  an on-device host prescribes. They are not silently counted as solved by this plan.
+  an on-device host prescribes. The 2026-12-31 exact load-catalogue table is core-derived and
+  returned by the core; only request construction, storage/transport, verification of a
+  client-applied prefill and client lookup are host/adapter steps. These host steps are not
+  silently counted as solved by this plan.
 - The deferred Rust resolver port and the phone-owned training record remain deferred; this plan
   neither amends nor revives them.
