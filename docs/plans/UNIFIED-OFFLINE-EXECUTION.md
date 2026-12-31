@@ -21,9 +21,10 @@ core in the same resolver call. §9.6 is the current shape and lookup contract; 
 v1 client tail for flag-on plans, while §9.1–§9.5 remain the flag-off legacy path and the
 historical 2026-11-23 record. Server
 [strength-training-app#146](https://github.com/georgesdib/strength-training-app/pull/146) and
-client [StrengthApp#73](https://github.com/georgesdib/StrengthApp/pull/73) were open, not merged
-or deployed, at this update; the updated client build must be installed before the server emits
-v2. This is an open amendment to D9 and §9; the §1–§22 delivery status above is unchanged.
+client [StrengthApp#73](https://github.com/georgesdib/StrengthApp/pull/73) were merged on
+2026-12-31 (client `88280c2` first, then server `2d979fa`), not deployed at this update; the
+updated client build must be installed before the server emits v2. This amendment to D9 and §9 is
+merged into development but not deployed; the §1–§22 delivery status above is unchanged.
 
 **Gate:** §1–§21 are the WP0 record required by `AGENTS.md` before the refactor and record what
 was built and why. §22 is a WP0-style record for the follow-up and carries its own owner gate.
@@ -338,9 +339,10 @@ substitution path. For flag-on iOS issuance, the Rust core derives the table and
 the resolved plan in the same resolver call; the phone decodes v1 and v2. Flag-off issuance keeps
 v1. The server implementation is
 [strength-training-app#146](https://github.com/georgesdib/strength-training-app/pull/146) and the
-client decoder [StrengthApp#73](https://github.com/georgesdib/StrengthApp/pull/73); both were open,
-not merged or deployed, at this update. Merge order is client first; the updated client build must
-be installed before the server flag-on path emits v2, because an older build decodes only v1.
+client decoder [StrengthApp#73](https://github.com/georgesdib/StrengthApp/pull/73); both were merged
+on 2026-12-31 (client `88280c2` first, then server `2d979fa`), not deployed at this update. The
+updated client build must be installed before the server flag-on path emits v2, because an older
+build decodes only v1.
 
 **Shape.** One entry per taxonomy exercise, with the grid stated in the document (the example
 shows scalar cells, which broadcast):

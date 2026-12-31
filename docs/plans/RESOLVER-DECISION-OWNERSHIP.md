@@ -14,8 +14,9 @@ server implementation is in
 precomputed table (`load-catalogue/v2`, schema v26) is core-derived and returned beside the plan
 in the same resolver call for iOS issuance; the server implementation is
 [strength-training-app#146](https://github.com/georgesdib/strength-training-app/pull/146) and the
-client decoder is [StrengthApp#73](https://github.com/georgesdib/StrengthApp/pull/73), both open
-and not merged or deployed at this update. Remaining server-side adapter work is tracked in
+client decoder is [StrengthApp#73](https://github.com/georgesdib/StrengthApp/pull/73), both
+merged on 2026-12-31 (client `88280c2` first, then server `2d979fa`), not deployed at this
+update. Remaining server-side adapter work is tracked in
 strength-training-app#126; on-device work is tracked in StrengthApp#71; no on-device adapter
 exists.
 This plan records the
@@ -217,9 +218,9 @@ forced-substitution path. The flag-on iOS load catalogue is the exact precompute
   Python fallback on the flag-on Rust path and no cross-plan catalogue cache.
 - **Implementation status 2026-12-31:** server
   [strength-training-app#146](https://github.com/georgesdib/strength-training-app/pull/146)
-  (schema v26) and client
-  [StrengthApp#73](https://github.com/georgesdib/StrengthApp/pull/73) are open, not merged or
-  deployed. The client decode must be merged and installed before the server flag-on path emits
+  (schema v26, merge commit `2d979fa`) and client
+  [StrengthApp#73](https://github.com/georgesdib/StrengthApp/pull/73) (merge commit `88280c2`) are
+  merged, not deployed. The client decode must be installed before the server flag-on path emits
   v2; older clients decode only v1. The shared offline and watch contracts are amended in this
   repository.
 
