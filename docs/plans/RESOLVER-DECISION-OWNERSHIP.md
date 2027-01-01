@@ -229,7 +229,16 @@ forced-substitution path. The flag-on iOS load catalogue is the exact precompute
   duties are accepted, except the explicit accessory-session set cap, which moved to the core
   (strength-training-app#155, deployed 2027-01-01); the flag-off Python resolver is kept for now, with its retirement
   to be decided in strength-training-app#156. Training decisions Python still makes with the flag
-  on, including accessory session shaping, are listed in strength-training-app#157 (not scheduled).
+  on, including accessory session shaping, are listed in strength-training-app#157, planned in
+  strength-training-app#158.
+- **#157 progress (2027-01-01):** plan steps 0-3 are merged (strength-training-app#159, #160, #161,
+  #162; input schema v29), **not yet deployed**. Flag-on, swaps, additions and the offline load
+  catalogue keep the plan's deload (the stored core decision is sent back as
+  `deload.frozen_decision`); the core solves swapped set-group loads and owns the top-set resize;
+  and web amendments take warm-ups from `resolver-cli --plan-only`. Not moved: accessory session
+  shape, session selection, illness recovery, volume drop, velocity targets, the post-build
+  constraint check, item building, and time and load-stack figures (steps 4-9), then the docs
+  step. The phone catalogue check still re-solves a group shape in Python.
 - On-device adapter implementation and conformance, including the prerequisite audits moved from
   #126: StrengthApp#71.
 
