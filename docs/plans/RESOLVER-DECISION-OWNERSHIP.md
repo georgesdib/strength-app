@@ -218,7 +218,7 @@ forced-substitution path. The flag-on iOS load catalogue is the exact precompute
   [strength-training-app#146](https://github.com/georgesdib/strength-training-app/pull/146)
   (schema v26, merge commit `2d979fa`) and client
   [StrengthApp#73](https://github.com/georgesdib/StrengthApp/pull/73) (merge commit `88280c2`) are
-  merged, not deployed. The client decode must be installed before the server flag-on path emits
+  merged and deployed (2027-01-01). The client decode must be installed before the server flag-on path emits
   v2; older clients decode only v1. The shared offline and watch contracts are amended in this
   repository.
 
