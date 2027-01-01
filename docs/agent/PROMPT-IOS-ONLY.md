@@ -59,7 +59,7 @@ xcodebuild test \
 ```
 
 Reuse the single shared derived-data path `.build/DerivedData` (StrengthApp/scripts/derived-data.sh);
-do not invent per-task paths. See StrengthApp/docs/AGENT-WORKFLOWS.md and AGENT-LIVE-TESTS.md for the
+do not invent per-task paths. See StrengthApp/docs/agent/AGENT-WORKFLOWS.md and AGENT-LIVE-TESTS.md for the
 DEVELOPER_DIR, pseudo-terminal and disposable-server setup.
 
 ## Shared documentation architecture (required)

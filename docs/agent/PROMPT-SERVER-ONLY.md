@@ -14,7 +14,7 @@ Do not inspect or modify `StrengthApp/` unless explicitly instructed.
 5. Return a concise plan before editing.
 6. For migrations, API/schema contracts, security-sensitive changes or architectural
    refactors, wait for approval before editing. Otherwise proceed after the plan.
-7. The server repo lives under `strength-app/strength-training-pp`.
+7. The server repo lives under `strength-app/strength-training-app`.
 
 ## Plan format
 
@@ -35,7 +35,8 @@ Do not inspect or modify `StrengthApp/` unless explicitly instructed.
 
 ## Invariants
 
-- Python computes; the LLM explains and never computes training decisions.
+- The server computes (the Rust resolver core when `rust_resolver.enabled` is on, Python when it
+  is off); the LLM explains and never computes training decisions.
 - Preserve append-only records and migration compatibility.
 - Do not deduplicate repeated training sets.
 - Preserve documented sentinel semantics for zero values.
