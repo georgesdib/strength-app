@@ -15,12 +15,10 @@ precomputed table (`load-catalogue/v2`, schema v26) is core-derived and returned
 in the same resolver call for iOS issuance; the server implementation is
 [strength-training-app#146](https://github.com/georgesdib/strength-training-app/pull/146) and the
 client decoder is [StrengthApp#73](https://github.com/georgesdib/StrengthApp/pull/73), both
-merged on 2026-12-31 (client `88280c2` first, then server `2d979fa`), not deployed at this
-update. Remaining server-side adapter work is tracked in
-strength-training-app#126; on-device work is tracked in StrengthApp#71; no on-device adapter
-exists.
-This plan records the
-cross-repository boundary for the Rust resolver after issue [#96](https://github.com/georgesdib/strength-training-app/issues/96).
+merged on 2026-12-31 (client `88280c2` first, then server `2d979fa`) and deployed on
+2027-01-01. The server-side adapter tracker strength-training-app#126 is closed
+(2027-01-01; see Post-stack adapter tracking); on-device work is tracked in StrengthApp#71; no
+on-device adapter exists. This plan records the cross-repository boundary for the Rust resolver after issue [#96](https://github.com/georgesdib/strength-training-app/issues/96).
 It does not revive the deferred [server-sidecar port](https://github.com/georgesdib/strength-training-app/blob/development/docs/plans/RUST-RESOLVER-PORT.md)
 or the deferred [phone-owned training record](PHONE-TRAINING-RECORD.md), and it does not put the
 phone-owned training record contract into force.
@@ -226,8 +224,13 @@ forced-substitution path. The flag-on iOS load catalogue is the exact precompute
 
 ## Post-stack adapter tracking
 
-- Remaining server-side adapter work after PR 5: strength-training-app#126.
-- On-device adapter implementation and conformance: StrengthApp#71.
+- Server-side adapter work after PR 5: strength-training-app#126, closed 2027-01-01. Owner
+  decisions recorded there: the programme forecast stays on the Python path; the permanent adapter
+  duties are accepted, except the explicit accessory-session set cap, which moves to the core
+  (strength-training-app#155); the flag-off Python resolver is kept for now, with its retirement
+  to be decided in strength-training-app#156.
+- On-device adapter implementation and conformance, including the prerequisite audits moved from
+  #126: StrengthApp#71.
 
 ## Out of scope and open boundary
 
