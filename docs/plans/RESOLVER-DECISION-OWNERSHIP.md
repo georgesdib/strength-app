@@ -226,9 +226,10 @@ forced-substitution path. The flag-on iOS load catalogue is the exact precompute
 
 - Server-side adapter work after PR 5: strength-training-app#126, closed 2027-01-01. Owner
   decisions recorded there: the programme forecast stays on the Python path; the permanent adapter
-  duties are accepted, except the explicit accessory-session set cap, which moves to the core
-  (strength-training-app#155); the flag-off Python resolver is kept for now, with its retirement
-  to be decided in strength-training-app#156.
+  duties are accepted, except the explicit accessory-session set cap, which moved to the core
+  (strength-training-app#155, deployed 2027-01-01); the flag-off Python resolver is kept for now, with its retirement
+  to be decided in strength-training-app#156. Training decisions Python still makes with the flag
+  on, including accessory session shaping, are listed in strength-training-app#157 (not scheduled).
 - On-device adapter implementation and conformance, including the prerequisite audits moved from
   #126: StrengthApp#71.
 
