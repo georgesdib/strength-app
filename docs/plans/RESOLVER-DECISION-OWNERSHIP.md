@@ -232,7 +232,7 @@ forced-substitution path. The flag-on iOS load catalogue is the exact precompute
   on, including accessory session shaping, are listed in strength-training-app#157, planned in
   strength-training-app#158.
 - **#157 progress (2027-01-01):** plan steps 0-3 are merged (strength-training-app#159, #160, #161,
-  #162; input schema v29), **not yet deployed**. Flag-on, swaps, additions and the offline load
+  #162; input schema v29) and deployed (2027-01-01). Flag-on, swaps, additions and the offline load
   catalogue keep the plan's deload (the stored core decision is sent back as
   `deload.frozen_decision`); the core solves swapped set-group loads and owns the top-set resize;
   and web amendments take warm-ups from `resolver-cli --plan-only`. Not moved: accessory session
