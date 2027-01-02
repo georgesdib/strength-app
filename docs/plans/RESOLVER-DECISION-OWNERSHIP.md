@@ -236,12 +236,12 @@ forced-substitution path. The flag-on iOS load catalogue is the exact precompute
   catalogue keep the plan's deload (the stored core decision is sent back as
   `deload.frozen_decision`); the core solves swapped set-group loads and owns the top-set resize;
   and web amendments take warm-ups from `resolver-cli --plan-only`. Step 4 is merged
-  (strength-training-app#163; input schema v30, not yet deployed): the core picks and fills
+  (strength-training-app#163; input schema v30): the core picks and fills
   accessory-only sessions from the whole pool. Not moved: session selection, illness recovery,
   volume drop, velocity targets, the post-build constraint check, item building, and time and
   load-stack figures (steps 5-9), then the docs step. The phone catalogue check (v1 format only) still re-solves a group shape in Python.
 - **#157 remaining steps (written 2027-01-02):** steps 5-10 and follow-ups are merged into
-  strength-training-app `development` (#164-#171, input schema v35), not yet deployed. The core
+  strength-training-app `development` (#164-#171, input schema v35) and deployed (2027-01-02, `e4861d0c`). The core
   also picks the session, shapes illness recovery,
   chooses velocity targets, states the constraint verdict, executability issues, session minutes,
   load stack and intensity, supplies the provenance items are built from, and rechecks constraints
