@@ -116,6 +116,9 @@ by no rule and never applied.
 - Re-opening or changing prescription, readiness, fatigue, volume or selection algorithms.
 - A generic SQL, table, document or "query the database" tool.
 - Multi-tenancy, user accounts, OAuth provider hosting, or public exposure of the server.
+  *Amended 2027-01-02 by owner decision:* an external authenticated gateway, outside these
+  repositories, publishes the read-only MCP capabilities to the owner's Claude account. The
+  server still hosts no OAuth and is not itself exposed.
 - Cardio tracking and watch-app intelligence.
 - Live-Activity intelligence. (Daily reminder notifications are **in scope** as INT-10: local,
   precomputed and read-only from one server coaching cue, with no write, no external model and no

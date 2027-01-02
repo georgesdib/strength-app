@@ -60,7 +60,10 @@ The server remains authoritative for training decisions and server behavior; the
   copy it off the machine.
 - Never run destructive database, Git, filesystem, or deployment commands without
   explicit approval.
-- Do not expose the server publicly; it is intended for the trusted home network.
+- Do not expose the server publicly; it is intended for the trusted home network. One
+  owner-approved exception (2027-01-02): an authenticated gateway, maintained outside these
+  repositories, publishes the read-only Intelligence MCP tools and resources to the owner's
+  Claude account. The web UI, the iOS API and the server itself stay private.
 
 
 If task classification is ambiguous, or the change could affect migrations,
