@@ -239,7 +239,15 @@ forced-substitution path. The flag-on iOS load catalogue is the exact precompute
   (strength-training-app#163; input schema v30, not yet deployed): the core picks and fills
   accessory-only sessions from the whole pool. Not moved: session selection, illness recovery,
   volume drop, velocity targets, the post-build constraint check, item building, and time and
-  load-stack figures (steps 5-9), then the docs step. The phone catalogue check still re-solves a group shape in Python.
+  load-stack figures (steps 5-9), then the docs step. The phone catalogue check (v1 format only) still re-solves a group shape in Python.
+- **#157 remaining steps (written 2027-01-02):** steps 5-10 and follow-ups are merged into
+  strength-training-app `development` (#164-#171, input schema v35), not yet deployed. The core
+  also picks the session, shapes illness recovery,
+  chooses velocity targets, states the constraint verdict, executability issues, session minutes,
+  load stack and intensity, supplies the provenance items are built from, and rechecks constraints
+  when a workout starts; the volume drop is not applied. The phone catalogue check reads the core's
+  table; only the older v1 catalogue format re-solves loads in Python. For an on-device host
+  (StrengthApp#71), those outputs are part of the core contract, not host logic.
 - On-device adapter implementation and conformance, including the prerequisite audits moved from
   #126: StrengthApp#71.
 
